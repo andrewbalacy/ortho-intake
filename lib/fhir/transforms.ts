@@ -1,11 +1,11 @@
 import type {
   FHIRPatient,
   FHIRCondition,
-  FHIRAllergyIntolerance,
   FHIREncounter,
   FHIRBundle,
 } from "./types";
-import type { Patient, PatientSummary, Condition, Allergy, Encounter } from "@/types/patient";
+import { describeAllergies } from "./allergies";
+import type { Patient, PatientSummary, Condition, AllergyStatus, Encounter } from "@/types/patient";
 
 // ---------------------------------------------------------------------------
 // Patient
@@ -139,27 +139,6 @@ export function transformConditions(
 }
 
 // ---------------------------------------------------------------------------
-// Allergies
-// ---------------------------------------------------------------------------
-
-export function transformAllergies(
-  bundle: FHIRBundle<FHIRAllergyIntolerance>,
-): Allergy[] {
-  return (bundle.entry ?? [])
-    .map((e) => e.resource)
-    .filter((a) => {
-      const status = a.clinicalStatus?.coding?.[0]?.code;
-      return !status || status === "active";
-    })
-    .map((a) => ({
-      substance:
-        a.code?.text ??
-        a.code?.coding?.find((c) => c.display)?.display ??
-        "Unknown allergen",
-    }));
-}
-
-// ---------------------------------------------------------------------------
 // Encounters
 // ---------------------------------------------------------------------------
 
@@ -227,23 +206,10 @@ export function mostRecentRawEncounter(
 
 export function buildChartContext(
   conditions: Condition[],
-  allergies: Allergy[],
+  allergies: AllergyStatus,
   encounters: Encounter[],
 ): string[] {
-  const notes: string[] = [];
-
-  if (allergies.length === 1) {
-    notes.push(
-      `${allergies[0].substance} allergy on record — verify at time of intake.`,
-    );
-  } else if (allergies.length > 1) {
-    const listed = allergies
-      .slice(0, 2)
-      .map((a) => a.substance)
-      .join(" and ");
-    const suffix = allergies.length > 2 ? ` (+${allergies.length - 2} more)` : "";
-    notes.push(`${listed}${suffix} allergies on record — verify at time of intake.`);
-  }
+  const notes: string[] = [describeAllergies(allergies).briefing];
 
   if (encounters.length > 0) {
     notes.push(

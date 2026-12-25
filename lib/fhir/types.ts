@@ -15,6 +15,7 @@ export interface FHIRCodeableConcept {
 export interface FHIRBundle<T> {
   resourceType: "Bundle";
   total?: number;
+  link?: Array<{ relation: string; url: string }>;
   entry?: Array<{ resource: T }>;
 }
 
@@ -49,6 +50,7 @@ export interface FHIRAllergyIntolerance {
   resourceType: "AllergyIntolerance";
   id?: string;
   clinicalStatus?: FHIRCodeableConcept;
+  verificationStatus?: FHIRCodeableConcept;
   code?: FHIRCodeableConcept;
 }
 

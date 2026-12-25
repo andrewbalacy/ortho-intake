@@ -1,4 +1,5 @@
-import type { Condition, Allergy, Encounter } from "@/types/patient";
+import { describeAllergies } from "@/lib/fhir/allergies";
+import type { Condition, AllergyStatus, Encounter } from "@/types/patient";
 
 interface CardProps {
   iconBg: string;
@@ -31,7 +32,7 @@ interface Props {
   appointmentType: string;
   conditions: Condition[];
   encounters: Encounter[];
-  allergies: Allergy[];
+  allergies: AllergyStatus;
 }
 
 export default function SummaryCards({
@@ -41,8 +42,7 @@ export default function SummaryCards({
   allergies,
 }: Props) {
   const lastEncounterDate = encounters[0]?.date ?? null;
-  const allergyValue =
-    allergies.length === 0 ? "None documented" : `${allergies.length} on record`;
+  const allergySummary = describeAllergies(allergies);
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
@@ -131,8 +131,8 @@ export default function SummaryCards({
           </svg>
         }
         label="Allergies"
-        value={allergyValue}
-        sub={allergies.length === 0 ? "No known allergies" : undefined}
+        value={allergySummary.value}
+        sub={allergySummary.note}
       />
     </div>
   );

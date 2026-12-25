@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { describeAllergies } from "@/lib/fhir/allergies";
 import type { ExplorerData } from "@/types/explorer";
 import type {
   FHIRPatient,
@@ -272,18 +273,23 @@ function ExtractedValues({
   }
 
   if (selected === "AllergyIntolerance") {
-    if (intake.allergies.length === 0) {
-      return <p className="text-sm text-gray-400">No active allergies on file.</p>;
-    }
+    const { value, note } = describeAllergies(intake.allergies);
     return (
-      <ul className="space-y-2.5">
-        {intake.allergies.map((a) => (
-          <li key={a.substance} className="flex items-start gap-3">
-            <span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-            <span className="text-sm text-gray-800">{a.substance}</span>
-          </li>
-        ))}
-      </ul>
+      <>
+        {intake.allergies.status !== "documented" ? (
+          <p className="text-sm text-gray-600">{value}</p>
+        ) : (
+          <ul className="space-y-2.5">
+            {intake.allergies.allergies.map((a, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="mt-[7px] w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                <span className="text-sm text-gray-800">{a.substance}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {note && <p className="mt-1.5 text-xs text-gray-500">{note}</p>}
+      </>
     );
   }
 

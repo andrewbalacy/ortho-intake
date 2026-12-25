@@ -23,6 +23,14 @@ export interface Allergy {
   substance: string;
 }
 
+// Missing records are never reported as a negative finding: "no-information" and
+// "unavailable" are distinct from an explicitly documented "none-known".
+export type AllergyStatus =
+  | { status: "documented"; allergies: Allergy[]; incomplete: boolean }
+  | { status: "none-known"; scope: "all" | "partial"; statement: string }
+  | { status: "no-information" }
+  | { status: "unavailable" };
+
 export interface Condition {
   name: string;
 }
@@ -34,7 +42,7 @@ export interface Encounter {
 
 export interface IntakeData {
   patient: Patient;
-  allergies: Allergy[];
+  allergies: AllergyStatus;
   conditions: Condition[];
   recentEncounters: Encounter[];
   chartContext: string[];

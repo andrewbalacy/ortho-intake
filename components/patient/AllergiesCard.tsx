@@ -1,10 +1,13 @@
-import { Allergy } from "@/types/patient";
+import { describeAllergies } from "@/lib/fhir/allergies";
+import type { AllergyStatus } from "@/types/patient";
 
 interface Props {
-  allergies: Allergy[];
+  allergies: AllergyStatus;
 }
 
 export default function AllergiesCard({ allergies }: Props) {
+  const { value, note } = describeAllergies(allergies);
+
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-6 py-5 flex flex-col">
       {/* Header */}
@@ -28,9 +31,9 @@ export default function AllergiesCard({ allergies }: Props) {
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
             Allergies
           </h2>
-          {allergies.length > 0 && (
+          {allergies.status === "documented" && (
             <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full">
-              {allergies.length} on record
+              {value}
             </span>
           )}
         </div>
@@ -38,17 +41,12 @@ export default function AllergiesCard({ allergies }: Props) {
 
       {/* Content */}
       <div className="flex-1">
-        {allergies.length === 0 ? (
-          <div>
-            <p className="text-sm font-medium text-gray-600">
-              No allergy documentation on file.
-            </p>
-            <p className="text-xs text-gray-400 mt-1">No known allergies</p>
-          </div>
+        {allergies.status !== "documented" ? (
+          <p className="text-sm font-medium text-gray-600">{value}</p>
         ) : (
           <ul className="space-y-2.5">
-            {allergies.map((allergy) => (
-              <li key={allergy.substance} className="flex items-center gap-3">
+            {allergies.allergies.map((allergy, index) => (
+              <li key={index} className="flex items-center gap-3">
                 <span className="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0" />
                 <span className="text-sm font-medium text-gray-800">
                   {allergy.substance}
@@ -57,6 +55,7 @@ export default function AllergiesCard({ allergies }: Props) {
             ))}
           </ul>
         )}
+        {note && <p className="text-xs text-gray-500 mt-1.5">{note}</p>}
       </div>
 
       {/* Footer */}

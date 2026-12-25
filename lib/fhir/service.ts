@@ -10,11 +10,11 @@ import {
   transformPatient,
   transformPatientSummary,
   transformConditions,
-  transformAllergies,
   transformEncounters,
   mostRecentRawEncounter,
   buildChartContext,
 } from "./transforms";
+import { interpretAllergies } from "./allergies";
 import type { IntakeData, PatientSummary } from "@/types/patient";
 import type { ExplorerData } from "@/types/explorer";
 import { scorePatient } from "@/lib/relevance";
@@ -111,7 +111,9 @@ export async function fetchExplorerData(patientId?: string): Promise<ExplorerDat
       : { resourceType: "Bundle" as const, entry: [] };
 
   const conditions = transformConditions(condBundle);
-  const allergies = transformAllergies(allergyBundle);
+  const allergies = interpretAllergies(
+    allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
+  );
   const encounters = transformEncounters(encounterBundle);
   const latestEncounter = mostRecentRawEncounter(encounterBundle);
 
@@ -155,12 +157,12 @@ export async function fetchIntakeData(patientId?: string): Promise<IntakeData> {
   const pid = patientData.id;
 
   // Fetch clinical resources in parallel.
-  // Individual failures degrade gracefully to empty arrays.
+  // Individual failures are tolerated; a failed allergy request is reported as unavailable.
   const [conditionsResult, allergiesResult, encountersResult] =
     await Promise.allSettled([
       fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${pid}`),
       fhirFetch<FHIRBundle<FHIRAllergyIntolerance>>(
-        `/AllergyIntolerance?patient=${pid}`,
+        `/AllergyIntolerance?patient=${pid}&_count=50`,
       ),
       fhirFetch<FHIRBundle<FHIREncounter>>(
         `/Encounter?patient=${pid}&_count=${ENCOUNTER_FETCH_COUNT}`,
@@ -172,10 +174,9 @@ export async function fetchIntakeData(patientId?: string): Promise<IntakeData> {
       ? transformConditions(conditionsResult.value)
       : [];
 
-  const allergies =
-    allergiesResult.status === "fulfilled"
-      ? transformAllergies(allergiesResult.value)
-      : [];
+  const allergies = interpretAllergies(
+    allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
+  );
 
   const encounters =
     encountersResult.status === "fulfilled"
