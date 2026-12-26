@@ -2,10 +2,10 @@
 
 export default function Error({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   return (
     <div className="flex min-h-screen bg-white">
@@ -27,7 +27,7 @@ export default function Error({
           </p>
         )}
         <button
-          onClick={unstable_retry}
+          onClick={retry}
           className="text-sm font-medium text-brand underline underline-offset-2"
         >
           Try again
