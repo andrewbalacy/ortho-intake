@@ -2,15 +2,14 @@
 
 import { useState } from "react";
 import Sidebar from "./Sidebar";
-import type { PatientSummary } from "@/types/patient";
 
 interface Props {
   children: React.ReactNode;
-  patientList?: PatientSummary[];
-  currentPatientId?: string;
+  patientList?: React.ReactNode;
+  patientId?: string; // carried along when moving between views
 }
 
-export default function AppShell({ children, patientList, currentPatientId }: Props) {
+export default function AppShell({ children, patientList, patientId }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -25,11 +24,15 @@ export default function AppShell({ children, patientList, currentPatientId }: Pr
 
       {/* Sidebar — fixed overlay on mobile, static column on desktop */}
       <div
+        // The shell stays mounted between pages, so following a link has to close the menu.
+        onClick={(e) => {
+          if ((e.target as Element).closest("a")) setSidebarOpen(false);
+        }}
         className={`fixed inset-y-0 left-0 z-30 transition-transform duration-200 md:static md:z-auto md:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <Sidebar patients={patientList} currentPatientId={currentPatientId} />
+        <Sidebar patientList={patientList} patientId={patientId} />
       </div>
 
       {/* Main content */}

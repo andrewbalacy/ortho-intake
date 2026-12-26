@@ -57,7 +57,8 @@ function extractMRN(patient: FHIRPatient): string {
   return raw;
 }
 
-function extractReasonForVisit(encounter?: FHIREncounter): string {
+function extractReasonForVisit(encounter?: FHIREncounter | null): string {
+  if (encounter === null) return "Unavailable";
   if (!encounter) return "Not documented";
   return (
     encounter.reasonCode?.[0]?.text ??
@@ -68,7 +69,8 @@ function extractReasonForVisit(encounter?: FHIREncounter): string {
   );
 }
 
-function extractAppointmentType(encounter?: FHIREncounter): string {
+function extractAppointmentType(encounter?: FHIREncounter | null): string {
+  if (encounter === null) return "Unavailable";
   if (!encounter) return "Clinical Visit";
   const classMap: Record<string, string> = {
     AMB: "Ambulatory Visit",
@@ -81,9 +83,11 @@ function extractAppointmentType(encounter?: FHIREncounter): string {
   return mapped ?? encounter.type?.[0]?.text ?? "Clinical Visit";
 }
 
+// mostRecentEncounter: undefined when the chart has none, null when encounters
+// could not be loaded.
 export function transformPatient(
   patient: FHIRPatient,
-  mostRecentEncounter?: FHIREncounter,
+  mostRecentEncounter?: FHIREncounter | null,
 ): Patient {
   return {
     fhirId: patient.id,
@@ -205,26 +209,30 @@ export function mostRecentRawEncounter(
 // ---------------------------------------------------------------------------
 
 export function buildChartContext(
-  conditions: Condition[],
+  conditions: Condition[] | null,
   allergies: AllergyStatus,
-  encounters: Encounter[],
+  encounters: Encounter[] | null,
 ): string[] {
   const notes: string[] = [describeAllergies(allergies).briefing];
 
-  if (encounters.length > 0) {
+  if (!encounters) {
+    notes.push("Encounter history could not be loaded.");
+  } else if (encounters.length > 0) {
     notes.push(
       `Most recent encounter: ${encounters[0].type} on ${encounters[0].date}.`,
     );
   }
 
-  if (encounters.length > 1) {
+  if (encounters && encounters.length > 1) {
     const prior = encounters.length - 1;
     notes.push(
       `${prior} prior encounter${prior !== 1 ? "s" : ""} available in chart.`,
     );
   }
 
-  if (conditions.length > 0) {
+  if (!conditions) {
+    notes.push("Conditions could not be loaded — active conditions unknown.");
+  } else if (conditions.length > 0) {
     const listed = conditions
       .slice(0, 2)
       .map((c) => c.name)

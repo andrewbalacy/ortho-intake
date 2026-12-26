@@ -1,7 +1,7 @@
 import { Condition } from "@/types/patient";
 
 interface Props {
-  conditions: Condition[];
+  conditions: Condition[] | null;
 }
 
 export default function ConditionsCard({ conditions }: Props) {
@@ -29,7 +29,12 @@ export default function ConditionsCard({ conditions }: Props) {
 
       {/* Content */}
       <div className="flex-1">
-        {conditions.length === 0 ? (
+        {!conditions ? (
+          <>
+            <p className="text-sm font-medium text-gray-600">Unavailable</p>
+            <p className="text-xs text-gray-500 mt-1.5">Records could not be loaded</p>
+          </>
+        ) : conditions.length === 0 ? (
           <p className="text-sm text-gray-400">No conditions on file.</p>
         ) : (
           <ul className="space-y-2.5">

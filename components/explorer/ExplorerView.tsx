@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useExplorerSelection, type ResourceType } from "./ExplorerSelection";
 import { describeAllergies } from "@/lib/fhir/allergies";
 import type { ExplorerData } from "@/types/explorer";
 import type {
@@ -9,8 +9,6 @@ import type {
   FHIRAllergyIntolerance,
   FHIREncounter,
 } from "@/lib/fhir/types";
-
-type ResourceType = "Patient" | "Condition" | "AllergyIntolerance" | "Encounter";
 
 const RESOURCE_ROLE: Record<ResourceType, string> = {
   Patient:
@@ -31,13 +29,14 @@ const RESOURCE_COLOR: Record<ResourceType, { bg: string; text: string; dot: stri
 };
 
 const JSON_PREVIEW_LIMIT = 3;
+const UNAVAILABLE = "Unavailable — records could not be loaded.";
 
 // ---------------------------------------------------------------------------
 // Top-level view
 // ---------------------------------------------------------------------------
 
 export default function ExplorerView({ data }: { data: ExplorerData }) {
-  const [selected, setSelected] = useState<ResourceType>("Patient");
+  const [selected, setSelected] = useExplorerSelection();
 
   const groups: Array<{
     type: ResourceType;
@@ -257,6 +256,9 @@ function ExtractedValues({
   }
 
   if (selected === "Condition") {
+    if (!intake.conditions) {
+      return <p className="text-sm text-gray-600">{UNAVAILABLE}</p>;
+    }
     if (intake.conditions.length === 0) {
       return <p className="text-sm text-gray-400">No active conditions on file.</p>;
     }
@@ -294,6 +296,9 @@ function ExtractedValues({
   }
 
   // Encounter
+  if (!intake.recentEncounters) {
+    return <p className="text-sm text-gray-600">{UNAVAILABLE}</p>;
+  }
   if (intake.recentEncounters.length === 0) {
     return <p className="text-sm text-gray-400">No encounters on file.</p>;
   }

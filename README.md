@@ -38,7 +38,7 @@ An empty allergy result, a failed request and a documented "no known allergies" 
 | Allergies recorded | The list, marked if it may be incomplete |
 | Request failed or returned part of the data | Unavailable, allergy status unknown |
 
-The rules live in `lib/fhir/allergies.ts`. Conditions and encounters do not make this distinction yet, so an empty list there can also mean a failed request.
+The allergy rules live in `lib/fhir/allergies.ts`. Conditions and encounters follow the same principle: a failed request shows as unavailable, never as an empty chart.
 
 ## Data source
 
@@ -61,7 +61,11 @@ npm run dev
 
 Run `npm test` for the regression tests, which use synthetic records only.
 
-No environment variables or API keys required — the app talks directly to the public SMART Health IT sandbox.
+`npm run test:e2e` checks patient switching, loading and failure behavior in a real browser, against a production build and a stand-in FHIR server. It needs `npx playwright install chromium` once.
+
+Optional environment variables: `FHIR_BASE_URL`, `FHIR_PATIENT_ID` (the patient shown first) and `FHIR_TIMEOUT_MS` (default 10000).
+
+No API keys or environment variables are required — the app talks directly to the public SMART Health IT sandbox.
 
 ## What's next
 

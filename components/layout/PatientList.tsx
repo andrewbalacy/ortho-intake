@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { PatientSummary } from "@/types/patient";
 
 function getInitials(name: string): string {
@@ -29,11 +29,12 @@ function avatarPalette(name: string): string {
 
 interface Props {
   patients: PatientSummary[];
-  currentPatientId: string;
+  defaultPatientId?: string; // shown when the URL names no patient
 }
 
-export default function PatientList({ patients, currentPatientId }: Props) {
+export default function PatientList({ patients, defaultPatientId }: Props) {
   const pathname = usePathname();
+  const currentPatientId = useSearchParams().get("patient") ?? defaultPatientId;
 
   if (patients.length === 0) {
     return (
@@ -55,6 +56,7 @@ export default function PatientList({ patients, currentPatientId }: Props) {
           <li key={p.id}>
             <Link
               href={`${pathname}?patient=${p.id}`}
+              aria-current={isActive ? "true" : undefined}
               className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg transition-colors ${
                 isActive ? "bg-brand/10" : "hover:bg-gray-50"
               }`}
