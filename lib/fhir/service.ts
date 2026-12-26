@@ -1,4 +1,5 @@
-import { fhirFetch } from "./client";
+import { notFound } from "next/navigation";
+import { FHIRClientError, fhirFetch } from "./client";
 import type {
   FHIRBundle,
   FHIRPatient,
@@ -32,9 +33,15 @@ const ENCOUNTER_FETCH_COUNT = 50;
 // Resolves which patient to load.
 // Priority: explicit ID argument → FHIR_PATIENT_ID env var → first sandbox patient.
 async function resolvePatient(patientId?: string): Promise<FHIRPatient> {
-  const id = patientId ?? process.env.FHIR_PATIENT_ID;
+  const id = patientId || process.env.FHIR_PATIENT_ID;
   if (id) {
-    return fhirFetch<FHIRPatient>(`/Patient/${id}`);
+    try {
+      return await fhirFetch<FHIRPatient>(`/Patient/${encodeURIComponent(id)}`);
+    } catch (error) {
+      // 410 is a deleted record. Both mean "no such patient", not a connection fault.
+      if (error instanceof FHIRClientError && [404, 410].includes(error.status)) notFound();
+      throw error;
+    }
   }
 
   // No patient configured — fall back to first available synthetic patient
@@ -50,7 +57,12 @@ async function resolvePatient(patientId?: string): Promise<FHIRPatient> {
 
 // Fetches a candidate pool of patients, scores each for orthopedic relevance,
 // and returns them sorted highest-score first. Zero-score patients still appear.
-export async function fetchPatientList(): Promise<PatientSummary[]> {
+// defaultPatientId follows the same rule as resolvePatient, so the list highlights
+// the record on screen when the URL names no patient.
+export async function fetchPatientList(): Promise<{
+  patients: PatientSummary[];
+  defaultPatientId?: string;
+}> {
   const bundle = await fhirFetch<FHIRBundle<FHIRPatient>>(
     "/Patient?_count=20&_sort=_id",
   );
@@ -59,7 +71,7 @@ export async function fetchPatientList(): Promise<PatientSummary[]> {
     .map((e) => e.resource)
     .filter((p) => p.id);
 
-  if (patients.length === 0) return [];
+  const defaultPatientId = process.env.FHIR_PATIENT_ID || patients[0]?.id;
 
   // Fetch conditions for all candidates in parallel; individual failures are tolerated.
   const conditionResults = await Promise.allSettled(
@@ -81,7 +93,8 @@ export async function fetchPatientList(): Promise<PatientSummary[]> {
   });
 
   // Higher relevance first; ties preserve original order.
-  return scored.sort((a, b) => b.relevanceScore - a.relevanceScore);
+  scored.sort((a, b) => b.relevanceScore - a.relevanceScore);
+  return { patients: scored, defaultPatientId };
 }
 
 // Fetches raw FHIR resources alongside the transformed IntakeData for the FHIR Explorer.
@@ -110,12 +123,15 @@ export async function fetchExplorerData(patientId?: string): Promise<ExplorerDat
       ? encountersResult.value
       : { resourceType: "Bundle" as const, entry: [] };
 
-  const conditions = transformConditions(condBundle);
+  const conditions =
+    conditionsResult.status === "fulfilled" ? transformConditions(condBundle) : null;
   const allergies = interpretAllergies(
     allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
   );
-  const encounters = transformEncounters(encounterBundle);
-  const latestEncounter = mostRecentRawEncounter(encounterBundle);
+  const encounters =
+    encountersResult.status === "fulfilled" ? transformEncounters(encounterBundle) : null;
+  const latestEncounter =
+    encountersResult.status === "fulfilled" ? mostRecentRawEncounter(encounterBundle) : null;
 
   return {
     patient: patientData,
@@ -157,7 +173,7 @@ export async function fetchIntakeData(patientId?: string): Promise<IntakeData> {
   const pid = patientData.id;
 
   // Fetch clinical resources in parallel.
-  // Individual failures are tolerated; a failed allergy request is reported as unavailable.
+  // Individual failures are tolerated and reported as unavailable, never as empty.
   const [conditionsResult, allergiesResult, encountersResult] =
     await Promise.allSettled([
       fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${pid}`),
@@ -172,7 +188,7 @@ export async function fetchIntakeData(patientId?: string): Promise<IntakeData> {
   const conditions =
     conditionsResult.status === "fulfilled"
       ? transformConditions(conditionsResult.value)
-      : [];
+      : null;
 
   const allergies = interpretAllergies(
     allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
@@ -181,12 +197,12 @@ export async function fetchIntakeData(patientId?: string): Promise<IntakeData> {
   const encounters =
     encountersResult.status === "fulfilled"
       ? transformEncounters(encountersResult.value)
-      : [];
+      : null;
 
   const latestEncounter =
     encountersResult.status === "fulfilled"
       ? mostRecentRawEncounter(encountersResult.value)
-      : undefined;
+      : null;
 
   return {
     patient: transformPatient(patientData, latestEncounter),

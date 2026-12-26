@@ -43,7 +43,7 @@ export interface Encounter {
 export interface IntakeData {
   patient: Patient;
   allergies: AllergyStatus;
-  conditions: Condition[];
-  recentEncounters: Encounter[];
+  conditions: Condition[] | null; // null: the request failed, which is not an empty chart
+  recentEncounters: Encounter[] | null;
   chartContext: string[];
 }

@@ -9,8 +9,12 @@ OrthoIntake is a Next.js App Router application. The folder structure separates 
 ```
 ortho-intake/
 ├── app/                        # Next.js App Router routes and pages
-│   ├── layout.tsx              # Root layout with shell and global styles
-│   └── page.tsx                # Dashboard entry point
+│   ├── layout.tsx              # Root layout with global styles
+│   ├── about/                  # Project overview
+│   └── (workspace)/            # Views of one patient; share the shell and patient list
+│       ├── layout.tsx          # Patient list, fetched once and kept between pages
+│       ├── page.tsx            # Patient Intake
+│       └── fhir-explorer/      # FHIR Explorer
 │
 ├── components/
 │   ├── dashboard/              # Dashboard-level sections (intake summary, status panels)
@@ -21,6 +25,8 @@ ortho-intake/
 ├── lib/                        # FHIR fetch utilities and resource parsing helpers
 ├── types/                      # TypeScript models for FHIR resources and app state
 ├── docs/                       # Project documentation
+├── tests/                      # Unit and rendering tests (Vitest)
+├── e2e/                        # Browser tests and the stand-in FHIR server (Playwright)
 └── public/                     # Static assets
 ```
 
@@ -29,6 +35,8 @@ ortho-intake/
 ### `app/`
 
 Handles routing and page composition. Pages import from `components/` and do not contain business logic or data fetching utilities directly.
+
+The URL (`?patient=`) is the only record of which patient is selected. Next.js treats a change of search parameter as the same page, so on its own it keeps the previous record on screen until the next one is ready. `WorkspaceShell` keys the page by patient to prevent that: `loading.tsx` shows at once, and a record or error from one patient cannot stay on screen for another.
 
 ### `components/dashboard/`
 

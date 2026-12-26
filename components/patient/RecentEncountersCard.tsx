@@ -12,7 +12,7 @@ function parseDate(dateStr: string) {
 }
 
 interface Props {
-  encounters: Encounter[];
+  encounters: Encounter[] | null;
   patientId?: string;
 }
 
@@ -42,7 +42,12 @@ export default function RecentEncountersCard({ encounters, patientId }: Props) {
 
       {/* Timeline */}
       <div className="flex-1">
-        {encounters.length === 0 ? (
+        {!encounters ? (
+          <>
+            <p className="text-sm font-medium text-gray-600">Unavailable</p>
+            <p className="text-xs text-gray-500 mt-1.5">Records could not be loaded</p>
+          </>
+        ) : encounters.length === 0 ? (
           <p className="text-sm text-gray-400">No encounters on file.</p>
         ) : (
           <div>

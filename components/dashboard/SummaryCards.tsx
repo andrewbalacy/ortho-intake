@@ -30,8 +30,8 @@ function SummaryCard({ iconBg, icon, label, value, sub }: CardProps) {
 
 interface Props {
   appointmentType: string;
-  conditions: Condition[];
-  encounters: Encounter[];
+  conditions: Condition[] | null;
+  encounters: Encounter[] | null;
   allergies: AllergyStatus;
 }
 
@@ -41,7 +41,7 @@ export default function SummaryCards({
   encounters,
   allergies,
 }: Props) {
-  const lastEncounterDate = encounters[0]?.date ?? null;
+  const lastEncounterDate = encounters?.[0]?.date ?? null;
   const allergySummary = describeAllergies(allergies);
 
   return (
@@ -86,8 +86,8 @@ export default function SummaryCards({
           </svg>
         }
         label="Active Conditions"
-        value={String(conditions.length)}
-        sub="See details below"
+        value={conditions ? String(conditions.length) : "Unavailable"}
+        sub={conditions ? "See details below" : "Records could not be loaded"}
       />
 
       {/* Prior Encounters */}
@@ -108,8 +108,14 @@ export default function SummaryCards({
           </svg>
         }
         label="Prior Encounters"
-        value={String(encounters.length)}
-        sub={lastEncounterDate ? `Last: ${lastEncounterDate}` : undefined}
+        value={encounters ? String(encounters.length) : "Unavailable"}
+        sub={
+          !encounters
+            ? "Records could not be loaded"
+            : lastEncounterDate
+              ? `Last: ${lastEncounterDate}`
+              : undefined
+        }
       />
 
       {/* Allergies */}

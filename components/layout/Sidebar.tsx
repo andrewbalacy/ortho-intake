@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import PatientList from "./PatientList";
-import type { PatientSummary } from "@/types/patient";
 
 const NAV_ITEMS = [
   {
     label: "Patient Intake",
     href: "/",
+    showsPatient: true,
     icon: (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
@@ -20,6 +19,7 @@ const NAV_ITEMS = [
   {
     label: "FHIR Explorer",
     href: "/fhir-explorer",
+    showsPatient: true,
     icon: (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <polyline points="16 18 22 12 16 6" />
@@ -30,6 +30,7 @@ const NAV_ITEMS = [
   {
     label: "About",
     href: "/about",
+    showsPatient: false,
     icon: (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="12" r="10" />
@@ -75,11 +76,11 @@ function NavItem({
 }
 
 interface Props {
-  patients?: PatientSummary[];
-  currentPatientId?: string;
+  patientList?: React.ReactNode;
+  patientId?: string;
 }
 
-export default function Sidebar({ patients, currentPatientId }: Props) {
+export default function Sidebar({ patientList, patientId }: Props) {
   const pathname = usePathname();
 
   return (
@@ -107,14 +108,18 @@ export default function Sidebar({ patients, currentPatientId }: Props) {
 
       {/* Navigation */}
       <nav className="px-3 space-y-0.5 flex-shrink-0">
-        {NAV_ITEMS.map(({ label, href, icon }) => {
+        {NAV_ITEMS.map(({ label, href, showsPatient, icon }) => {
           const active =
             href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <NavItem
               key={label}
               label={label}
-              href={href}
+              href={
+                showsPatient && patientId
+                  ? `${href}?patient=${encodeURIComponent(patientId)}`
+                  : href
+              }
               icon={icon}
               active={active}
             />
@@ -123,12 +128,12 @@ export default function Sidebar({ patients, currentPatientId }: Props) {
       </nav>
 
       {/* Patient list */}
-      {patients && patients.length > 0 && currentPatientId !== undefined && (
+      {patientList && (
         <div className="mt-5 pt-4 border-t border-gray-100 px-3 flex-shrink-0 overflow-y-auto flex-1">
           <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-gray-400 px-2 mb-2">
             Patients
           </p>
-          <PatientList patients={patients} currentPatientId={currentPatientId} />
+          {patientList}
         </div>
       )}
 
