@@ -1,0 +1,84 @@
+{
+  "id": "sim-visit-w2",
+  "patientId": "sim-w2",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Left hand goes numb and I drop things",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "left-hand",
+      "primary": true,
+      "region": "hand",
+      "side": "left",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "About six weeks ago",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Thumb, index and middle fingers",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Numbness, wakes her at night",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Weak grip",
+          "by": "patient",
+          "words": "I've dropped two coffee cups."
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "answered",
+          "value": "Numbness and tingling in the left hand",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "left hand",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "left hand",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Wrist brace at night",
+      "for": [
+        "left-hand"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "sim-visit-w1",
+  "patientId": "sim-w1",
+  "visitDate": "2026-12-30",
+  "kind": "follow-up",
+  "registration": {
+    "reason": "Fell on my right wrist while traveling, was told to follow up",
+    "by": "patient"
+  },
+  "events": [
+    {
+      "id": "curb-fall",
+      "description": "Tripped on a curb while traveling",
+      "date": "2026-12-24"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "right-wrist",
+      "primary": true,
+      "region": "wrist",
+      "side": "right",
+      "event": "curb-fall",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Tripped on a curb and landed on the hand",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-24",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Thumb side of the wrist",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain, swelling, bruising",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Opening jars is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right hand",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "answered",
+          "value": "Broke the left wrist years ago, never the right",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right wrist",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "answered",
+    "by": "patient",
+    "facility": "An emergency room in another state",
+    "date": "2026-12-24",
+    "records": "not-available",
+    "reportedResult": "Told that nothing was broken but to have it checked at home",
+    "imaging": [
+      {
+        "region": "wrist",
+        "side": "right",
+        "taken": "answered",
+        "modality": "X-ray",
+        "report": "not-available",
+        "images": "not-available"
+      }
+    ]
+  },
+  "treatments": [
+    {
+      "name": "Splint from the emergency room",
+      "for": [
+        "right-wrist"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    },
+    {
+      "name": "Ice",
+      "for": [
+        "right-wrist"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

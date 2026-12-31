@@ -1,0 +1,93 @@
+{
+  "id": "sim-visit-s4",
+  "patientId": "sim-s4",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Left shoulder pain",
+    "by": "front-desk",
+    "side": "left"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "right-shoulder",
+      "primary": true,
+      "region": "shoulder",
+      "side": "right",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Painted a ceiling over the weekend",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-27",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Back of the shoulder",
+          "by": "patient",
+          "words": "It's the right one. I don't know why it says left."
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain and tightness",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Carrying a bag is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "answered",
+          "value": "Tingling down the right arm into the hand",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "answered",
+          "value": "Neck was stiff first",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right shoulder",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Heat",
+      "for": [
+        "right-shoulder"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    },
+    {
+      "name": "Ibuprofen",
+      "for": [
+        "right-shoulder"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

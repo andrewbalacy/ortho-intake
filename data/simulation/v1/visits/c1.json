@@ -1,0 +1,147 @@
+{
+  "id": "sim-visit-c1",
+  "patientId": "sim-c1",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Fell off a step stool, ribs and knee hurt",
+    "by": "patient"
+  },
+  "events": [
+    {
+      "id": "stool-fall",
+      "description": "Fell off a step stool at home",
+      "date": "2026-12-28"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "left-ribs",
+      "primary": true,
+      "region": "ribs",
+      "side": "left",
+      "event": "stool-fall",
+      "staffReview": true,
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Fell off a step stool onto his left side",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-28",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Left side of the ribs",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain with a deep breath",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Lying on the left side is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "ribs",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "ribs",
+          "by": "patient"
+        }
+      ]
+    },
+    {
+      "id": "left-knee",
+      "primary": false,
+      "region": "knee",
+      "side": "left",
+      "event": "stool-fall",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Fell off a step stool",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-28",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Front of the knee",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Soreness and a scrape",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Kneeling is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "left leg",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "left knee",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "left knee",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Tylenol",
+      "for": [
+        "left-ribs",
+        "left-knee"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

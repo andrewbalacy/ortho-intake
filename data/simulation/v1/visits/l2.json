@@ -1,0 +1,83 @@
+{
+  "id": "sim-visit-l2",
+  "patientId": "sim-l2",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Back pain going into both legs",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "low-back",
+      "primary": true,
+      "region": "lumbar spine",
+      "staffReview": true,
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "About ten days ago",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Across the low back",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain that runs down both legs, worse on the right",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Standing at work is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "answered",
+          "value": "Tingling in both feet",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "back",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "back",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Tylenol",
+      "for": [
+        "low-back"
+      ],
+      "response": "Minimal relief",
+      "by": "patient"
+    }
+  ]
+}

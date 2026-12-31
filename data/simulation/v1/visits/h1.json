@@ -1,0 +1,82 @@
+{
+  "id": "sim-visit-h1",
+  "patientId": "sim-h1",
+  "visitDate": "2026-12-30",
+  "kind": "ongoing",
+  "registration": {
+    "reason": "Pain in my groin when I walk",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "right-hip",
+      "primary": true,
+      "region": "hip",
+      "side": "right",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "fall or injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "A few months",
+          "by": "patient",
+          "words": "Oh, a few months. Before Thanksgiving, anyway."
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Right groin",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Aching",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Putting on socks is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right leg",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right hip",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Tylenol",
+      "for": [
+        "right-hip"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

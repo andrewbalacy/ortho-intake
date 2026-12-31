@@ -1,0 +1,175 @@
+{
+  "resourceType": "Bundle",
+  "id": "sim-l2-chart",
+  "meta": {
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+        "code": "HTEST",
+        "display": "test health data"
+      }
+    ]
+  },
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Patient/sim-l2",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "sim-l2",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "https://simulation.invalid/mrn",
+            "value": "SIM-0011"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Fitzgerald",
+            "given": [
+              "Colleen"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1970-09-08"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-l2-visit-2023-09-19",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-l2-visit-2023-09-19",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-l2"
+        },
+        "period": {
+          "start": "2023-09-19T10:00:00-05:00",
+          "end": "2023-09-19T10:40:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-l2-visit-2024-09-24",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-l2-visit-2024-09-24",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-l2"
+        },
+        "period": {
+          "start": "2024-09-24T10:00:00-05:00",
+          "end": "2024-09-24T10:40:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-l2-visit-2025-09-23",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-l2-visit-2025-09-23",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-l2"
+        },
+        "period": {
+          "start": "2025-09-23T10:00:00-05:00",
+          "end": "2025-09-23T10:40:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    }
+  ]
+}

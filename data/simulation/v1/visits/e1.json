@@ -1,0 +1,133 @@
+{
+  "id": "sim-visit-e1",
+  "patientId": "sim-e1",
+  "visitDate": "2026-12-30",
+  "kind": "ongoing",
+  "registration": {
+    "reason": "Right elbow, and my left big toe while I'm here",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "right-elbow",
+      "primary": true,
+      "region": "elbow",
+      "side": "right",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "About three months ago, came on gradually",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Outer side of the elbow",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain, burning at times",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Lifting a pan is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right hand",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "answered",
+          "value": "Had the same thing a few years ago",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right elbow",
+          "by": "patient"
+        }
+      ]
+    },
+    {
+      "id": "left-foot",
+      "primary": false,
+      "region": "foot",
+      "side": "left",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Stubbed it on a door",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-20",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Left big toe",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Soreness",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "No difficulty walking",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-problems",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "not-asked"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Elbow strap",
+      "for": [
+        "right-elbow"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

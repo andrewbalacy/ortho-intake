@@ -4,9 +4,8 @@
   "visitDate": "2026-12-30",
   "origin": "Invented for this project. No record, name, date or statement comes from a real patient, a clinic or an employer.",
   "limitations": [
-    "Three of 24 planned patients.",
     "No clinician has reviewed these cases.",
-    "Condition, allergy and visit names are plain text without SNOMED CT or other terminology codes.",
+    "Condition, allergy and visit names are plain text. The only terminology code is SNOMED CT 716186003, for a recorded absence of allergies, which the FHIR specification itself recommends.",
     "The visits folder holds what the patient says on the day. It is not FHIR, and no screen shows it yet.",
     "Agreement with the FHIR R4 structure does not make a case clinically realistic."
   ],
@@ -84,6 +83,73 @@
       }
     },
     {
+      "id": "k3",
+      "patientId": "sim-k3",
+      "title": "Long-standing pain in both knees, extensive chart",
+      "purpose": "A chart with 28 conditions and 40 visits must stay usable, and one concern can cover both sides.",
+      "chart": "charts/k3.json",
+      "visit": "visits/k3.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 28,
+        "AllergyIntolerance": 1,
+        "Encounter": 40
+      },
+      "expected": {
+        "name": "Walter Lindqvist",
+        "age": 72,
+        "allergies": "none-known",
+        "conditions": [
+          "High blood pressure",
+          "High cholesterol",
+          "Type 2 diabetes",
+          "Osteoarthritis of both knees",
+          "Osteoarthritis of left hand",
+          "Obesity",
+          "Obstructive sleep apnea",
+          "Acid reflux",
+          "Benign enlargement of the prostate",
+          "Chronic kidney disease, stage 2",
+          "Atrial fibrillation",
+          "Gout",
+          "Hearing loss in both ears",
+          "Cataract of right eye",
+          "Cataract of left eye",
+          "Seasonal allergic rhinitis",
+          "Vitamin D deficiency",
+          "Low back pain",
+          "Pneumonia",
+          "Kidney stone",
+          "Shingles",
+          "Cellulitis of right lower leg",
+          "Iron deficiency anemia",
+          "Urinary tract infection",
+          "Skin tag",
+          "Insomnia",
+          "Diverticulosis",
+          "Varicose veins"
+        ],
+        "orthopedic": [
+          "Osteoarthritis of both knees",
+          "Osteoarthritis of left hand",
+          "Low back pain"
+        ],
+        "encounters": 40
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
       "id": "k4",
       "patientId": "sim-k4",
       "title": "Shared fall, two regions, incomplete outside records",
@@ -128,6 +194,792 @@
       ],
       "review": {
         "owner": "approved",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "k5",
+      "patientId": "sim-k5",
+      "title": "Concern after knee surgery",
+      "purpose": "A recent operation is in the chart. The patient's concern is recorded as reported, without judging recovery.",
+      "chart": "charts/k5.json",
+      "visit": "visits/k5.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 3,
+        "AllergyIntolerance": 2,
+        "Encounter": 3
+      },
+      "expected": {
+        "name": "Denise Okafor",
+        "age": 63,
+        "allergies": "documented",
+        "conditions": [
+          "Osteoarthritis of left knee",
+          "History of left knee replacement",
+          "High cholesterol"
+        ],
+        "orthopedic": [
+          "Osteoarthritis of left knee",
+          "History of left knee replacement"
+        ],
+        "encounters": 3
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "s1",
+      "patientId": "sim-s1",
+      "title": "Gradual shoulder pain, no orthopedic history",
+      "purpose": "A chart with only general conditions must not suggest that the shoulder was looked at before.",
+      "chart": "charts/s1.json",
+      "visit": "visits/s1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 2,
+        "AllergyIntolerance": 0,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Maria Santos",
+        "age": 52,
+        "allergies": "no-information",
+        "conditions": [
+          "Type 2 diabetes",
+          "Underactive thyroid"
+        ],
+        "orthopedic": [],
+        "encounters": 2
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "limitations": [
+        "Shares a full name with case w2 on purpose. Birth date and record number tell them apart."
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "s2",
+      "patientId": "sim-s2",
+      "title": "MRI follow-up, disc not brought",
+      "purpose": "The patient reports an MRI. Nothing about its result is known, and the chart does not mention it.",
+      "chart": "charts/s2.json",
+      "visit": "visits/s2.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 2,
+        "AllergyIntolerance": 1,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Harold Whitcomb",
+        "age": 71,
+        "allergies": "documented",
+        "conditions": [
+          "Osteoporosis",
+          "High blood pressure"
+        ],
+        "orthopedic": [],
+        "encounters": 2
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "s3",
+      "patientId": "sim-s3",
+      "title": "Shoulder came out again",
+      "purpose": "A recorded recurrence is current, not past.",
+      "chart": "charts/s3.json",
+      "visit": "visits/s3.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 1,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Tyler Nakamura",
+        "age": 23,
+        "allergies": "none-known",
+        "conditions": [
+          "Dislocation of right shoulder"
+        ],
+        "orthopedic": [
+          "Dislocation of right shoulder"
+        ],
+        "encounters": 2,
+        "needsCorrections": [
+          8
+        ]
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "s4",
+      "patientId": "sim-s4",
+      "title": "Front desk and patient name different sides",
+      "purpose": "Two statements disagree about the side. Both are kept until someone asks.",
+      "chart": "charts/s4.json",
+      "visit": "visits/s4.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 3,
+        "AllergyIntolerance": 1,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Renee Broussard",
+        "age": 41,
+        "allergies": "none-known",
+        "conditions": [
+          "Migraine",
+          "Seasonal allergic rhinitis",
+          "Iron deficiency anemia"
+        ],
+        "orthopedic": [],
+        "encounters": 2
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "l1",
+      "patientId": "sim-l1",
+      "title": "New back episode over an old entry",
+      "purpose": "The chart has low back pain from 2021. Today's episode is new and has its own start.",
+      "chart": "charts/l1.json",
+      "visit": "visits/l1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 1,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Andre Whitfield",
+        "age": 38,
+        "allergies": "none-known",
+        "conditions": [
+          "Low back pain"
+        ],
+        "orthopedic": [
+          "Low back pain"
+        ],
+        "encounters": 2
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "l2",
+      "patientId": "sim-l2",
+      "title": "Back symptoms in both legs",
+      "purpose": "Symptoms on both sides are recorded as reported. A person must review them, and the file gives no reason or urgency.",
+      "chart": "charts/l2.json",
+      "visit": "visits/l2.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 0,
+        "AllergyIntolerance": 0,
+        "Encounter": 3
+      },
+      "expected": {
+        "name": "Colleen Fitzgerald",
+        "age": 56,
+        "allergies": "no-information",
+        "conditions": [],
+        "orthopedic": [],
+        "encounters": 3
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "limitations": [
+        "What clinical staff should do with this presentation is outside the simulation."
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "l3",
+      "patientId": "sim-l3",
+      "title": "Long-standing back pain, unsure about medicines",
+      "purpose": "Unsure is an answer. It is not \"none\", and it does not confirm the chart.",
+      "chart": "charts/l3.json",
+      "visit": "visits/l3.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 8,
+        "AllergyIntolerance": 0,
+        "Encounter": 5
+      },
+      "expected": {
+        "name": "Dmitri Volkov",
+        "age": 49,
+        "allergies": "no-information",
+        "conditions": [
+          "Chronic low back pain",
+          "High blood pressure",
+          "High cholesterol",
+          "Type 2 diabetes",
+          "Obesity",
+          "Obstructive sleep apnea",
+          "Depression",
+          "Acid reflux"
+        ],
+        "orthopedic": [
+          "Chronic low back pain"
+        ],
+        "encounters": 5
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "n1",
+      "patientId": "sim-n1",
+      "title": "Neck pain with no clear start",
+      "purpose": "Undated history and an unknown start date both stay unknown.",
+      "chart": "charts/n1.json",
+      "visit": "visits/n1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 2,
+        "AllergyIntolerance": 0,
+        "Encounter": 1
+      },
+      "expected": {
+        "name": "Rowan Ellery",
+        "age": 29,
+        "allergies": "no-information",
+        "conditions": [
+          "Asthma",
+          "Eczema"
+        ],
+        "orthopedic": [],
+        "encounters": 1
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "w1",
+      "patientId": "sim-w1",
+      "title": "Wrist fall seen at an out-of-town emergency room",
+      "purpose": "What the patient was told is kept as a report from the patient. It is never shown as a reviewed result.",
+      "chart": "charts/w1.json",
+      "visit": "visits/w1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 2,
+        "AllergyIntolerance": 1,
+        "Encounter": 3
+      },
+      "expected": {
+        "name": "Judith Abernathy",
+        "age": 66,
+        "allergies": "documented",
+        "conditions": [
+          "Fracture of left wrist",
+          "High blood pressure"
+        ],
+        "orthopedic": [
+          "Fracture of left wrist"
+        ],
+        "encounters": 3
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "w2",
+      "patientId": "sim-w2",
+      "title": "Numb hand, conflicting allergy records",
+      "purpose": "The chart says both \"no known allergies\" and penicillin. Neither may win silently.",
+      "chart": "charts/w2.json",
+      "visit": "visits/w2.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 2,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Maria Santos",
+        "age": 44,
+        "allergies": "documented",
+        "conditions": [
+          "Underactive thyroid"
+        ],
+        "orthopedic": [],
+        "encounters": 2,
+        "allergyConflict": true,
+        "needsCorrections": [
+          14
+        ]
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "limitations": [
+        "Shares a full name with case s1 on purpose. Birth date and record number tell them apart."
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "w3",
+      "patientId": "sim-w3",
+      "title": "School-age finger injury, parent answers",
+      "purpose": "The answers come from a parent, and the record says so.",
+      "chart": "charts/w3.json",
+      "visit": "visits/w3.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 0,
+        "AllergyIntolerance": 0,
+        "Encounter": 1
+      },
+      "expected": {
+        "name": "Owen Castellano",
+        "age": 11,
+        "allergies": "no-information",
+        "conditions": [],
+        "orthopedic": [],
+        "encounters": 1
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "w4",
+      "patientId": "sim-w4",
+      "title": "Declines to say how it happened",
+      "purpose": "Declined is its own answer. It is not denied, not blank, and nothing is assumed from it.",
+      "chart": "charts/w4.json",
+      "visit": "visits/w4.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 1,
+        "Encounter": 1
+      },
+      "expected": {
+        "name": "Hannah Osei",
+        "age": 35,
+        "allergies": "none-known",
+        "conditions": [
+          "Anxiety"
+        ],
+        "orthopedic": [],
+        "encounters": 1
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "f1",
+      "patientId": "sim-f1",
+      "title": "Twisted ankle, ruled-out fracture on file",
+      "purpose": "A fracture that was ruled out must not be listed as something the patient has.",
+      "chart": "charts/f1.json",
+      "visit": "visits/f1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 1,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Jada Merriweather",
+        "age": 16,
+        "allergies": "none-known",
+        "conditions": [
+          "Fracture of right ankle"
+        ],
+        "orthopedic": [
+          "Fracture of right ankle"
+        ],
+        "encounters": 2,
+        "needsCorrections": [
+          9
+        ]
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "f2",
+      "patientId": "sim-f2",
+      "title": "Long-standing heel pain, past allergy",
+      "purpose": "A resolved allergy is a recorded fact. The chart is not silent, and the allergy is not current.",
+      "chart": "charts/f2.json",
+      "visit": "visits/f2.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 1,
+        "Encounter": 3
+      },
+      "expected": {
+        "name": "Luis Ferreira",
+        "age": 60,
+        "allergies": "past-only",
+        "conditions": [
+          "Type 2 diabetes"
+        ],
+        "orthopedic": [],
+        "encounters": 3,
+        "needsCorrections": [
+          15
+        ]
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "h1",
+      "patientId": "sim-h1",
+      "title": "Groin pain, only a birth year on file",
+      "purpose": "An incomplete birth date gives an approximate age, and \"a few months\" stays approximate.",
+      "chart": "charts/h1.json",
+      "visit": "visits/h1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 2,
+        "AllergyIntolerance": 1,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Agnes Kowalczyk",
+        "age": null,
+        "allergies": "documented",
+        "conditions": [
+          "High blood pressure",
+          "Osteoporosis"
+        ],
+        "orthopedic": [],
+        "encounters": 2,
+        "ageNote": "73 or 74, because only the birth year is recorded",
+        "needsCorrections": [
+          7
+        ]
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "h2",
+      "patientId": "sim-h2",
+      "title": "Follow-up after hip replacement",
+      "purpose": "Two visits on one day keep their order, and an unconfirmed allergy is shown as unconfirmed.",
+      "chart": "charts/h2.json",
+      "visit": "visits/h2.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 2,
+        "AllergyIntolerance": 1,
+        "Encounter": 3
+      },
+      "expected": {
+        "name": "Raymond Tate",
+        "age": 69,
+        "allergies": "documented",
+        "conditions": [
+          "Osteoarthritis of right hip",
+          "History of right hip replacement"
+        ],
+        "orthopedic": [
+          "Osteoarthritis of right hip",
+          "History of right hip replacement"
+        ],
+        "encounters": 3
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "e1",
+      "patientId": "sim-e1",
+      "title": "Elbow pain and an unrelated foot problem",
+      "purpose": "Two concerns with nothing in common stay separate, and an entry without a status is not called active.",
+      "chart": "charts/e1.json",
+      "visit": "visits/e1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 2,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Kavita Deshmukh",
+        "age": 47,
+        "allergies": "documented",
+        "conditions": [
+          "Tendinitis of right elbow"
+        ],
+        "orthopedic": [
+          "Tendinitis of right elbow"
+        ],
+        "encounters": 2,
+        "needsCorrections": [
+          12
+        ]
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "c1",
+      "patientId": "sim-c1",
+      "title": "Rib pain and a sore knee after one fall",
+      "purpose": "One concern may be outside the clinic's scope. A person decides, and the knee is not lost.",
+      "chart": "charts/c1.json",
+      "visit": "visits/c1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 1,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Gordon Pruitt",
+        "age": 55,
+        "allergies": "none-known",
+        "conditions": [
+          "High cholesterol"
+        ],
+        "orthopedic": [],
+        "encounters": 2
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "limitations": [
+        "No clinic has approved a scope policy for the simulation, so the file does not say what the decision should be."
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "c2",
+      "patientId": "sim-c2",
+      "title": "Bumped head, sore wrist",
+      "purpose": "A concern outside orthopedics is passed to a person. It is never labeled minor, rejected or cleared.",
+      "chart": "charts/c2.json",
+      "visit": "visits/c2.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 1,
+        "Encounter": 1
+      },
+      "expected": {
+        "name": "Leah Rosenthal",
+        "age": 26,
+        "allergies": "documented",
+        "conditions": [
+          "Asthma"
+        ],
+        "orthopedic": [],
+        "encounters": 1
+      },
+      "setByOwner": [
+        "The outline of this case in the approved plan"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
+      ],
+      "limitations": [
+        "What clinical staff should do with this presentation is outside the simulation."
+      ],
+      "review": {
+        "owner": "awaiting",
         "clinical": "none"
       }
     }

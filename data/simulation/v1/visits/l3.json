@@ -1,0 +1,107 @@
+{
+  "id": "sim-visit-l3",
+  "patientId": "sim-l3",
+  "visitDate": "2026-12-30",
+  "kind": "ongoing",
+  "registration": {
+    "reason": "Same back pain, wants to know the options",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "low-back",
+      "primary": true,
+      "region": "lumbar spine",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "recent injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "More than fifteen years",
+          "by": "patient",
+          "words": "Since I drove trucks."
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Middle of the low back",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Aching and stiffness",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Bending to tie shoes is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "both legs",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "answered",
+          "value": "Same pain for years",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "back",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "answered",
+    "by": "patient",
+    "facility": "A physical therapy clinic",
+    "date": "2025",
+    "records": "unknown",
+    "imaging": [
+      {
+        "region": "lumbar spine",
+        "taken": "unsure",
+        "report": "unknown",
+        "images": "unknown"
+      }
+    ]
+  },
+  "treatments": [
+    {
+      "name": "Physical therapy",
+      "for": [
+        "low-back"
+      ],
+      "response": "Some relief at the time",
+      "by": "patient"
+    },
+    {
+      "name": "Heat",
+      "for": [
+        "low-back"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ],
+  "medications": {
+    "state": "unsure",
+    "by": "patient",
+    "words": "A white one for pressure, the sugar one, and something at night. My wife has the list."
+  }
+}

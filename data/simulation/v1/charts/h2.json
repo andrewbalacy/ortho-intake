@@ -1,0 +1,329 @@
+{
+  "resourceType": "Bundle",
+  "id": "sim-h2-chart",
+  "meta": {
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+        "code": "HTEST",
+        "display": "test health data"
+      }
+    ]
+  },
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Patient/sim-h2",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "sim-h2",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "https://simulation.invalid/mrn",
+            "value": "SIM-0021"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Tate",
+            "given": [
+              "Raymond"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1957-12-03"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-h2-osteoarthritis-of-right-hip",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-h2-osteoarthritis-of-right-hip",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Osteoarthritis of right hip"
+        },
+        "subject": {
+          "reference": "Patient/sim-h2"
+        },
+        "onsetDateTime": "2020-03-10",
+        "abatementDateTime": "2026-10-14",
+        "recordedDate": "2020-03-10"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-h2-history-of-right-hip-replacement",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-h2-history-of-right-hip-replacement",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "History of right hip replacement"
+        },
+        "subject": {
+          "reference": "Patient/sim-h2"
+        },
+        "onsetDateTime": "2026-10-14",
+        "recordedDate": "2026-12-02"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/AllergyIntolerance/sim-h2-allergy-morphine",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "sim-h2-allergy-morphine",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+              "code": "unconfirmed"
+            }
+          ]
+        },
+        "type": "allergy",
+        "category": [
+          "medication"
+        ],
+        "criticality": "low",
+        "code": {
+          "text": "Morphine"
+        },
+        "patient": {
+          "reference": "Patient/sim-h2"
+        },
+        "recordedDate": "2026-10-15",
+        "reaction": [
+          {
+            "manifestation": [
+              {
+                "text": "Itching"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-h2-visit-2026-10-14",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-h2-visit-2026-10-14",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "inpatient encounter"
+        },
+        "type": [
+          {
+            "text": "Hospital stay"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-h2"
+        },
+        "period": {
+          "start": "2026-10-14T06:45:00-05:00",
+          "end": "2026-10-16T13:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Right hip replacement"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-h2-visit-2026-12-02",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-h2-visit-2026-12-02",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Nurse visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-h2"
+        },
+        "period": {
+          "start": "2026-12-02T09:00:00-06:00",
+          "end": "2026-12-02T09:15:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Incision check"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-h2-visit-2026-12-02-2",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-h2-visit-2026-12-02-2",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Follow-up visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-h2"
+        },
+        "period": {
+          "start": "2026-12-02T10:15:00-06:00",
+          "end": "2026-12-02T10:45:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Seven weeks after surgery"
+          }
+        ]
+      }
+    }
+  ]
+}

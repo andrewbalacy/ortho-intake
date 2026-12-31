@@ -1,0 +1,97 @@
+{
+  "id": "sim-visit-s2",
+  "patientId": "sim-s2",
+  "visitDate": "2026-12-30",
+  "kind": "follow-up",
+  "registration": {
+    "reason": "Want someone to explain my shoulder MRI",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "right-shoulder",
+      "primary": true,
+      "region": "shoulder",
+      "side": "right",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Reached behind to lift a suitcase",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "Early November 2026",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Top and front of the shoulder",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain, sometimes catching",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Lying on the right side is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right arm",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "right shoulder",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right shoulder",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "answered",
+    "by": "patient",
+    "facility": "An orthopedic office in another town",
+    "date": "2026-12-08",
+    "records": "not-available",
+    "reportedResult": "Results not explained yet",
+    "imaging": [
+      {
+        "region": "shoulder",
+        "side": "right",
+        "taken": "answered",
+        "modality": "MRI",
+        "report": "not-available",
+        "images": "not-available"
+      }
+    ]
+  },
+  "treatments": [
+    {
+      "name": "Tylenol",
+      "for": [
+        "right-shoulder"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

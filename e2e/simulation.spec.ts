@@ -31,8 +31,8 @@ for (const { view, path } of VIEWS) {
       await control({ fail: ["Patient", "Condition", "Encounter", "AllergyIntolerance"] });
       await page.goto(`/simulation${path}`);
       await expect(record(page, "Eleanor Bennett")).toBeVisible();
-      await expect(directory(page).locator(".directory-name")).toHaveCount(3);
-      for (const name of [...NAMES].reverse()) {
+      await expect(directory(page).locator(".directory-name")).toHaveCount(24);
+      for (const name of [...NAMES, "Walter Lindqvist"].reverse()) {
         await directory(page).getByRole("link", { name }).click();
         await expect(record(page, name)).toBeVisible();
         await expect(directory(page).locator('.directory a[aria-current="true"]')).toContainText(name);
