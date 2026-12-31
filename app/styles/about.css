@@ -149,3 +149,11 @@
     gap: var(--space-8);
   }
 }
+.contributions.simulation-facts > div {
+  grid-template-columns: minmax(0, 220px) minmax(0, 62ch);
+}
+@container main (width < 600px) {
+  .contributions.simulation-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

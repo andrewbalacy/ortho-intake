@@ -1,0 +1,99 @@
+{
+  "id": "sim-visit-f1",
+  "patientId": "sim-f1",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Rolled my ankle at practice",
+    "by": "patient"
+  },
+  "events": [
+    {
+      "id": "practice",
+      "description": "Rolled the right ankle at volleyball practice",
+      "date": "2026-12-29"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "right-ankle",
+      "primary": true,
+      "region": "ankle",
+      "side": "right",
+      "event": "practice",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Rolled the ankle inward landing from a jump",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-29",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Outer side of the ankle",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain and swelling",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Can walk with a limp",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right foot",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "answered",
+          "value": "Hurt the same ankle last year",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right ankle",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "scope": "today's concerns",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Ice",
+      "for": [
+        "right-ankle"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    },
+    {
+      "name": "Elastic wrap",
+      "for": [
+        "right-ankle"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

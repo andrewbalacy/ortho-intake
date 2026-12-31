@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { CategoryIcon, Icon } from "@/components/ui/Icon";
+import { ageText } from "@/lib/fhir/age";
 import type { PatientSummary } from "@/types/patient";
 import { useShell } from "./ShellContext";
-import { viewHref } from "./views";
+import { useSource } from "./useSource";
 
 interface Props {
   patients: PatientSummary[];
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export default function PatientList({ patients, defaultPatientId }: Props) {
-  const pathname = usePathname();
+  const { view: shown, href } = useSource();
   const currentPatientId = useSearchParams().get("patient") ?? defaultPatientId;
   const { closePatientPicker, announce } = useShell();
   const [query, setQuery] = useState("");
@@ -24,7 +25,7 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
     [p.name, p.mrn, p.id].some((text) => text.toLowerCase().includes(term)),
   );
   // About shows no patient, so choosing one there opens Chart Overview.
-  const view = pathname === "/about" ? "/" : pathname;
+  const view = shown === "/about" ? "/" : shown;
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const links = [...e.currentTarget.querySelectorAll<HTMLElement>("a")];
@@ -66,7 +67,7 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
             {matches.map((p) => (
               <li key={p.id}>
                 <Link
-                  href={viewHref(view, p.id)}
+                  href={href(view, p.id)}
                   aria-current={p.id === currentPatientId ? "true" : undefined}
                   onClick={() => {
                     closePatientPicker();
@@ -75,7 +76,7 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
                 >
                   <span className="directory-name">{p.name}</span>
                   <span className="directory-meta">
-                    {p.death ? "Deceased" : p.birthDate ? `${p.age}, ${p.sex}` : p.sex}
+                    {p.death ? "Deceased" : p.age ? `${ageText(p.age)}, ${p.sex}` : p.sex}
                   </span>
                   {p.relevanceScore === null ? (
                     <span className="term-tag is-unavailable">Conditions unknown</span>

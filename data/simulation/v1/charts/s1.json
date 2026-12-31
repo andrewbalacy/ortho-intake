@@ -1,0 +1,236 @@
+{
+  "resourceType": "Bundle",
+  "id": "sim-s1-chart",
+  "meta": {
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+        "code": "HTEST",
+        "display": "test health data"
+      }
+    ]
+  },
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Patient/sim-s1",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "sim-s1",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "https://simulation.invalid/mrn",
+            "value": "SIM-0006"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Santos",
+            "given": [
+              "Maria"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1974-08-19"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-s1-type-2-diabetes",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-s1-type-2-diabetes",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Type 2 diabetes"
+        },
+        "subject": {
+          "reference": "Patient/sim-s1"
+        },
+        "onsetDateTime": "2016-03-22",
+        "recordedDate": "2016-03-22"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-s1-underactive-thyroid",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-s1-underactive-thyroid",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Underactive thyroid"
+        },
+        "subject": {
+          "reference": "Patient/sim-s1"
+        },
+        "onsetDateTime": "2011",
+        "recordedDate": "2011-10-04"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-s1-visit-2025-08-26",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-s1-visit-2025-08-26",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-s1"
+        },
+        "period": {
+          "start": "2025-08-26T11:00:00-05:00",
+          "end": "2025-08-26T11:40:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-s1-visit-2026-06-09",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-s1-visit-2026-06-09",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-s1"
+        },
+        "period": {
+          "start": "2026-06-09T09:15:00-05:00",
+          "end": "2026-06-09T09:45:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Diabetes follow-up"
+          }
+        ]
+      }
+    }
+  ]
+}

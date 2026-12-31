@@ -1,5 +1,5 @@
 import { describeAllergies, isCurrentAllergy } from "@/lib/fhir/allergies";
-import { conditionName } from "@/lib/fhir/transforms";
+import { conditionName, isWithdrawn, statusGroup } from "@/lib/fhir/transforms";
 import { allergyKind, record, type Chart, type Selection, type StatusKind } from "./chart";
 import { reactionsOf } from "./resources";
 
@@ -51,7 +51,7 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
     };
   },
   ({ records }) => {
-    const i = records.Condition?.findIndex((c) => !c.clinicalStatus?.coding?.[0]?.code) ?? -1;
+    const i = records.Condition?.findIndex((c) => !isWithdrawn(c) && statusGroup(c) === "unrecorded") ?? -1;
     if (i < 0) return null;
     return {
       kind: "unknown",
@@ -60,7 +60,7 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
       selection: record("Condition", i),
     };
   },
-  ({ gap }) =>
+  ({ gaps: { Condition: gap } }) =>
     gap === undefined
       ? null
       : {
@@ -71,13 +71,15 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
             : "May be incomplete. Others may exist",
           selection: { kind: "source", type: "Condition" },
         },
-  ({ limits, records }) =>
-    limits.Encounter === undefined
+  ({ gaps: { Encounter: gap } }) =>
+    gap === undefined
       ? null
       : {
           kind: "unknown",
           title: "Encounter history",
-          detail: `${records.Encounter?.length} retrieved, limited to ${limits.Encounter}. Others may exist`,
+          detail: gap.certain
+            ? "Incomplete. The server holds encounters not shown here"
+            : "May be incomplete. Others may exist",
           selection: { kind: "source", type: "Encounter" },
         },
   () => ({

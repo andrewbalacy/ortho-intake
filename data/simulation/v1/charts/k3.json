@@ -1,0 +1,3075 @@
+{
+  "resourceType": "Bundle",
+  "id": "sim-k3-chart",
+  "meta": {
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+        "code": "HTEST",
+        "display": "test health data"
+      }
+    ]
+  },
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Patient/sim-k3",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "sim-k3",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "https://simulation.invalid/mrn",
+            "value": "SIM-0003"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Lindqvist",
+            "given": [
+              "Walter"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1954-02-11"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-high-blood-pressure",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-high-blood-pressure",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "High blood pressure"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2004",
+        "recordedDate": "2009-03-10"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-high-cholesterol",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-high-cholesterol",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "High cholesterol"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2006",
+        "recordedDate": "2009-03-10"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-type-2-diabetes",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-type-2-diabetes",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Type 2 diabetes"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2011-05-17",
+        "recordedDate": "2011-05-17"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-osteoarthritis-of-both-knees",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-osteoarthritis-of-both-knees",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Osteoarthritis of both knees"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2014-10-21",
+        "recordedDate": "2014-10-21"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-osteoarthritis-of-left-hand",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-osteoarthritis-of-left-hand",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Osteoarthritis of left hand"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2017-03-14",
+        "recordedDate": "2017-03-14"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-obesity",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-obesity",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Obesity"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2009-03-10",
+        "recordedDate": "2009-03-10"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-obstructive-sleep-apnea",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-obstructive-sleep-apnea",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Obstructive sleep apnea"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2013-08-06",
+        "recordedDate": "2013-08-06"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-acid-reflux",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-acid-reflux",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Acid reflux"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2008",
+        "recordedDate": "2009-03-10"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-benign-enlargement-of-the-prostate",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-benign-enlargement-of-the-prostate",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Benign enlargement of the prostate"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2016-02-09",
+        "recordedDate": "2016-02-09"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-chronic-kidney-disease-stage-2",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-chronic-kidney-disease-stage-2",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Chronic kidney disease, stage 2"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2019-04-23",
+        "recordedDate": "2019-04-23"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-atrial-fibrillation",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-atrial-fibrillation",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Atrial fibrillation"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2020-09-15",
+        "recordedDate": "2020-09-15"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-gout",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-gout",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Gout"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2012-07-19",
+        "recordedDate": "2012-07-19"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-hearing-loss-in-both-ears",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-hearing-loss-in-both-ears",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Hearing loss in both ears"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2018-11-13",
+        "recordedDate": "2018-11-13"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-cataract-of-right-eye",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-cataract-of-right-eye",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Cataract of right eye"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2021-06-08",
+        "abatementDateTime": "2021-10-05",
+        "recordedDate": "2021-06-08"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-cataract-of-left-eye",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-cataract-of-left-eye",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Cataract of left eye"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2021-06-08",
+        "abatementDateTime": "2021-11-16",
+        "recordedDate": "2021-06-08"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-seasonal-allergic-rhinitis",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-seasonal-allergic-rhinitis",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Seasonal allergic rhinitis"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "1995",
+        "recordedDate": "2009-03-10"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-vitamin-d-deficiency",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-vitamin-d-deficiency",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Vitamin D deficiency"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2015-01-27",
+        "abatementDateTime": "2015-08-11",
+        "recordedDate": "2015-01-27"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-low-back-pain",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-low-back-pain",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Low back pain"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2010-06-15",
+        "abatementDateTime": "2010-09-21",
+        "recordedDate": "2010-06-15"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-pneumonia",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-pneumonia",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Pneumonia"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2017-12-28",
+        "abatementDateTime": "2018-01-30",
+        "recordedDate": "2017-12-28"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-kidney-stone",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-kidney-stone",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Kidney stone"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2003",
+        "abatementDateTime": "2003",
+        "recordedDate": "2009-03-10"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-shingles",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-shingles",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Shingles"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2016-10-04",
+        "abatementDateTime": "2016-11-08",
+        "recordedDate": "2016-10-04"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-cellulitis-of-right-lower-leg",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-cellulitis-of-right-lower-leg",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Cellulitis of right lower leg"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2019-08-13",
+        "abatementDateTime": "2019-09-03",
+        "recordedDate": "2019-08-13"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-iron-deficiency-anemia",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-iron-deficiency-anemia",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Iron deficiency anemia"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2020-02-18",
+        "abatementDateTime": "2020-10-20",
+        "recordedDate": "2020-02-18"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-urinary-tract-infection",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-urinary-tract-infection",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Urinary tract infection"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2022-05-24",
+        "abatementDateTime": "2022-06-07",
+        "recordedDate": "2022-05-24"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-skin-tag",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-skin-tag",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Skin tag"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2014-03-18",
+        "abatementDateTime": "2014-03-18",
+        "recordedDate": "2014-03-18"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-insomnia",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-insomnia",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Insomnia"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2018-05-22",
+        "recordedDate": "2018-05-22"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-diverticulosis",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-diverticulosis",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Diverticulosis"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2015-09-29",
+        "recordedDate": "2015-09-29"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k3-varicose-veins",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k3-varicose-veins",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Varicose veins"
+        },
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "onsetDateTime": "2012-04-03",
+        "recordedDate": "2012-04-03"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/AllergyIntolerance/sim-k3-allergy-no-known-allergies",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "sim-k3-allergy-no-known-allergies",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "716186003",
+              "display": "No known allergy"
+            }
+          ],
+          "text": "No known allergies"
+        },
+        "patient": {
+          "reference": "Patient/sim-k3"
+        },
+        "recordedDate": "2009-03-10"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2009-03-10",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2009-03-10",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2009-03-10T08:30:00-05:00",
+          "end": "2009-03-10T09:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2009-09-15",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2009-09-15",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2009-09-15T09:30:00-05:00",
+          "end": "2009-09-15T10:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood pressure check"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2010-03-16",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2010-03-16",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2010-03-16T10:30:00-05:00",
+          "end": "2010-03-16T11:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood pressure check"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2010-06-15",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2010-06-15",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2010-06-15T11:30:00-05:00",
+          "end": "2010-06-15T12:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Low back pain"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2010-09-21",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2010-09-21",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2010-09-21T12:30:00-05:00",
+          "end": "2010-09-21T13:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Low back pain follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2011-05-17",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2011-05-17",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2011-05-17T13:30:00-05:00",
+          "end": "2011-05-17T14:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2011-11-08",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2011-11-08",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2011-11-08T14:30:00-06:00",
+          "end": "2011-11-08T15:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood pressure check"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2012-04-03",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2012-04-03",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2012-04-03T15:30:00-05:00",
+          "end": "2012-04-03T16:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Diabetes follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2012-07-19",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2012-07-19",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2012-07-19T08:30:00-05:00",
+          "end": "2012-07-19T09:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Painful big toe"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2012-12-04",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2012-12-04",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2012-12-04T09:30:00-06:00",
+          "end": "2012-12-04T10:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood test review"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2013-03-19",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2013-03-19",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2013-03-19T10:30:00-05:00",
+          "end": "2013-03-19T11:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2013-08-06",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2013-08-06",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2013-08-06T11:30:00-05:00",
+          "end": "2013-08-06T12:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Sleep study results"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2014-03-18",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2014-03-18",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2014-03-18T12:30:00-05:00",
+          "end": "2014-03-18T13:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Diabetes follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2014-10-21",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2014-10-21",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2014-10-21T13:30:00-05:00",
+          "end": "2014-10-21T14:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Both knees painful"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2015-01-27",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2015-01-27",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2015-01-27T14:30:00-06:00",
+          "end": "2015-01-27T15:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood test review"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2015-08-11",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2015-08-11",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2015-08-11T15:30:00-05:00",
+          "end": "2015-08-11T16:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2015-09-29",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2015-09-29",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2015-09-29T08:30:00-05:00",
+          "end": "2015-09-29T09:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood pressure check"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2016-02-09",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2016-02-09",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2016-02-09T09:30:00-06:00",
+          "end": "2016-02-09T10:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Diabetes follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2016-10-04",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2016-10-04",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2016-10-04T10:30:00-05:00",
+          "end": "2016-10-04T11:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Rash on the back"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2016-11-08",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2016-11-08",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2016-11-08T11:30:00-06:00",
+          "end": "2016-11-08T12:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood test review"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2017-03-14",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2017-03-14",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2017-03-14T12:30:00-05:00",
+          "end": "2017-03-14T13:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Left hand pain"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2017-09-12",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2017-09-12",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2017-09-12T13:30:00-05:00",
+          "end": "2017-09-12T14:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood pressure check"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2017-12-28",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2017-12-28",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "inpatient encounter"
+        },
+        "type": [
+          {
+            "text": "Hospital stay"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2017-12-28T19:20:00-06:00",
+          "end": "2017-12-31T11:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Pneumonia"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2018-01-30",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2018-01-30",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2018-01-30T14:30:00-06:00",
+          "end": "2018-01-30T15:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Follow-up after hospital stay"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2018-05-22",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2018-05-22",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2018-05-22T15:30:00-05:00",
+          "end": "2018-05-22T16:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Medication review"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2018-11-13",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2018-11-13",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2018-11-13T08:30:00-06:00",
+          "end": "2018-11-13T09:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Hearing difficulty"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2019-04-23",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2019-04-23",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2019-04-23T09:30:00-05:00",
+          "end": "2019-04-23T10:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2019-08-13",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2019-08-13",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2019-08-13T10:30:00-05:00",
+          "end": "2019-08-13T11:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Redness of right lower leg"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2019-09-03",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2019-09-03",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2019-09-03T11:30:00-05:00",
+          "end": "2019-09-03T12:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Diabetes follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2020-02-18",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2020-02-18",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2020-02-18T12:30:00-06:00",
+          "end": "2020-02-18T13:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Medication review"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2020-09-15",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2020-09-15",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "VR",
+          "display": "virtual"
+        },
+        "type": [
+          {
+            "text": "Virtual visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2020-09-15T13:30:00-05:00",
+          "end": "2020-09-15T14:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Irregular heartbeat"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2021-06-08",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2021-06-08",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2021-06-08T14:30:00-05:00",
+          "end": "2021-06-08T15:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2021-10-05",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2021-10-05",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2021-10-05T15:30:00-05:00",
+          "end": "2021-10-05T16:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Eye surgery follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2021-11-16",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2021-11-16",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2021-11-16T08:30:00-06:00",
+          "end": "2021-11-16T09:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Eye surgery follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2022-05-24",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2022-05-24",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2022-05-24T09:30:00-05:00",
+          "end": "2022-05-24T10:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Burning with urination"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2023-03-14",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2023-03-14",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2023-03-14T10:30:00-05:00",
+          "end": "2023-03-14T11:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood test review"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2023-10-10",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2023-10-10",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2023-10-10T11:30:00-05:00",
+          "end": "2023-10-10T12:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Both knees painful"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2024-04-16",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2024-04-16",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2024-04-16T12:30:00-05:00",
+          "end": "2024-04-16T13:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Blood pressure check"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2025-03-11",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2025-03-11",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2025-03-11T13:30:00-05:00",
+          "end": "2025-03-11T14:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Diabetes follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k3-visit-2026-04-14",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k3-visit-2026-04-14",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k3"
+        },
+        "period": {
+          "start": "2026-04-14T14:30:00-05:00",
+          "end": "2026-04-14T15:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Medication review"
+          }
+        ]
+      }
+    }
+  ]
+}

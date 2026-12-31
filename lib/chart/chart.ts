@@ -1,6 +1,6 @@
 import { plural } from "@/lib/dates";
 import { interpretAllergies } from "@/lib/fhir/allergies";
-import { conditionName, isListedCondition, sortByDate } from "@/lib/fhir/transforms";
+import { conditionName, isListedCondition, isWithdrawn, sortByDate, statusGroup } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import type { ChartData, ListGap } from "@/types/chart";
 import type { IntakeData } from "@/types/patient";
@@ -18,6 +18,7 @@ export type FHIRResource = FHIRPatient | FHIRCondition | FHIREncounter | FHIRAll
 // One patient's records in the order the views list them. Records are named by type and
 // position. null means the request failed, so it can never be read as an empty chart.
 export interface Chart {
+  asOf?: string; // the date the age is counted to; today when absent
   intake: IntakeData;
   records: {
     Patient: FHIRPatient[];
@@ -26,13 +27,13 @@ export interface Chart {
     AllergyIntolerance: FHIRAllergyIntolerance[] | null;
   };
   errors: Partial<Record<ResourceType, string>>;
-  limits: Partial<Record<ResourceType, number>>; // request limits that were reached
-  gap?: ListGap; // set when the condition list is, or may be, incomplete
+  gaps: Partial<Record<ResourceType, ListGap>>; // lists that are, or may be, incomplete
 }
 
 export function buildChart(data: ChartData): Chart {
   const { conditions, encounters, allergies } = data;
   return {
+    asOf: data.asOf,
     intake: data.intake,
     records: {
       Patient: [data.patient],
@@ -45,40 +46,62 @@ export function buildChart(data: ChartData): Chart {
       Encounter: encounters.error,
       AllergyIntolerance: allergies.error,
     },
-    limits: { Encounter: encounters.limit },
-    gap: conditions.gap,
+    gaps: {
+      Condition: conditions.gap,
+      Encounter: encounters.gap,
+      AllergyIntolerance: allergies.gap,
+    },
   };
 }
 
 // What to say wherever a list may have been cut off. The server chooses which records it
 // returns, so the missing ones are not necessarily the oldest.
 export function limitNote(chart: Chart, type: ResourceType): string | undefined {
-  if (type === "Condition") return conditionGapNote(chart);
-  const limit = chart.limits[type];
-  return limit === undefined
-    ? undefined
-    : `${plural(chart.records[type]!.length, type.toLowerCase())} retrieved, and each request stops at ${limit}. Others may exist, including later ones.`;
+  if (type === "Condition") return gapNote(chart, type, "condition");
+  if (type === "AllergyIntolerance") return gapNote(chart, type, "allergy record");
+  if (type !== "Encounter") return undefined;
+  const note = gapNote(chart, type, "encounter");
+  return note && `${note} A missing encounter may be later than those shown.`;
 }
 
-// Says whether more conditions are known to exist or only might, and how that is known.
-function conditionGapNote({ gap, records }: Chart): string | undefined {
-  if (!gap || !records.Condition) return undefined;
-  const count = records.Condition.length;
-  const retrieved = `${plural(count, "condition")} retrieved`;
+// Says whether more records are known to exist or only might, and how that is known.
+function gapNote(
+  { gaps, records }: Chart,
+  type: "Condition" | "Encounter" | "AllergyIntolerance",
+  noun: string,
+): string | undefined {
+  const gap = gaps[type];
+  const list = records[type];
+  if (!gap || !list) return undefined;
+  const count = list.length;
+  const retrieved = `${plural(count, noun)} retrieved`;
   if (gap.certain)
     return gap.total === undefined
       ? `${retrieved}. The server offers another page, so this list is incomplete.`
-      : `${count} of ${plural(gap.total, "condition")} retrieved. The server reports more, so this list is incomplete.`;
+      : `${count} of ${plural(gap.total, noun)} retrieved. The server reports more, so this list is incomplete.`;
   if (gap.because === "total-mismatch")
     return `${retrieved}, but the server reported a total of ${gap.total}. The two disagree, so this list may be incomplete.`;
   return gap.because === "full-page"
     ? `${retrieved}, the most one request returns. The server did not say whether others exist, so this list may be incomplete.`
-    : `${retrieved}. The response also held something other than condition records, so this list may be incomplete.`;
+    : `${retrieved}. The response also held something other than ${noun.replace(" record", "")} records, so this list may be incomplete.`;
 }
 
 // The same in two or three words, for beside a count.
-export const conditionGapLabel = ({ gap }: Chart): string | undefined =>
-  gap && (gap.certain ? "incomplete" : "may be incomplete");
+export function gapLabel({ gaps }: Chart, type: ResourceType): string | undefined {
+  const gap = gaps[type];
+  return gap && (gap.certain ? "incomplete" : "may be incomplete");
+}
+
+// The conditions the intake views may list.
+export const standingConditions = ({ records }: Chart): FHIRCondition[] =>
+  (records.Condition ?? []).filter((c) => !isWithdrawn(c));
+
+// Says that records were left out on purpose, so that a count never differs in silence.
+export function withdrawnNote(chart: Chart): string | undefined {
+  const count = (chart.records.Condition?.length ?? 0) - standingConditions(chart).length;
+  if (count === 0) return undefined;
+  return `${plural(count, "condition record")} marked refuted or entered in error ${count === 1 ? "is" : "are"} left out here and can be read in the FHIR Explorer.`;
+}
 
 // What a request returned. "empty" is missing information, not a negative finding.
 export type Retrieval = "retrieved" | "empty" | "failed";
@@ -108,8 +131,9 @@ export function selectionKey(s: Selection | null): string {
   return s.kind === "source" ? `source/${s.type}` : `${s.type}/${s.index}`;
 }
 
-// The inspector opens on the finding most likely to be read first: an active condition
-// with an orthopedic term, else the first active one, else the latest encounter.
+// The inspector opens on the finding most likely to be read first: a condition
+// with an orthopedic term, else the first one, else the latest encounter. Conditions recorded
+// as no longer active are passed over.
 export function defaultSelection({ records }: Chart): Selection {
   const conditions = records.Condition ?? [];
   const listed = conditions.filter(isListedCondition);
@@ -132,8 +156,10 @@ export type StatusKind =
 
 // The recorded clinical status of a condition. Anything unrecorded stays unknown.
 export function conditionKind(condition: FHIRCondition): StatusKind {
-  if (!condition.clinicalStatus?.coding?.[0]?.code) return "unknown";
-  return isListedCondition(condition) ? "active" : "inactive";
+  if (isWithdrawn(condition)) return "inactive";
+  return ({ active: "active", unrecorded: "unknown", other: "inactive" } as const)[
+    statusGroup(condition)
+  ];
 }
 
 export function allergyKind(status: ReturnType<typeof interpretAllergies>): StatusKind {
@@ -145,6 +171,6 @@ export function allergyKind(status: ReturnType<typeof interpretAllergies>): Stat
     case "no-information":
       return "unknown";
     case "unavailable":
-      return "failed";
+      return status.gap ? "unknown" : "failed";
   }
 }

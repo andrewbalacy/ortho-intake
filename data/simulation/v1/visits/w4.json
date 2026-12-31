@@ -1,0 +1,83 @@
+{
+  "id": "sim-visit-w4",
+  "patientId": "sim-w4",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Left wrist hurts",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "left-wrist",
+      "primary": true,
+      "region": "wrist",
+      "side": "left",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "declined",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-27",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Back of the wrist",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain and bruising",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Typing is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "left hand",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "left wrist",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "left wrist",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "scope": "today's concerns",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Ice",
+      "for": [
+        "left-wrist"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

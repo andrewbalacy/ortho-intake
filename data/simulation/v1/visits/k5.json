@@ -1,0 +1,105 @@
+{
+  "id": "sim-visit-k5",
+  "patientId": "sim-k5",
+  "visitDate": "2026-12-30",
+  "kind": "after-surgery",
+  "registration": {
+    "reason": "My new knee feels stiff and my surgeon's office is closed",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "left-knee",
+      "primary": true,
+      "region": "knee",
+      "side": "left",
+      "staffReview": true,
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "fall or injury since surgery",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "About one week",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Whole knee, tighter at the front",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Stiffness, swelling by evening",
+          "by": "patient",
+          "words": "It's fine when I get up and puffy by dinner."
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Stairs are difficult, uses a cane",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "left leg",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "answered",
+          "value": "Left knee replacement on November 4, 2026",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "answered",
+    "by": "patient",
+    "facility": "The surgeon's office, by phone",
+    "date": "2026-12-22",
+    "records": "not-available",
+    "reportedResult": "Told to keep the January appointment",
+    "imaging": [
+      {
+        "region": "knee",
+        "side": "left",
+        "taken": "denied",
+        "scope": "during the phone call",
+        "report": "not-available",
+        "images": "not-available"
+      }
+    ]
+  },
+  "treatments": [
+    {
+      "name": "Ice",
+      "for": [
+        "left-knee"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    },
+    {
+      "name": "Home exercises",
+      "for": [
+        "left-knee"
+      ],
+      "response": "No change",
+      "by": "patient"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "sim-visit-k2",
+  "patientId": "sim-k2",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Left knee has been hurting for months",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "left-knee",
+      "primary": true,
+      "region": "knee",
+      "side": "left",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "injury",
+          "by": "patient",
+          "words": "I didn't do anything to it."
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "About four months ago, came on gradually",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Front of the knee, hard to point to one spot",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Aching and stiffness",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Getting up from a chair is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-problems",
+          "state": "unsure",
+          "by": "patient",
+          "words": "They told me something about arthritis once. I don't remember which knee."
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "left knee",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "scope": "today's concerns",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Heat",
+      "for": [
+        "left-knee"
+      ],
+      "response": "unsure",
+      "by": "patient"
+    }
+  ]
+}

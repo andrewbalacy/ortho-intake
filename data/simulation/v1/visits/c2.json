@@ -1,0 +1,140 @@
+{
+  "id": "sim-visit-c2",
+  "patientId": "sim-c2",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Slipped in the shower, hit my head and hurt my wrist",
+    "by": "patient"
+  },
+  "events": [
+    {
+      "id": "shower-slip",
+      "description": "Slipped in the shower",
+      "date": "2026-12-29"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "head",
+      "primary": false,
+      "region": "head",
+      "event": "shower-slip",
+      "staffReview": true,
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Slipped in the shower and bumped the back of the head",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-29, evening",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Back of the head",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Sore to the touch",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "not-asked"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-problems",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "not-asked"
+        }
+      ]
+    },
+    {
+      "id": "left-wrist",
+      "primary": true,
+      "region": "wrist",
+      "side": "left",
+      "event": "shower-slip",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Caught herself with the left hand",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-29, evening",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Palm side of the wrist",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Pushing up from a chair is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "left hand",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "left wrist",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "left wrist",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "scope": "today's concerns",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Ice",
+      "for": [
+        "left-wrist"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

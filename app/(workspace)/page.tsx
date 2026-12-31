@@ -4,7 +4,7 @@ import { fetchChart } from "@/lib/fhir/service";
 export default async function ChartOverviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ patient?: string }>;
+  searchParams: Promise<{ patient?: string | string[] }>;
 }) {
   const { patient } = await searchParams;
 

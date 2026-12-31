@@ -1,0 +1,278 @@
+{
+  "resourceType": "Bundle",
+  "id": "sim-f2-chart",
+  "meta": {
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+        "code": "HTEST",
+        "display": "test health data"
+      }
+    ]
+  },
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Patient/sim-f2",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "sim-f2",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "https://simulation.invalid/mrn",
+            "value": "SIM-0019"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Ferreira",
+            "given": [
+              "Luis"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1966-07-01"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-f2-type-2-diabetes",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-f2-type-2-diabetes",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Type 2 diabetes"
+        },
+        "subject": {
+          "reference": "Patient/sim-f2"
+        },
+        "onsetDateTime": "2012-09-25",
+        "recordedDate": "2012-09-25"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/AllergyIntolerance/sim-f2-allergy-latex",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "sim-f2-allergy-latex",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "type": "allergy",
+        "category": [
+          "environment"
+        ],
+        "criticality": "low",
+        "code": {
+          "text": "Latex"
+        },
+        "patient": {
+          "reference": "Patient/sim-f2"
+        },
+        "recordedDate": "2004-06-08",
+        "reaction": [
+          {
+            "manifestation": [
+              {
+                "text": "Skin rash"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-f2-visit-2024-02-13",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-f2-visit-2024-02-13",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-f2"
+        },
+        "period": {
+          "start": "2024-02-13T09:00:00-06:00",
+          "end": "2024-02-13T09:30:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Diabetes follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-f2-visit-2025-02-18",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-f2-visit-2025-02-18",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-f2"
+        },
+        "period": {
+          "start": "2025-02-18T09:00:00-06:00",
+          "end": "2025-02-18T09:30:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Diabetes follow-up"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-f2-visit-2026-02-17",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-f2-visit-2026-02-17",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-f2"
+        },
+        "period": {
+          "start": "2026-02-17T09:00:00-06:00",
+          "end": "2026-02-17T09:45:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    }
+  ]
+}

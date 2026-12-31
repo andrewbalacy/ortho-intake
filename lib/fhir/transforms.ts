@@ -1,4 +1,4 @@
-import { recordedDeath } from "./age";
+import { calculateAge, recordedDeath } from "./age";
 import type {
   FHIRPatient,
   FHIRCondition,
@@ -19,22 +19,6 @@ function extractName(patient: FHIRPatient): string {
   const given = name.given?.join(" ") ?? "";
   const family = name.family ?? "";
   return [given, family].filter(Boolean).join(" ");
-}
-
-function calculateAge(birthDate?: string): number {
-  if (!birthDate) return 0;
-  const birth = new Date(birthDate);
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-  return age;
-}
-
-function formatDOB(birthDate?: string): string {
-  if (!birthDate) return "—";
-  const [y, m, d] = birthDate.split("-");
-  return `${m}/${d}/${y}`;
 }
 
 function formatSex(gender?: string): string {
@@ -89,13 +73,13 @@ function extractAppointmentType(encounter?: FHIREncounter | null): string {
 export function transformPatient(
   patient: FHIRPatient,
   mostRecentEncounter?: FHIREncounter | null,
+  asOf?: string,
 ): Patient {
   return {
     fhirId: patient.id,
     name: extractName(patient),
-    age: calculateAge(patient.birthDate),
+    age: calculateAge(patient.birthDate, asOf),
     death: recordedDeath(patient),
-    dob: formatDOB(patient.birthDate),
     birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
     mrn: extractMRN(patient),
@@ -105,11 +89,11 @@ export function transformPatient(
   };
 }
 
-export function transformPatientSummary(patient: FHIRPatient): PatientSummary {
+export function transformPatientSummary(patient: FHIRPatient, asOf?: string): PatientSummary {
   return {
     id: patient.id,
     name: extractName(patient),
-    age: calculateAge(patient.birthDate),
+    age: calculateAge(patient.birthDate, asOf),
     death: recordedDeath(patient),
     birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
@@ -137,18 +121,40 @@ export function conditionName(condition: FHIRCondition): string {
   );
 }
 
-// Active conditions, and those without a documented status so none is missed.
-export function isListedCondition(condition: FHIRCondition): boolean {
+// What the record says about a condition's status. A missing status is its own group: it
+// is neither active nor inactive, and no view may present it as either.
+export type StatusGroup = "active" | "unrecorded" | "other";
+
+// FHIR R4 defines recurrence and relapse as kinds of active. Views always show the recorded
+// status beside the group, so neither is reworded.
+const ACTIVE = new Set(["active", "recurrence", "relapse"]);
+
+export function statusGroup(condition: FHIRCondition): StatusGroup {
   const status = condition.clinicalStatus?.coding?.[0]?.code;
-  return !status || status === "active";
+  if (!status) return "unrecorded";
+  return ACTIVE.has(status) ? "active" : "other";
 }
 
+// A record that says the condition was ruled out, or was entered by mistake. It is not part of
+// the patient's history, so the intake views leave it out and say so. Allergies follow the
+// same rule. The record stays in the FHIR Explorer.
+export function isWithdrawn(condition: FHIRCondition): boolean {
+  const verification = condition.verificationStatus?.coding?.[0]?.code;
+  return verification === "refuted" || verification === "entered-in-error";
+}
+
+// Active conditions, and those without a recorded status so none is missed. For searching
+// and ordering only: this does not make a condition active.
+export const isListedCondition = (condition: FHIRCondition): boolean =>
+  !isWithdrawn(condition) && statusGroup(condition) !== "other";
+
+// The conditions recorded as active, recurring or relapsed.
 export function transformConditions(
   bundle: FHIRBundle<FHIRCondition>,
 ): Condition[] {
   return (bundle.entry ?? [])
     .map((e) => e.resource)
-    .filter(isListedCondition)
+    .filter((c) => !isWithdrawn(c) && statusGroup(c) === "active")
     .map((c) => ({ name: conditionName(c) }));
 }
 

@@ -1,0 +1,98 @@
+{
+  "id": "sim-visit-l1",
+  "patientId": "sim-l1",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Threw my back out",
+    "by": "patient"
+  },
+  "events": [
+    {
+      "id": "couch",
+      "description": "Lifted a couch while moving",
+      "date": "2026-12-26"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "low-back",
+      "primary": true,
+      "region": "lumbar spine",
+      "event": "couch",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Lifted a couch",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-26",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Low back, more on the left",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain and tightness, runs down the back of the left leg to the calf",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Sitting longer than ten minutes is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "answered",
+          "value": "Tingling in the left calf. Nothing in the right leg",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "answered",
+          "value": "Hurt his back in 2021 and got better",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "back",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "scope": "today's concerns",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Heat",
+      "for": [
+        "low-back"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    },
+    {
+      "name": "Naproxen",
+      "for": [
+        "low-back"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

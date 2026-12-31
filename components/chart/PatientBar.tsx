@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
 import Logo from "@/components/layout/Logo";
 import ModeToggle from "@/components/layout/ModeToggle";
 import { useShell } from "@/components/layout/ShellContext";
 import SyntheticLabel from "@/components/layout/SyntheticLabel";
+import { useSource } from "@/components/layout/useSource";
 import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import { allergyKind, record } from "@/lib/chart/chart";
 import { NOT_RECORDED } from "@/lib/chart/resources";
@@ -20,10 +20,11 @@ import SelectButton from "./SelectButton";
 export default function PatientBar() {
   const { chart } = useChart();
   const { openPatientPicker } = useShell();
-  const onOverview = usePathname() === "/";
+  const onOverview = useSource().view === "/";
   const { patient, allergies } = chart.intake;
   const kind = allergyKind(allergies);
   const { title, detail } = describeAllergies(allergies);
+  const denial = allergies.status === "documented" ? allergies.denial : undefined;
 
   const header = useRef<HTMLElement>(null);
   const [away, setAway] = useState(false);
@@ -52,7 +53,10 @@ export default function PatientBar() {
           </span>
           <span className={`strip-allergy is-${kind}`}>
             <StatusGlyph kind={kind} />
-            {kind === "documented" ? `Allergies: ${title}` : title}
+            <span>
+              {kind === "documented" ? `Allergies: ${title}` : title}
+              {denial && <small>{denial.scope === "all" ? "Records conflict" : "Records may conflict"}</small>}
+            </span>
           </span>
           <SyntheticLabel />
         </div>

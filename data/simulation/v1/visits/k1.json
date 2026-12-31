@@ -1,0 +1,93 @@
+{
+  "id": "sim-visit-k1",
+  "patientId": "sim-k1",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Hurt my right knee playing soccer",
+    "by": "patient"
+  },
+  "events": [
+    {
+      "id": "soccer-twist",
+      "description": "Twisted the right knee playing soccer",
+      "date": "2026-12-27"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "right-knee",
+      "primary": true,
+      "region": "knee",
+      "side": "right",
+      "event": "soccer-twist",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Twisted while turning, foot planted",
+          "by": "patient",
+          "words": "I went to turn and my foot stayed put."
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-27, right after the twist",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Inner side of the knee",
+          "by": "patient",
+          "words": "It's on the inside."
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain and swelling",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Can walk, stairs are difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right leg",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "right knee",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right knee",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "scope": "today's concerns",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Ice",
+      "for": [
+        "right-knee"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

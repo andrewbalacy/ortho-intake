@@ -1,0 +1,63 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --trace off
+
+  # The official HL7 validator, on the simulated charts. The test suite checks the same files
+  # with a second, independent validator.
+  fhir:
+    runs-on: ubuntu-latest
+    env:
+      VALIDATOR: https://github.com/hapifhir/org.hl7.fhir.core/releases/download/7.0.11/validator_cli.jar
+      SHA256: db028266d7aab261abd72b586aa24e9846600e67f5337439d04a1e2d312ba4ec
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Download the validator
+        run: |
+          curl -fsSL "$VALIDATOR" -o "$RUNNER_TEMP/validator.jar"
+          echo "$SHA256  $RUNNER_TEMP/validator.jar" | sha256sum -c
+      # -tx n/a: no terminology server is asked, so codes are checked only against the
+      # code systems that come with FHIR itself.
+      - name: Validate the simulated charts
+        run: java -jar "$RUNNER_TEMP/validator.jar" data/simulation/v1/charts/*.json -version 4.0.1 -tx n/a

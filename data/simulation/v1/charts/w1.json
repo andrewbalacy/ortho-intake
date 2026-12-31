@@ -1,0 +1,332 @@
+{
+  "resourceType": "Bundle",
+  "id": "sim-w1-chart",
+  "meta": {
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+        "code": "HTEST",
+        "display": "test health data"
+      }
+    ]
+  },
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Patient/sim-w1",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "sim-w1",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "https://simulation.invalid/mrn",
+            "value": "SIM-0014"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Abernathy",
+            "given": [
+              "Judith"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1960-05-12"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-w1-fracture-of-left-wrist",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-w1-fracture-of-left-wrist",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Fracture of left wrist"
+        },
+        "subject": {
+          "reference": "Patient/sim-w1"
+        },
+        "encounter": {
+          "reference": "Encounter/sim-w1-visit-2012-01-20"
+        },
+        "onsetDateTime": "2012-01-20",
+        "abatementDateTime": "2012-04-10",
+        "recordedDate": "2012-01-20"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-w1-high-blood-pressure",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-w1-high-blood-pressure",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "High blood pressure"
+        },
+        "subject": {
+          "reference": "Patient/sim-w1"
+        },
+        "onsetDateTime": "2008",
+        "recordedDate": "2012-01-20"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/AllergyIntolerance/sim-w1-allergy-adhesive-tape",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "sim-w1-allergy-adhesive-tape",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "type": "allergy",
+        "category": [
+          "environment"
+        ],
+        "criticality": "low",
+        "code": {
+          "text": "Adhesive tape"
+        },
+        "patient": {
+          "reference": "Patient/sim-w1"
+        },
+        "recordedDate": "2012-02-07",
+        "reaction": [
+          {
+            "manifestation": [
+              {
+                "text": "Skin irritation"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-w1-visit-2012-01-20",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-w1-visit-2012-01-20",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "EMER",
+          "display": "emergency"
+        },
+        "type": [
+          {
+            "text": "Emergency visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-w1"
+        },
+        "period": {
+          "start": "2012-01-20T12:10:00-06:00",
+          "end": "2012-01-20T15:10:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Left wrist injury"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-w1-visit-2012-04-10",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-w1-visit-2012-04-10",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Follow-up visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-w1"
+        },
+        "period": {
+          "start": "2012-04-10T09:00:00-05:00",
+          "end": "2012-04-10T09:30:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Left wrist healed"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-w1-visit-2026-05-19",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-w1-visit-2026-05-19",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Annual physical"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-w1"
+        },
+        "period": {
+          "start": "2026-05-19T10:45:00-05:00",
+          "end": "2026-05-19T11:30:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    }
+  ]
+}

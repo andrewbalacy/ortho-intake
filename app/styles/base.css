@@ -208,7 +208,7 @@ summary::-webkit-details-marker {
   border-radius: 999px;
   background: var(--field);
 }
-.segments button {
+.segments :is(button, a) {
   height: 28px;
   padding: 0 var(--space-12);
   border-radius: 999px;
@@ -216,10 +216,10 @@ summary::-webkit-details-marker {
   font: 500 var(--type-support) var(--sans);
   white-space: nowrap;
 }
-.segments button:hover {
+.segments :is(button, a):hover {
   color: var(--ink);
 }
-.segments [aria-pressed="true"] {
+.segments :is([aria-pressed="true"], [aria-current]) {
   background: var(--fill);
   box-shadow: none;
   color: var(--on-fill);
@@ -427,7 +427,7 @@ button.row:not([aria-pressed="true"]):hover {
     --control: 44px;
     --row: 52px;
   }
-  .segments button {
+  .segments :is(button, a) {
     height: 36px;
   }
 }

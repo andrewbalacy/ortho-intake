@@ -1,20 +1,23 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { swatchClass } from "@/lib/chart/visitClass";
 import { retrievalStatus } from "@/components/chart/RetrievalChip";
 import SelectButton from "@/components/chart/SelectButton";
-import { viewHref } from "@/components/layout/views";
+import { useSource } from "@/components/layout/useSource";
 import { CATEGORY_OF, CategoryIcon, Icon, StatusGlyph, VisitIcon } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import type { Finding } from "@/lib/chart/briefing";
 import {
-  conditionGapLabel,
   conditionKind,
+  gapLabel,
   limitNote,
   record,
   RESOURCE_TYPES,
   retrievalOf,
+  standingConditions,
+  withdrawnNote,
   type Chart,
 } from "@/lib/chart/chart";
 import { openQuestions } from "@/lib/chart/checks";
@@ -61,7 +64,7 @@ export function FindingRows({ findings }: { findings: Finding[] }) {
 }
 
 const GROUPS = [
-  ["active", "Status active"],
+  ["active", "Active"],
   ["unrecorded", "No recorded status"],
   ["other", "Not active"],
 ] as const;
@@ -82,8 +85,8 @@ export function HistoryGroups({ findings }: { findings: Finding[] }) {
   });
 }
 
-// The documented orthopedic conditions. Current ones lead; past ones stay in view, under
-// their own label, because an old injury is still worth asking about.
+// The documented orthopedic conditions. Active ones lead; the others stay in view, under
+// their own labels, because an old injury is still worth asking about.
 export function OrthopedicFindings({ chart, findings }: { chart: Chart; findings: Finding[] }) {
   if (!chart.records.Condition)
     return (
@@ -91,34 +94,48 @@ export function OrthopedicFindings({ chart, findings }: { chart: Chart; findings
         The request failed, so orthopedic findings are unknown.
       </StateMessage>
     );
+  const listed = standingConditions(chart).length;
   if (findings.length === 0)
     return (
       <>
         <StateMessage kind="unknown" title="No orthopedic terms found">
-          {chart.records.Condition.length > 0
-            ? `Checked the names of ${plural(chart.records.Condition.length, "retrieved condition")}. This does not rule one out.`
-            : "The request worked and returned no condition records."}
+          {listed > 0
+            ? `Checked the names of ${plural(listed, "retrieved condition")}. This does not rule one out.`
+            : `The request worked and returned no condition ${withdrawnNote(chart) ? "to list here" : "records"}.`}
         </StateMessage>
+        <WithdrawnNote chart={chart} />
         <LimitNote chart={chart} type="Condition" />
       </>
     );
-  const past = findings.filter((f) => f.group === "other");
-  const current = findings.filter((f) => f.group !== "other");
+  const active = findings.filter((f) => f.group === "active");
   return (
     <>
-      {current.length > 0 && <OrthopedicList findings={current} />}
-      {past.length > 0 && (
-        <>
-          <h3 className="ortho-past">Not active</h3>
-          <OrthopedicList findings={past} />
-        </>
-      )}
+      {active.length > 0 && <OrthopedicList findings={active} />}
+      {GROUPS.map(([group, title]) => {
+        const rows = findings.filter((f) => f.group === group);
+        return (
+          group !== "active" &&
+          rows.length > 0 && (
+            <Fragment key={group}>
+              <h3 className="ortho-past">{title}</h3>
+              <OrthopedicList findings={rows} />
+            </Fragment>
+          )
+        );
+      })}
       <p className="fine">
         Matched by condition name. Not recorded as the reason for today’s visit.
       </p>
+      <WithdrawnNote chart={chart} />
       <LimitNote chart={chart} type="Condition" />
     </>
   );
+}
+
+// Always in view, so that no condition is left out in silence.
+function WithdrawnNote({ chart }: { chart: Chart }) {
+  const note = withdrawnNote(chart);
+  return note && <p className="fine">{note}</p>;
 }
 
 function OrthopedicList({ findings }: { findings: Finding[] }) {
@@ -179,6 +196,7 @@ export function EarlierVisits({
   visits: number[];
   undated: number;
 }) {
+  const { href } = useSource();
   return (
     <>
       {visits.length === 0 && <p className="muted">No other dated encounter was retrieved.</p>}
@@ -191,7 +209,7 @@ export function EarlierVisits({
       </ul>
       {undated > 0 && <p className="fine">{plural(undated, "more encounter")} without a date.</p>}
       <LimitNote chart={chart} />
-      <Link className="text-button" href={viewHref("/history", chart.intake.patient.fhirId)}>
+      <Link className="text-button" href={href("/history", chart.intake.patient.fhirId)}>
         See all {chart.records.Encounter!.length} in Patient History
         <Icon name="next" />
       </Link>
@@ -254,14 +272,24 @@ function allergyAsk(chart: Chart): string {
   const { allergies } = chart.intake;
   switch (allergies.status) {
     case "documented":
+      if (allergies.denial)
+        return `${
+          allergies.denial.scope === "all"
+            ? "Records conflict. One says that no allergies are known."
+            : `Records may conflict. One says “${allergies.denial.statement}”.`
+        } ${detail.slice(detail.lastIndexOf(". ") + 2)}`;
       return `Verify the list. ${detail.slice(detail.lastIndexOf(". ") + 2)}`;
     case "none-known":
       return allergies.scope === "all"
         ? "Confirm that none are known"
         : "Other allergies are not documented";
     case "no-information":
-      return "Nothing recorded, status unknown";
+      return allergies.past + allergies.withdrawn > 0
+        ? "No current record, status unknown"
+        : "Nothing recorded, status unknown";
     case "unavailable":
+      if (allergies.gap && !allergies.gap.certain)
+        return "The list may be incomplete, status unknown";
       return "Not fully loaded, status unknown";
   }
 }
@@ -271,15 +299,21 @@ function allergyAsk(chart: Chart): string {
 export function dataSummary(chart: Chart) {
   const failed = RESOURCE_TYPES.filter((t) => retrievalOf(chart, t) === "failed");
   const empty = RESOURCE_TYPES.filter((t) => retrievalOf(chart, t) === "empty");
-  const limited = chart.limits.Encounter !== undefined;
-  const gap = conditionGapLabel(chart);
-  const kind = failed.length ? "failed" : gap || limited || empty.length ? "unknown" : "retrieved";
+  const gap = (
+    [
+      ["conditions", gapLabel(chart, "Condition")],
+      ["allergies", gapLabel(chart, "AllergyIntolerance")],
+      ["encounters", gapLabel(chart, "Encounter")],
+    ] as const
+  )
+    .filter(([, label]) => label)
+    .map((part) => part.join(" "))
+    .join(", ");
+  const kind = failed.length ? "failed" : gap || empty.length ? "unknown" : "retrieved";
   const title = failed.length
     ? `${failed.length} of 4 requests failed`
     : gap
-      ? `4 requests worked, conditions ${gap}${limited ? ", encounters cut at the limit" : ""}`
-      : limited
-      ? "4 requests worked, encounters cut at the limit"
+      ? `4 requests worked, ${gap}`
       : empty.length
         ? `4 requests worked, ${empty.length} came back empty`
         : "4 requests worked";
@@ -287,6 +321,7 @@ export function dataSummary(chart: Chart) {
 }
 
 export function DataStatusRows({ chart }: { chart: Chart }) {
+  const { href } = useSource();
   return (
     <>
       <ul className="rows data-rows">
@@ -307,7 +342,7 @@ export function DataStatusRows({ chart }: { chart: Chart }) {
         })}
       </ul>
       <p className="fine">Medications, procedures and imaging are not requested.</p>
-      <Link className="text-button" href={viewHref("/fhir-explorer", chart.intake.patient.fhirId)}>
+      <Link className="text-button" href={href("/fhir-explorer", chart.intake.patient.fhirId)}>
         Open FHIR Explorer
         <Icon name="next" />
       </Link>

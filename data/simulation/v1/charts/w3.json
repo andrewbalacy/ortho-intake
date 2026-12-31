@@ -1,0 +1,97 @@
+{
+  "resourceType": "Bundle",
+  "id": "sim-w3-chart",
+  "meta": {
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+        "code": "HTEST",
+        "display": "test health data"
+      }
+    ]
+  },
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Patient/sim-w3",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "sim-w3",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "https://simulation.invalid/mrn",
+            "value": "SIM-0016"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Castellano",
+            "given": [
+              "Owen"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "2015-06-25"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-w3-visit-2026-07-07",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-w3-visit-2026-07-07",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Well child visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-w3"
+        },
+        "period": {
+          "start": "2026-07-07T09:00:00-05:00",
+          "end": "2026-07-07T09:30:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Yearly checkup"
+          }
+        ]
+      }
+    }
+  ]
+}

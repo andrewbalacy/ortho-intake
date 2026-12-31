@@ -1,13 +1,15 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { isWide, setLayout } from "@/lib/layout";
 import { ShellContext, type ExplorerTarget, type Shell } from "./ShellContext";
 import Sidebar, { PickerItem } from "./Sidebar";
+import SourceSwitch from "./SourceSwitch";
 import SyntheticLabel from "./SyntheticLabel";
+import { useSource } from "./useSource";
 import ViewNav from "./ViewNav";
 
 interface Props {
@@ -21,7 +23,7 @@ const searchIn = (container: string) =>
 export default function WorkspaceShell({ children, patientList }: Props) {
   const patientId = useSearchParams().get("patient") ?? undefined;
   // About is not about a patient, so the directory gives up its place there.
-  const aboutPatient = usePathname() !== "/about";
+  const aboutPatient = useSource().view !== "/about";
   const [pickerOpen, setPickerOpen] = useState(false);
   const [explorer, setExplorer] = useState<ExplorerTarget>({ type: "Patient", index: 0 });
   const [message, setMessage] = useState("");
@@ -82,6 +84,7 @@ export default function WorkspaceShell({ children, patientList }: Props) {
                 <Icon name="close" />
               </button>
             </div>
+            <SourceSwitch />
             {patientList}
           </aside>
         )}
@@ -110,6 +113,7 @@ export default function WorkspaceShell({ children, patientList }: Props) {
               <Icon name="close" />
             </button>
           </div>
+          <SourceSwitch />
           {patientList}
         </Modal>
       )}

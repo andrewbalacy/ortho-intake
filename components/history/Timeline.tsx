@@ -7,7 +7,7 @@ import { useShell } from "@/components/layout/ShellContext";
 import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import { matches, type Filters } from "@/lib/chart/filters";
-import { limitNote, record, type Chart, type StatusKind } from "@/lib/chart/chart";
+import { limitNote, record, withdrawnNote, type Chart, type StatusKind } from "@/lib/chart/chart";
 import {
   clamp,
   conditionRows,
@@ -21,7 +21,7 @@ import {
   type Timeline as TimelineModel,
   type TimelineView,
 } from "@/lib/chart/timeline";
-import { eventDate, NOT_RECORDED } from "@/lib/chart/resources";
+import { eventDate, NOT_RECORDED, statusOf } from "@/lib/chart/resources";
 import { datePosition, plural, yearOf } from "@/lib/dates";
 import { conditionName } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
@@ -50,7 +50,9 @@ export default function Timeline({
 
   if (!t) {
     const failed = !Encounter || !Condition;
-    const note = limitNote(chart, "Condition");
+    const note = [limitNote(chart, "Encounter"), limitNote(chart, "Condition")]
+      .filter(Boolean)
+      .join(" ");
     return (
       <section className="card">
         <h2>Available record history</h2>
@@ -60,22 +62,27 @@ export default function Timeline({
         >
           {failed
             ? "Requests for conditions or encounters failed. This says nothing about the chart."
-            : "The requests worked and returned no condition or encounter with a date."}
+            : "The requests worked, and no condition or encounter to list here has a date."}
         </StateMessage>
         {note && <p className="muted">{note}</p>}
+        {withdrawnNote(chart) && <p className="muted">{withdrawnNote(chart)}</p>}
       </section>
     );
   }
 
   const every = conditionRows(chart, t);
   const seen = (r: ConditionRow) => matches(r.condition, filters.conditions);
-  const rows = { ...every, active: every.active.filter(seen), other: every.other.filter(seen) };
+  const rows = {
+    active: every.active.filter(seen),
+    unrecorded: every.unrecorded.filter(seen),
+    other: every.other.filter(seen),
+  };
   const earlier = t.recordedYears
     .filter((y) => y < t.from)
     .reduce((sum, y) => sum + recordsIn(t, y).encounters.length, 0);
   const outside = [
     earlier > 0 && `${plural(earlier, "encounter")} before ${t.from}`,
-    rows.hidden > 0 && `${plural(rows.hidden, "condition")} outside this range`,
+    every.hidden > 0 && `${plural(every.hidden, "condition")} outside this range`,
   ].filter(Boolean);
   const ranges = RANGES.filter((r) => r < t.last - t.first + 1);
   const undatedEncounters = (Encounter ?? []).filter((e) => !e.period?.start && !e.period?.end);
@@ -172,9 +179,10 @@ export default function Timeline({
           </div>
           {Condition ? (
             <>
-              <ConditionGroup title="Status active" kind="active" rows={rows.active} timeline={t} />
+              <ConditionGroup title="Active" kind="active" rows={rows.active} timeline={t} />
+              <ConditionGroup title="No recorded status" kind="unknown" rows={rows.unrecorded} timeline={t} />
               <ConditionGroup title="Not active" kind="inactive" rows={rows.other} timeline={t} />
-              {rows.active.length + rows.other.length === 0 && (
+              {Object.values(rows).every((group) => group.length === 0) && (
                 <p className="muted plot-empty">
                   No condition {filters.conditions === "all" ? "" : "matching this filter "}has a
                   recorded date in these years.
@@ -207,7 +215,8 @@ export default function Timeline({
       <p className="fine">
         Only documented dates are plotted. An empty year means no retrieved records, not that no
         care took place. An active status is as of retrieval and does not show a condition was
-        continuous. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}
+        continuous. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}{" "}
+        {withdrawnNote(chart)}
         {undatedEncounters.length > 0 &&
           ` ${plural(undatedEncounters.length, "encounter")} without a date cannot be placed here.`}
       </p>
@@ -410,7 +419,10 @@ function ConditionGroup({
                   )}
                   {conditionName(row.condition)}
                 </b>
-                <small>{span(row)}</small>
+                <small>
+                  {span(row)}
+                  {statusNote(row)}
+                </small>
               </span>
               <Track row={row} timeline={timeline} />
             </SelectButton>
@@ -419,6 +431,12 @@ function ConditionGroup({
       </ul>
     </>
   );
+}
+
+// The group heading says "Active", so a more specific recorded status is named beside the dates.
+function statusNote({ condition, group }: ConditionRow): string {
+  const status = statusOf(condition);
+  return group === "active" && status !== "active" ? `, status ${status}` : "";
 }
 
 function span({ condition }: ConditionRow): string {

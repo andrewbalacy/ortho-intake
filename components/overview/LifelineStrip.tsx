@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { swatchClass } from "@/lib/chart/visitClass";
-import { viewHref } from "@/components/layout/views";
+import { useSource } from "@/components/layout/useSource";
 import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import { buildBriefing } from "@/lib/chart/briefing";
-import { conditionGapLabel, type Chart } from "@/lib/chart/chart";
+import { gapLabel, type Chart } from "@/lib/chart/chart";
 import { buildTimeline, recordsIn } from "@/lib/chart/timeline";
 import { datePosition, plural } from "@/lib/dates";
 
@@ -14,11 +14,14 @@ import { datePosition, plural } from "@/lib/dates";
 // recorded onset of each orthopedic condition. A picture of the text beside it and a way
 // into Patient History, so it holds no control of its own.
 export default function LifelineStrip({ chart }: { chart: Chart }) {
+  const { href } = useSource();
   const t = useMemo(() => buildTimeline(chart, { range: "all", end: null, year: null }), [chart]);
   const { Encounter, Condition } = chart.records;
-  const gap = conditionGapLabel(chart);
+  const gap = gapLabel(chart, "Condition");
   if (!t) return null;
-  const pins = buildBriefing(chart).orthopedic.filter((f) => f.condition.onsetDateTime);
+  const { orthopedic, others } = buildBriefing(chart);
+  const listed = orthopedic.length + others.length;
+  const pins = orthopedic.filter((f) => f.condition.onsetDateTime);
   const at = (position: number) => ((position - t.from) / t.span) * 100;
   const most = Math.max(2, ...[...t.years.values()].map((y) => y.encounters.length));
   const height = Math.min(12, 60 / most - 2);
@@ -26,7 +29,7 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
   const ticks = Array.from({ length: t.span }, (_, i) => t.from + i).filter((y) => y % step === 0);
 
   return (
-    <Link href={viewHref("/history", chart.intake.patient.fhirId)} className="lifeline">
+    <Link href={href("/history", chart.intake.patient.fhirId)} className="lifeline">
       <span className="lifeline-head">
         <span>
           <b>
@@ -35,9 +38,15 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
           <small>
             {(!Encounter || !Condition) && <StatusGlyph kind="failed" />}
             {Encounter ? plural(Encounter.length, "encounter") : "Encounters unavailable"},{" "}
-            {Condition ? plural(Condition.length, "condition") : "conditions unavailable"}
+            {Condition ? plural(listed, "condition") : "conditions unavailable"}
             {gap && ` (${gap})`}
           </small>
+          {gapLabel(chart, "Encounter") && (
+            <small>
+              <StatusGlyph kind="unknown" />
+              Encounter list {gapLabel(chart, "Encounter")}
+            </small>
+          )}
           {pins.length > 0 && (
             <small>
               <CategoryIcon of="orthopedics" />
