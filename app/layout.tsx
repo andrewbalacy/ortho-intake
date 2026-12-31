@@ -1,21 +1,18 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Host_Grotesk } from "next/font/google";
+import { MODE_SCRIPT } from "@/lib/mode";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const sans = Host_Grotesk({ variable: "--font-host-grotesk", subsets: ["latin"] });
+const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "OrthoIntake",
   description: "A FHIR-powered clinical intake application for orthopedic workflows.",
 };
+
+// Lets the bottom navigation reach the edge of phones with a home indicator.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({
   children,
@@ -23,11 +20,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
+    // The script below may change data-mode before React starts, so the two can differ.
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-mode="dark"
+      className={`${sans.variable} ${mono.variable}`}
+      suppressHydrationWarning
     >
-      <body className="h-full">{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

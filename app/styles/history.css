@@ -1,0 +1,371 @@
+/* Patient History. --span is the number of years on screen and --focus-year the place of
+   the year in focus, from 0 to 1. Both are set by Timeline.tsx. */
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.card .history-title {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.history-head .muted,
+.history-more {
+  font-size: 14px;
+}
+
+.plot {
+  --label: 244px;
+  --axis: 44px;
+  position: relative;
+  margin-top: 14px;
+}
+.plot.is-conditions {
+  --axis: 34px;
+}
+.grid-lines {
+  position: absolute;
+  inset: var(--axis) 0 0 var(--label);
+  pointer-events: none;
+}
+.grid-lines i {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--line);
+}
+.year-marker {
+  position: absolute;
+  top: var(--axis);
+  bottom: 0;
+  left: calc(var(--label) + (100% - var(--label)) * var(--focus-year));
+  width: max(3px, calc((100% - var(--label)) / var(--span)));
+  border-radius: 3px;
+  background: var(--year-marker);
+  box-shadow: inset 0 2px var(--action);
+  pointer-events: none;
+}
+.axis {
+  display: flex;
+  gap: 4px;
+  height: var(--axis);
+}
+.axis button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.axis button:not(:disabled):hover {
+  background: var(--hover);
+}
+.axis button:disabled {
+  opacity: 0.35;
+}
+.axis-labels {
+  position: absolute;
+  top: calc(var(--axis) - 28px);
+  right: 0;
+  left: var(--label);
+  height: 20px;
+}
+.axis-labels span {
+  position: absolute;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  translate: -50% 0;
+}
+
+.plot-label {
+  padding-right: 14px;
+}
+.plot-label b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.plot-label small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.encounter-lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--label) 1fr;
+  border-bottom: 1px solid var(--line);
+}
+.encounter-lane .plot-label {
+  align-self: end;
+  padding-bottom: 8px;
+}
+.encounter-lane .plot-label b {
+  font-weight: 600;
+}
+.encounter-lane .state {
+  grid-column: 2;
+}
+.lane {
+  position: relative;
+  grid-column: 2;
+  height: 132px;
+  border-radius: 6px;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.lane.is-empty {
+  height: 44px;
+}
+.lane-year {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: calc(100% / var(--span));
+  padding: 0 1px 4px;
+  pointer-events: none;
+}
+.lane .swatch {
+  width: 100%;
+  max-width: 26px;
+}
+
+.plot h3,
+.undated h3 {
+  position: relative;
+  padding: 14px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plot h3 span,
+.undated h3 span {
+  margin-left: 4px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.condition-rows li + li {
+  border-top: 1px solid var(--line);
+}
+.condition-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--label) 1fr;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 5px 0;
+}
+button.condition-row:hover,
+button.condition-row[aria-pressed="true"] {
+  background: none;
+}
+button.condition-row[aria-pressed="true"] {
+  box-shadow: none;
+}
+.condition-row[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 1px -8px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1.5px var(--action);
+}
+.condition-row:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.track {
+  position: relative;
+  display: block;
+  height: 20px;
+  overflow: clip;
+}
+.track > * {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+}
+.track em {
+  left: 4px;
+  z-index: 1;
+  padding-right: 4px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 13px;
+  font-style: normal;
+  line-height: 20px;
+}
+.mark-onset,
+.mark-end {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.mark-onset {
+  background: var(--action);
+}
+.mark-end {
+  border: 2px solid var(--action);
+  background: var(--card);
+}
+.track-line {
+  height: 2px;
+  background: var(--action);
+}
+.track-open {
+  width: 22px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--action) 0 3px, transparent 3px 7px);
+}
+.track .track-open {
+  margin-left: 12px;
+}
+
+.history-more {
+  margin-top: 10px;
+}
+.history-more .text-button {
+  min-height: 32px;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 12px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.history .fine {
+  max-width: 90ch;
+}
+
+/* One year */
+
+.year-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: center;
+}
+.year-head h2 {
+  font-size: 32px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.year-head p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.year-head p::first-letter {
+  text-transform: uppercase;
+}
+.year .round {
+  background: var(--field);
+}
+.year > .muted {
+  margin-top: 14px;
+}
+.year-inline {
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--field);
+}
+.year-inline .round {
+  background: var(--card);
+}
+@media (width >= 1300px) {
+  [data-dock="open"] .year-inline {
+    display: none;
+  }
+}
+@media (width >= 760px) {
+  .on-phones {
+    display: none;
+  }
+  .year-inline .year {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    gap: 0 28px;
+    min-height: 170px;
+  }
+  .year-inline .year > :not(.details-section),
+  .year-inline .year > .details-section:only-of-type {
+    grid-column: 1 / -1;
+  }
+}
+@media (760px <= width < 1300px) {
+  .plot {
+    --label: 210px;
+  }
+}
+@media (width < 760px) {
+  .plot {
+    --label: 0px;
+  }
+  .plot.can-shift {
+    --axis: 80px;
+  }
+  .plot.can-shift .axis {
+    justify-content: space-between;
+  }
+  .segments {
+    width: 100%;
+  }
+  .segments button {
+    flex: 1;
+    height: 40px;
+    padding: 0;
+    text-align: center;
+  }
+  .encounter-lane,
+  .condition-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .encounter-lane > .lane,
+  .encounter-lane > .state {
+    grid-column: 1;
+  }
+  .encounter-lane .plot-label {
+    position: relative; /* above the grid lines */
+    justify-self: start;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 2px;
+    background: var(--card);
+  }
+  .condition-row {
+    row-gap: 2px;
+    padding: 7px 0;
+  }
+  .track.is-outside,
+  .not-on-phones {
+    display: none;
+  }
+  .year-inline {
+    margin-inline: -6px;
+    min-height: 190px;
+  }
+}

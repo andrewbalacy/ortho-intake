@@ -10,6 +10,7 @@ export default defineConfig({
   // The tests share one stub FHIR server, so they run one at a time.
   workers: 1,
   use: {
+    viewport: { width: 1440, height: 900 }, // desktop, with the patient list beside the record
     baseURL: `http://localhost:${APP_PORT}`,
     // Set only where a browser is preinstalled; otherwise run `npx playwright install chromium`.
     launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },

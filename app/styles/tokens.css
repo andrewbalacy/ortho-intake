@@ -1,0 +1,104 @@
+/* The only place colours are defined: one set of names, two modes. Components use the
+   names, so a change here reaches every view.
+
+   Deep teal and mint carry the brand and selection. Blue, violet and coral tell encounter
+   classes apart. Amber means missing or unknown, red means a failed request. Each of
+   these is always paired with a shape and with words. */
+
+:root {
+  /* Dark */
+  color-scheme: dark;
+  --canvas: #061a1b;
+  --card: #0c2627;
+  --edge: transparent; /* outline of cards and controls that sit on the canvas */
+  --field: #123233;
+  --hover: #1a4041;
+  --selected: #17413f;
+  --line: #1f4040;
+  --ink: #eefaf4;
+  --muted: #9fbdb5;
+  --action: #b9f4d5;
+  --on-action: #06292a;
+  --focus: #ffffff;
+
+  --briefing: #134a4c;
+  --orthopedic: #123b3a;
+  --orthopedic-ink: #b9f4d5;
+
+  --documented: #b9f4d5;
+  --unknown: #ffc76b;
+  --failed: #ff9e92;
+  --retrieved: #8be3b4;
+
+  --allergy-documented: #b9f4d5;
+  --on-allergy-documented: #07292a;
+  --allergy-unknown: #ffc76b;
+  --on-allergy-unknown: #2f1c00;
+  --allergy-failed: #ff9e92;
+  --on-allergy-failed: #3d0b05;
+
+  --ambulatory: #8fbcff;
+  --inpatient: #b7a6ff;
+  --emergency: #ffa48f;
+
+  --json-key: #c3b5ff;
+  --json-string: #b9f4d5;
+  --json-other: #9cc4ff;
+  --json-hit: #1c4a4b;
+  --year-marker: #b9f4d51c;
+}
+
+[data-mode="light"] {
+  color-scheme: light;
+  --canvas: #f8fbfa;
+  --card: #ffffff;
+  --edge: #e0ebe6;
+  --field: #f1f7f4;
+  --hover: #e7f3ed;
+  --selected: #d9f4e7;
+  --line: #e0ebe6;
+  --ink: #07292a;
+  --muted: #47635f;
+  --action: #0f5f5e;
+  --on-action: #ffffff;
+  --focus: #07292a;
+
+  --briefing: #0f4f51;
+  --orthopedic: #eaf8f1;
+  --orthopedic-ink: #0c5f5c;
+
+  --documented: #0c5f5c;
+  --unknown: #8a5200;
+  --failed: #b3261e;
+  --retrieved: #0f6b45;
+
+  --allergy-documented: #bdf0d8;
+  --allergy-unknown: #ffdb9e;
+  --allergy-failed: #ffc4bb;
+
+  --ambulatory: #3f78e0;
+  --inpatient: #7a62e0;
+  --emergency: #d9553c;
+
+  --json-key: #5a3fc0;
+  --json-string: #0c5f5c;
+  --json-other: #2453cf;
+  --json-hit: #b9f4d5;
+  --year-marker: #0f5f5e14;
+}
+
+/* The briefing is deep teal in both modes, so everything inside it uses the dark set. */
+.briefing {
+  --edge: transparent;
+  --ink: #ffffff;
+  --muted: #bfe0d6;
+  --line: #ffffff24;
+  --hover: #ffffff14;
+  --selected: #ffffff21;
+  --field: #ffffff14;
+  --action: #b9f4d5;
+  --focus: #ffffff;
+  --documented: #b9f4d5;
+  --unknown: #ffc76b;
+  --failed: #ffb0a6;
+}

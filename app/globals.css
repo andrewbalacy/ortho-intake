@@ -1,22 +1,22 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/base.css" layer(components);
+@import "./styles/shell.css" layer(components);
+@import "./styles/chart.css" layer(components);
+@import "./styles/inspector.css" layer(components);
+@import "./styles/history.css" layer(components);
+@import "./styles/explorer.css" layer(components);
+@import "./styles/about.css" layer(components);
 
-:root {
-  --background: #ffffff;
-  --foreground: #111111;
-}
-
+/* Makes the tokens available as utilities, such as bg-card or text-muted. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-brand: #1B5FA6;
-  --color-surface: #f2f6fb;
-  --font-sans: var(--font-geist-sans);
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-action: var(--action);
+  --font-sans: var(--font-host-grotesk);
   --font-mono: var(--font-geist-mono);
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  overflow-x: hidden;
 }

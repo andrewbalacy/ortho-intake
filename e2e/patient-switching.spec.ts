@@ -22,6 +22,7 @@ test.beforeEach(() => control());
 
 for (const { view, path } of [
   { view: "Patient Intake", path: "/" },
+  { view: "Patient History", path: "/history" },
   { view: "FHIR Explorer", path: "/fhir-explorer" },
 ]) {
   test.describe(view, () => {
@@ -126,12 +127,18 @@ for (const { view, path } of [
   });
 }
 
-test("moving between Patient Intake and FHIR Explorer keeps the selected patient", async ({ page }) => {
+test("moving between views keeps the selected patient", async ({ page }) => {
   await page.goto("/?patient=p-cam");
   await expect(record(page, "Cam Fields")).toBeVisible();
   await page.getByRole("navigation").getByRole("link", { name: "FHIR Explorer" }).click();
   await expect(page).toHaveURL(/fhir-explorer\?patient=p-cam/);
   await expect(record(page, "Cam Fields")).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "Patient History" }).click();
+  await expect(page).toHaveURL(/history\?patient=p-cam/);
+  await expect(record(page, "Cam Fields")).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "About" }).click();
+  await expect(record(page, "About OrthoIntake")).toBeVisible();
+  await expect(selected(page)).toContainText("Cam Fields");
   await page.getByRole("navigation").getByRole("link", { name: "Patient Intake" }).click();
   await expect(page).toHaveURL(/\/\?patient=p-cam/);
   await expect(record(page, "Cam Fields")).toBeVisible();
@@ -139,17 +146,19 @@ test("moving between Patient Intake and FHIR Explorer keeps the selected patient
 
 test("the FHIR Explorer keeps the chosen resource type when the patient changes", async ({ page }) => {
   await page.goto("/fhir-explorer");
-  await page.getByRole("button", { name: /^Condition/ }).click();
-  await expect(page.getByText("Osteoarthritis of knee", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: /^Condition/ }).click();
+  const value = page.getByRole("button", { name: /code\.text/ });
+  await expect(value).toContainText("Osteoarthritis of knee");
   await patient(page, "Ben Rivers").click();
-  await expect(page.getByText("Prediabetes", { exact: true })).toBeVisible();
+  await expect(value).toContainText("Prediabetes");
 });
 
-test("on a phone, choosing a patient closes the menu and shows the record", async ({ page }) => {
+test("on a phone, choosing a patient closes the list and shows the record", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  await patient(page, "Ben Rivers").click();
+  await page.getByRole("button", { name: "Ada Stone, change patient" }).click();
+  const list = page.getByRole("dialog", { name: "Choose a patient" });
+  await list.getByRole("link", { name: "Ben Rivers" }).click();
   await expect(record(page, "Ben Rivers")).toBeVisible();
-  await expect(patient(page, "Ben Rivers")).not.toBeInViewport();
+  await expect(list).toBeHidden();
 });

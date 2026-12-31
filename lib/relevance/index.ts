@@ -15,3 +15,8 @@ export function scorePatient(
 ): number {
   return scoreSources(sources, config.keywords);
 }
+
+// Whether one name contains any term of the specialty. A word match, not a clinical judgement.
+export function hasSpecialtyTerm(name: string): boolean {
+  return scorePatient([name]) > 0;
+}

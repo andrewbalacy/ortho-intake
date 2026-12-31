@@ -2,6 +2,7 @@ export interface Patient {
   fhirId: string; // FHIR resource ID — used for URL navigation
   name: string;
   dob: string;
+  birthDate?: string; // as recorded, which may be a year or a year and month
   age: number;
   sex: string;
   mrn: string;
@@ -14,8 +15,10 @@ export interface Patient {
 export interface PatientSummary {
   id: string;  // FHIR resource ID
   name: string;
+  birthDate?: string;
   age: number;
   sex: string;
+  mrn: string;
   relevanceScore: number; // specialty relevance score (0 = no signal)
 }
 
@@ -38,12 +41,17 @@ export interface Condition {
 export interface Encounter {
   type: string;
   date: string;
+  reason?: string; // recorded reasons only
 }
+
+// One sentence of the briefing. Values read from the chart are marked so the view
+// can set them apart from the wording around them.
+export type BriefingNote = Array<string | { value: string }>;
 
 export interface IntakeData {
   patient: Patient;
   allergies: AllergyStatus;
   conditions: Condition[] | null; // null: the request failed, which is not an empty chart
   recentEncounters: Encounter[] | null;
-  chartContext: string[];
+  chartContext: BriefingNote[];
 }

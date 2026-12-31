@@ -4,8 +4,8 @@ import type {
   FHIREncounter,
   FHIRBundle,
 } from "./types";
-import { describeAllergies } from "./allergies";
-import type { Patient, PatientSummary, Condition, AllergyStatus, Encounter } from "@/types/patient";
+import { formatDate } from "@/lib/dates";
+import type { BriefingNote, Patient, PatientSummary, Condition, Encounter } from "@/types/patient";
 
 // ---------------------------------------------------------------------------
 // Patient
@@ -94,6 +94,7 @@ export function transformPatient(
     name: extractName(patient),
     age: calculateAge(patient.birthDate),
     dob: formatDOB(patient.birthDate),
+    birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
     mrn: extractMRN(patient),
     reasonForVisit: extractReasonForVisit(mostRecentEncounter),
@@ -107,7 +108,9 @@ export function transformPatientSummary(patient: FHIRPatient): PatientSummary {
     id: patient.id,
     name: extractName(patient),
     age: calculateAge(patient.birthDate),
+    birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
+    mrn: extractMRN(patient),
     relevanceScore: 0, // overwritten by the service after scoring
   };
 }
@@ -123,23 +126,27 @@ export function cleanDisplay(raw: string): string {
     .trim();
 }
 
+export function conditionName(condition: FHIRCondition): string {
+  return cleanDisplay(
+    condition.code?.text ??
+      condition.code?.coding?.find((coding) => coding.display)?.display ??
+      "Unknown condition",
+  );
+}
+
+// Active conditions, and those without a documented status so none is missed.
+export function isListedCondition(condition: FHIRCondition): boolean {
+  const status = condition.clinicalStatus?.coding?.[0]?.code;
+  return !status || status === "active";
+}
+
 export function transformConditions(
   bundle: FHIRBundle<FHIRCondition>,
 ): Condition[] {
   return (bundle.entry ?? [])
     .map((e) => e.resource)
-    .filter((c) => {
-      const status = c.clinicalStatus?.coding?.[0]?.code;
-      // Include active and conditions without a documented status
-      return !status || status === "active";
-    })
-    .map((c) => {
-      const raw =
-        c.code?.text ??
-        c.code?.coding?.find((coding) => coding.display)?.display ??
-        "Unknown condition";
-      return { name: cleanDisplay(raw) };
-    });
+    .filter(isListedCondition)
+    .map((c) => ({ name: conditionName(c) }));
 }
 
 // ---------------------------------------------------------------------------
@@ -161,11 +168,32 @@ export function hasPeriod(encounter: FHIREncounter): boolean {
   return !!(encounter.period?.start || encounter.period?.end);
 }
 
-function sortByDate(encounters: FHIREncounter[]): FHIREncounter[] {
+export function sortByDate(encounters: FHIREncounter[]): FHIREncounter[] {
   return [...encounters].sort(
     (a, b) => getEncounterDate(b) - getEncounterDate(a),
   );
 }
+
+export function encounterName(encounter: FHIREncounter): string {
+  return cleanDisplay(
+    encounter.type?.[0]?.text ??
+      encounter.type?.[0]?.coding?.[0]?.display ??
+      encounter.class?.display ??
+      "Clinical encounter",
+  );
+}
+
+// The recorded reasons only. extractReasonForVisit falls back to the encounter type.
+export function encounterReason(encounter: FHIREncounter): string | undefined {
+  const reasons = (encounter.reasonCode ?? [])
+    .map((r) => r.text ?? r.coding?.find((c) => c.display)?.display)
+    .filter((r) => r !== undefined)
+    .map(cleanDisplay);
+  return reasons.join(", ") || undefined;
+}
+
+// How many encounters the intake view lists.
+export const RECENT_ENCOUNTERS = 5;
 
 export function transformEncounters(
   bundle: FHIRBundle<FHIREncounter>,
@@ -175,19 +203,12 @@ export function transformEncounters(
     .filter(hasPeriod);
 
   return sortByDate(raw)
-    .slice(0, 5)
-    .map((e) => {
-      const typeRaw =
-        e.type?.[0]?.text ??
-        e.type?.[0]?.coding?.[0]?.display ??
-        e.class?.display ??
-        "Clinical encounter";
-      const dateStr = (e.period?.start ?? e.period?.end)!;
-      return {
-        type: cleanDisplay(typeRaw),
-        date: dateStr.slice(0, 10),
-      };
-    });
+    .slice(0, RECENT_ENCOUNTERS)
+    .map((e) => ({
+      type: encounterName(e),
+      date: (e.period?.start ?? e.period?.end)!.slice(0, 10),
+      reason: encounterReason(e),
+    }));
 }
 
 // Returns the raw FHIREncounter with the most recent period date.
@@ -208,38 +229,47 @@ export function mostRecentRawEncounter(
 // Chart context (Pre-Intake Briefing)
 // ---------------------------------------------------------------------------
 
+// Allergy status is not repeated here: the briefing lists it under "Confirm with
+// the patient", next to these notes, in the words of describeAllergies.
 export function buildChartContext(
   conditions: Condition[] | null,
-  allergies: AllergyStatus,
   encounters: Encounter[] | null,
-): string[] {
-  const notes: string[] = [describeAllergies(allergies).briefing];
+): BriefingNote[] {
+  const notes: BriefingNote[] = [];
 
   if (!encounters) {
-    notes.push("Encounter history could not be loaded.");
-  } else if (encounters.length > 0) {
-    notes.push(
-      `Most recent encounter: ${encounters[0].type} on ${encounters[0].date}.`,
-    );
-  }
-
-  if (encounters && encounters.length > 1) {
-    const prior = encounters.length - 1;
-    notes.push(
-      `${prior} prior encounter${prior !== 1 ? "s" : ""} available in chart.`,
-    );
+    notes.push(["Encounter history could not be loaded."]);
+  } else if (encounters.length === 0) {
+    notes.push(["No encounters on file."]);
+  } else {
+    const [latest, ...prior] = encounters;
+    notes.push([
+      "Most recent encounter: ",
+      { value: latest.type },
+      " on ",
+      { value: formatDate(latest.date) },
+      ...(latest.reason ? [", for ", { value: latest.reason }] : []),
+      ".",
+    ]);
+    if (prior.length > 0) {
+      notes.push([
+        `${prior.length} prior encounter${prior.length !== 1 ? "s" : ""} available in chart.`,
+      ]);
+    }
   }
 
   if (!conditions) {
-    notes.push("Conditions could not be loaded — active conditions unknown.");
-  } else if (conditions.length > 0) {
-    const listed = conditions
-      .slice(0, 2)
-      .map((c) => c.name)
-      .join("; ");
-    const suffix =
-      conditions.length > 2 ? ` (+${conditions.length - 2} more)` : "";
-    notes.push(`Active conditions include ${listed}${suffix}.`);
+    notes.push(["Conditions could not be loaded, so active conditions are unknown."]);
+  } else if (conditions.length === 0) {
+    notes.push(["No active conditions on file."]);
+  } else {
+    const [first, second, ...rest] = conditions;
+    notes.push([
+      "Active conditions include ",
+      { value: first.name },
+      ...(second ? [rest.length > 0 ? ", " : " and ", { value: second.name }] : []),
+      rest.length > 0 ? ` and ${rest.length} more.` : ".",
+    ]);
   }
 
   return notes;
