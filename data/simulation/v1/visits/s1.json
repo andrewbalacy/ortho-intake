@@ -1,0 +1,84 @@
+{
+  "id": "sim-visit-s1",
+  "patientId": "sim-s1",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Right shoulder hurts when I lift my arm",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "right-shoulder",
+      "primary": true,
+      "region": "shoulder",
+      "side": "right",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "About two months ago, came on gradually",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Outer side of the shoulder",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Aching, worse at night",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Lifting the arm overhead is difficult",
+          "by": "patient",
+          "words": "I can't get plates off the top shelf."
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right arm",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "right shoulder",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right shoulder",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Ibuprofen",
+      "for": [
+        "right-shoulder"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

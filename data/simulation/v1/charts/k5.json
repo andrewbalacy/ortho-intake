@@ -1,0 +1,435 @@
+{
+  "resourceType": "Bundle",
+  "id": "sim-k5-chart",
+  "meta": {
+    "security": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+        "code": "HTEST",
+        "display": "test health data"
+      }
+    ]
+  },
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Patient/sim-k5",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "sim-k5",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "https://simulation.invalid/mrn",
+            "value": "SIM-0005"
+          }
+        ],
+        "active": true,
+        "name": [
+          {
+            "use": "official",
+            "family": "Okafor",
+            "given": [
+              "Denise"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1963-06-04"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k5-osteoarthritis-of-left-knee",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k5-osteoarthritis-of-left-knee",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "Osteoarthritis of left knee"
+        },
+        "subject": {
+          "reference": "Patient/sim-k5"
+        },
+        "onsetDateTime": "2018",
+        "abatementDateTime": "2026-11-04",
+        "recordedDate": "2018-05-15"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k5-history-of-left-knee-replacement",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k5-history-of-left-knee-replacement",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "History of left knee replacement"
+        },
+        "subject": {
+          "reference": "Patient/sim-k5"
+        },
+        "encounter": {
+          "reference": "Encounter/sim-k5-visit-2026-11-18"
+        },
+        "onsetDateTime": "2026-11-04",
+        "recordedDate": "2026-11-18"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k5-high-cholesterol",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "sim-k5-high-cholesterol",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/condition-category",
+                "code": "problem-list-item"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "text": "High cholesterol"
+        },
+        "subject": {
+          "reference": "Patient/sim-k5"
+        },
+        "onsetDateTime": "2015",
+        "recordedDate": "2015-04-07"
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/AllergyIntolerance/sim-k5-allergy-penicillin",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "sim-k5-allergy-penicillin",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "type": "allergy",
+        "category": [
+          "medication"
+        ],
+        "criticality": "high",
+        "code": {
+          "text": "Penicillin"
+        },
+        "patient": {
+          "reference": "Patient/sim-k5"
+        },
+        "recordedDate": "2009-02-24",
+        "reaction": [
+          {
+            "manifestation": [
+              {
+                "text": "Hives"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/AllergyIntolerance/sim-k5-allergy-latex",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "sim-k5-allergy-latex",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "type": "allergy",
+        "category": [
+          "environment"
+        ],
+        "criticality": "low",
+        "code": {
+          "text": "Latex"
+        },
+        "patient": {
+          "reference": "Patient/sim-k5"
+        },
+        "recordedDate": "2014-08-19",
+        "reaction": [
+          {
+            "manifestation": [
+              {
+                "text": "Skin rash"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k5-visit-2026-06-23",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k5-visit-2026-06-23",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Office visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k5"
+        },
+        "period": {
+          "start": "2026-06-23T09:00:00-05:00",
+          "end": "2026-06-23T09:30:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Left knee pain"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k5-visit-2026-11-04",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k5-visit-2026-11-04",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "inpatient encounter"
+        },
+        "type": [
+          {
+            "text": "Hospital stay"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k5"
+        },
+        "period": {
+          "start": "2026-11-04T07:30:00-06:00",
+          "end": "2026-11-06T12:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Left knee replacement"
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k5-visit-2026-11-18",
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "sim-k5-visit-2026-11-18",
+        "meta": {
+          "security": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+              "code": "HTEST",
+              "display": "test health data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "ambulatory"
+        },
+        "type": [
+          {
+            "text": "Follow-up visit"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/sim-k5"
+        },
+        "period": {
+          "start": "2026-11-18T10:30:00-06:00",
+          "end": "2026-11-18T11:00:00-06:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Two weeks after surgery"
+          }
+        ]
+      }
+    }
+  ]
+}

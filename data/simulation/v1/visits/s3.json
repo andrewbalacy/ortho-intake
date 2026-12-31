@@ -1,0 +1,90 @@
+{
+  "id": "sim-visit-s3",
+  "patientId": "sim-s3",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Shoulder popped out again, back in now",
+    "by": "patient"
+  },
+  "events": [
+    {
+      "id": "basketball",
+      "description": "Right shoulder came out playing basketball, went back in by itself",
+      "date": "2026-12-28"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "right-shoulder",
+      "primary": true,
+      "region": "shoulder",
+      "side": "right",
+      "event": "basketball",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Reached up for a rebound playing basketball",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-28, evening",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Front of the shoulder",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Sore, feels loose",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Afraid to raise the arm",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "answered",
+          "value": "Tingling in the upper arm for a few minutes afterward, gone now",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "answered",
+          "value": "Came out in 2024 and 2025",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right shoulder",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Sling from last time",
+      "for": [
+        "right-shoulder"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

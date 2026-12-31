@@ -1,0 +1,98 @@
+{
+  "id": "sim-visit-k3",
+  "patientId": "sim-k3",
+  "visitDate": "2026-12-30",
+  "kind": "ongoing",
+  "registration": {
+    "reason": "Both knees are bad again",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "both-knees",
+      "primary": true,
+      "region": "knee",
+      "side": "both",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "recent injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "More than ten years, worse since the fall season",
+          "by": "patient",
+          "words": "Years. Since the leaves came down it's been worse."
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Diffuse, both knees, right worse than left",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Aching and stiffness in the morning",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Can walk about one block",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "both legs",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "answered",
+          "value": "Told he has arthritis in both knees",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "both knees",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Tylenol",
+      "for": [
+        "both-knees"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    },
+    {
+      "name": "Knee sleeve",
+      "for": [
+        "both-knees"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ],
+  "medications": {
+    "state": "answered",
+    "value": "Says the list on file is current",
+    "by": "patient",
+    "words": "Whatever your computer says, that's what I take."
+  }
+}

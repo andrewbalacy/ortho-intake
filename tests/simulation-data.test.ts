@@ -5,9 +5,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { ageText } from "@/lib/fhir/age";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
+import type { FHIRPatient } from "@/lib/fhir/types";
 import { simulation } from "@/lib/simulation/source";
 import { SIMULATED_TODAY } from "@/lib/simulation/today";
-import { visitProblems, type Visit } from "@/lib/simulation/visit";
+import { KINDS, STATES, visitProblems, type Visit } from "@/lib/simulation/visit";
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -144,6 +145,46 @@ describe.each(cases)("chart $id", (c) => {
       expect(encounters.gap).toBeUndefined();
     }
     expect(network).not.toHaveBeenCalled();
+  });
+});
+
+describe("the cohort", () => {
+  const visits = () => cases.map((c): Visit => read(c.visit));
+
+  it("has 24 patients with the approved spread of regions", () => {
+    const spread: Record<string, number> = {};
+    // Case letters: knee, shoulder, lumbar and neck, wrist and hand, foot, hip, elbow, clinic scope.
+    for (const c of cases) spread[c.id[0]] = (spread[c.id[0]] ?? 0) + 1;
+    expect(spread).toEqual({ k: 5, s: 4, l: 3, n: 1, w: 4, f: 2, h: 2, e: 1, c: 2 });
+  });
+
+  it("never needs a name to tell two patients apart", () => {
+    const people = cases.map((c) => resourcesOf(c)[0] as unknown as FHIRPatient);
+    const mrns = people.map((p) => p.identifier![0].value);
+    expect(new Set(mrns).size).toBe(24);
+    const shared = people.filter((p) => p.name![0].family === "Santos");
+    expect(shared.map((p) => p.name![0].given![0])).toEqual(["Maria", "Maria"]);
+    expect(new Set(shared.map((p) => p.birthDate)).size).toBe(2);
+  });
+
+  it("uses every kind of visit, every answer state and a speaker other than the patient", () => {
+    const all = visits();
+    expect(new Set(all.map((v) => v.kind))).toEqual(new Set(KINDS));
+    const answers = all.flatMap((v) => v.concerns.flatMap((c) => c.answers));
+    expect(new Set(answers.map((a) => a.state))).toEqual(new Set(STATES));
+    expect(answers.some((a) => a.by === "parent")).toBe(true);
+  });
+
+  it("marks what a person must review without giving a reason or an urgency", () => {
+    const flagged = visits().filter((v) => v.concerns.some((c) => c.staffReview));
+    expect(flagged.map((v) => v.patientId).sort()).toEqual(["sim-c1", "sim-c2", "sim-k5", "sim-l2"]);
+    for (const v of visits())
+      expect(JSON.stringify(v)).not.toMatch(/urgent(?! care)|emergent|triage|minor|cleared|diagnos|rule out/i);
+  });
+
+  it("keeps both statements when registration and patient name different sides", () => {
+    const visit: Visit = read("visits/s4.json");
+    expect([visit.registration.side, visit.concerns[0].side]).toEqual(["left", "right"]);
   });
 });
 

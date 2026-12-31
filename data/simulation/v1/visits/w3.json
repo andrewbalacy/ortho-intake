@@ -1,0 +1,98 @@
+{
+  "id": "sim-visit-w3",
+  "patientId": "sim-w3",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Jammed his finger at basketball",
+    "by": "parent"
+  },
+  "events": [
+    {
+      "id": "ball",
+      "description": "Basketball hit the right ring finger",
+      "date": "2026-12-29"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "right-ring-finger",
+      "primary": true,
+      "region": "finger",
+      "side": "right",
+      "event": "ball",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Basketball hit the tip of the right ring finger",
+          "by": "parent"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-29, afternoon",
+          "by": "parent"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Middle joint of the right ring finger",
+          "by": "parent"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain, swelling, bruising",
+          "by": "parent"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Bends it partway",
+          "by": "parent"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right hand",
+          "by": "parent"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "right hand",
+          "by": "parent"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "right hand",
+          "by": "parent"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "parent"
+  },
+  "treatments": [
+    {
+      "name": "Ice",
+      "for": [
+        "right-ring-finger"
+      ],
+      "response": "Some relief",
+      "by": "parent"
+    },
+    {
+      "name": "Taped to the next finger",
+      "for": [
+        "right-ring-finger"
+      ],
+      "response": "Some relief",
+      "by": "parent"
+    }
+  ]
+}

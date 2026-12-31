@@ -1,8 +1,6 @@
-import k1 from "@/data/simulation/v1/charts/k1.json";
-import k2 from "@/data/simulation/v1/charts/k2.json";
-import k4 from "@/data/simulation/v1/charts/k4.json";
 import { FHIRClientError } from "@/lib/fhir/client";
 import { isSimulationId, type FhirSource } from "@/lib/fhir/source";
+import { CHARTS } from "./charts";
 import { SIMULATED_TODAY } from "./today";
 
 // Invented charts, stored with the code. This answers the same requests as the sandbox, in
@@ -16,7 +14,7 @@ interface Resource {
   patient?: { reference: string };
 }
 
-const RESOURCES = [k1, k2, k4].flatMap((chart) => chart.entry.map((e) => e.resource as Resource));
+const RESOURCES = CHARTS.flatMap((chart) => chart.entry.map((e) => e.resource as Resource));
 
 const SEARCHES = ["Condition", "AllergyIntolerance", "Encounter"];
 

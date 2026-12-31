@@ -1,0 +1,91 @@
+{
+  "id": "sim-visit-f2",
+  "patientId": "sim-f2",
+  "visitDate": "2026-12-30",
+  "kind": "ongoing",
+  "registration": {
+    "reason": "Bottom of my left foot has hurt for a year",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "left-foot",
+      "primary": true,
+      "region": "foot",
+      "side": "left",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "About a year ago",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Bottom of the heel",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain, worst with the first steps in the morning",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Standing for a full shift is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "left foot",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "left foot",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "left foot",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Shoe inserts",
+      "for": [
+        "left-foot"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    },
+    {
+      "name": "Stretching",
+      "for": [
+        "left-foot"
+      ],
+      "response": "No change",
+      "by": "patient"
+    }
+  ]
+}

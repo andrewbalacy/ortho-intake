@@ -1,0 +1,82 @@
+{
+  "id": "sim-visit-n1",
+  "patientId": "sim-n1",
+  "visitDate": "2026-12-30",
+  "kind": "new",
+  "registration": {
+    "reason": "Neck has been stiff for a while",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "neck",
+      "primary": true,
+      "region": "cervical spine",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "injury",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "unsure",
+          "by": "patient",
+          "words": "I honestly couldn't tell you when it started."
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Both sides of the neck",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Stiffness",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Looking over the shoulder while driving is difficult",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "both arms",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "neck",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "neck",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Stretching",
+      "for": [
+        "neck"
+      ],
+      "response": "Some relief",
+      "by": "patient"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "sim-visit-h2",
+  "patientId": "sim-h2",
+  "visitDate": "2026-12-30",
+  "kind": "follow-up",
+  "registration": {
+    "reason": "Checking on my hip, usual clinic is closed this week",
+    "by": "patient"
+  },
+  "events": [],
+  "concerns": [
+    {
+      "id": "right-hip",
+      "primary": true,
+      "region": "hip",
+      "side": "right",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "denied",
+          "scope": "fall or injury since surgery",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "Since the operation, slowly better",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Outer side of the hip",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Mild soreness after walking",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Walks without a cane indoors",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "right leg",
+          "by": "patient"
+        },
+        {
+          "question": "prior-problems",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-surgery",
+          "state": "answered",
+          "value": "Right hip replacement on October 14, 2026",
+          "by": "patient"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "denied",
+    "by": "patient"
+  },
+  "treatments": [
+    {
+      "name": "Physical therapy",
+      "for": [
+        "right-hip"
+      ],
+      "response": "Good relief",
+      "by": "patient"
+    }
+  ]
+}
