@@ -66,6 +66,13 @@ function denialIn(current: FHIRAllergyIntolerance[]): AllergyDenial | undefined 
   );
 }
 
+// A denial of every allergy contradicts a recorded one. A denial of one category may not, and
+// the records do not say which category an allergen belongs to.
+const describeDenial = ({ scope, statement }: AllergyDenial): string =>
+  scope === "all"
+    ? "Another record says that no allergies are known, so the records conflict."
+    : `Another record says “${statement}”, so the records may conflict.`;
+
 // Pass null when the request failed.
 export function interpretAllergies(
   bundle: FHIRBundle<FHIRAllergyIntolerance> | null,
@@ -88,16 +95,11 @@ export function interpretAllergies(
     return { status: "documented", allergies, incomplete: gap !== undefined, denial };
   // A record that denies allergies proves nothing while another may be missing.
   if (gap) return { status: "unavailable", gap };
-  if (denial) return { status: "none-known", ...denial };
+  if (denial) {
+    return { status: "none-known", ...denial };
+  }
   return { status: "no-information" };
 }
-
-// A denial of every allergy contradicts a recorded one. A denial of one category may not, and
-// the records do not say which category an allergen belongs to.
-const describeDenial = ({ scope, statement }: AllergyDenial): string =>
-  scope === "all"
-    ? "Another record says that no allergies are known, so the records conflict."
-    : `Another record says “${statement}”, so the records may conflict.`;
 
 // One wording source for every view, so the patient bar, briefing, inspector and
 // explorer cannot disagree.
