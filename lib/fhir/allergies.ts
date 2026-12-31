@@ -33,6 +33,16 @@ function negationScope(record: FHIRAllergyIntolerance): "all" | "partial" | null
   return null;
 }
 
+// Free text that reads like a denial in words negationScope does not know. Used only to
+// withhold a status, never to state one. A text with an exception may name an allergen.
+function readsLikeDenial(record: FHIRAllergyIntolerance): boolean {
+  const text = allergenLabel(record.code) ?? "";
+  return (
+    /^\W*(no|none|nil|denies|negative|nk[a-z]?a)\b|\bno (known|reported|documented)\b|\bdenies\b/i.test(text) &&
+    !/\b(except|but|other than|apart from|besides)\b/i.test(text)
+  );
+}
+
 export function isCurrentAllergy(record: FHIRAllergyIntolerance): boolean {
   const clinical = record.clinicalStatus?.coding?.[0]?.code;
   const verification = record.verificationStatus?.coding?.[0]?.code;
@@ -56,7 +66,7 @@ export function interpretAllergies(
 
   const current = records.filter(isCurrentAllergy);
   const allergies = current
-    .filter((r) => !negationScope(r))
+    .filter((r) => !negationScope(r) && !(gap && readsLikeDenial(r)))
     .map((r) => ({ substance: allergenLabel(r.code) ?? "Unknown allergen" }));
 
   if (allergies.length > 0) return { status: "documented", allergies, incomplete: gap !== undefined };

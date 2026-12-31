@@ -71,6 +71,39 @@ describe.each([
   });
 });
 
+describe("a denial in free text", () => {
+  const TEXTS = [
+    "No known allergies.",
+    "No known food and drug allergies",
+    "No known allergies to medications",
+    "No known drug allergies (NKDA)",
+    "No allergies",
+    "NKA, verified",
+    "None",
+    "Patient denies allergies",
+  ];
+
+  it.each(TEXTS)("is not repeated as the status when the list has a gap: %s", async (text) => {
+    for (const [, make] of [INCOMPLETE[0], UNCERTAIN[0]]) {
+      const { bars } = await load(make(record(text)));
+      for (const bar of bars) expect(bar).not.toContain(text);
+      for (const bar of bars) expect(bar).toContain("Allergy status unknown");
+    }
+  });
+
+  it("never hides an allergen", async () => {
+    for (const text of ["No known allergies except penicillin", "Nortriptyline", "Nonoxynol-9"]) {
+      const { bars } = await load(response([record(text)], { total: 9 }));
+      for (const bar of bars) expect(bar).toContain(text);
+    }
+    const { bars } = await load(response([record("No allergies"), record("Penicillin")], { total: 9 }));
+    for (const bar of bars) {
+      expect(bar).toContain("Penicillin");
+      expect(bar).not.toContain("No allergies");
+    }
+  });
+});
+
 describe("the wording", () => {
   it.each(INCOMPLETE)("says the list is incomplete after %s", async (_, make) => {
     const { bars, ask } = await load(make(NONE_KNOWN));
