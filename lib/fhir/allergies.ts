@@ -78,11 +78,20 @@ export function interpretAllergies(
 export function describeAllergies(a: AllergyStatus): { title: string; detail: string } {
   switch (a.status) {
     case "documented": {
-      const names = a.allergies.map((x) => x.substance);
+      // Records with exactly the same label are named once. The count and the inspector
+      // still account for every record. Different spellings are never merged.
+      const count = a.allergies.length;
+      const labels = [...new Set(a.allergies.map((x) => x.substance))];
+      const repeated =
+        labels.length === count
+          ? `${count} on record. `
+          : labels.length === 1
+            ? `${count} records, all with this label. `
+            : `${labels.length} labels across ${count} records. `;
       return {
-        title: names.join(", "),
+        title: labels.join(", "),
         detail:
-          `${names.length} on record. ` +
+          repeated +
           (a.incomplete ? "The list may be incomplete. " : "") +
           "Verify at intake.",
       };
