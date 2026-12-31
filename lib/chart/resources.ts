@@ -116,9 +116,9 @@ function patientFields(patient: FHIRPatient, { asOf, intake, records }: Chart): 
       note: !birth
         ? undefined
         : !p.death
-          ? asOf
-            ? `calculated as of ${formatDate(asOf)}`
-            : "calculated today"
+          ? !p.age
+            ? "the birth date cannot be used"
+            : `calculated ${asOf ? `as of ${formatDate(asOf)}` : "today"}${p.age.min === p.age.max ? "" : ", the birth date is incomplete"}`
           : p.death.age === undefined
             ? "needs both full dates"
             : "calculated at death",

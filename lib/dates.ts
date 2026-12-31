@@ -16,6 +16,7 @@ export function formatDate(date: string): string {
   if (!p) return date;
   if (!p.month) return String(p.year);
   const month = MONTHS[p.month - 1];
+  if (!month) return date;
   return p.day ? `${month} ${p.day}, ${p.year}` : `${month} ${p.year}`;
 }
 

@@ -68,7 +68,7 @@ Next.js treats a change of `?patient=` as the same page, so on its own it keeps 
 
 ### The timeline plots documented dates only
 
-A line joins two marks only when both ends are recorded. A condition without an end gets a short dotted stub, not a bar to the present. Dates are read from the recorded text, so a year stays a year and no date shifts between time zones.
+A line joins two marks only when both ends are recorded. A condition without an end gets a short dotted stub, not a bar to the present. Dates are read from the recorded text, so a year stays a year and no date shifts between time zones. A birth date without a month or day gives an age such as "73 or 74", unless both possible birthdays have passed or neither has (`calculateAge` in `lib/fhir/age.ts`).
 
 ### Three layers of information
 
