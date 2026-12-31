@@ -239,6 +239,19 @@ describe("resetting one complaint", () => {
     expect([concernOf(v, "c1"), concernOf(v, "c2")].map(plain)).toEqual([concernOf(three, "c1"), concernOf(three, "c2")].map(plain));
   });
 
+  it("does not call an answer lost and new when another concern takes it over", () => {
+    let v = press(press(start(), "mechanism", "fall"), "treatments", "ice");
+    v = share(addConcern(v, { region: "wrist", side: "right" }).visit, "c2", "c1", ["event", "care"]);
+    const left = hpiOf(removeConcern(editHpi(v, "My words."), "c1"));
+    expect(left.added.filter((s) => left.dropped.includes(s))).toEqual([]);
+    expect([...left.added, ...left.dropped].join(" ")).not.toContain("ice");
+
+    let w = addConcern(start(), { region: "wrist", side: "right" }).visit;
+    w = editHpi(press(w, "treatments", "ice", "c2"), "My words.");
+    const linked = hpiOf(share(w, "c2", "c1", ["event", "care"]));
+    expect(linked.added.filter((s) => linked.dropped.includes(s))).toEqual([]);
+  });
+
   it("keeps an answer that sharing once moved, whatever is shared and split later", () => {
     let v = press(start(), "mechanism", "twist");
     v = markSeparate(addConcern(v, { region: "elbow", side: "left" }).visit, "c2");
@@ -373,7 +386,7 @@ describe("differences between today and the chart", () => {
     const v = press(start(), "surgery", "no-surgery");
     expect(compare(v, finding("History of left knee replacement"))[0]).toMatchObject({ question: "surgery" });
     for (const name of ["Left knee ACL repair", "Presence of artificial left knee joint", "Left knee replacement, declined physical therapy", "Unicompartmental prosthesis of left knee"]) expect(compare(v, finding(name))).toHaveLength(1);
-    for (const name of ["History of right knee replacement", "Candidate for left knee surgery", "Osteoarthritis of left knee, awaiting replacement", "Fracture of left knee, surgery not required"]) expect(compare(v, finding(name))).toEqual([]);
+    for (const name of ["History of right knee replacement", "Candidate for left knee surgery", "Left knee replacement planned", "Left knee arthroscopy scheduled", "Osteoarthritis of left knee, awaiting replacement", "Fracture of left knee, surgery not required"]) expect(compare(v, finding(name))).toEqual([]);
   });
 
   it("never hides a recorded operation because the symptoms are older", () => {

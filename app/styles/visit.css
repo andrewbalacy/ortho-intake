@@ -1364,7 +1364,7 @@
     display: block;
   }
   html:has(.visit[data-rooming="on"]) {
-    scroll-padding-top: 92px;
+    scroll-padding-top: 108px;
     scroll-padding-bottom: 128px;
   }
   .visit[data-rooming="on"] {

@@ -41,7 +41,7 @@ const ELSEWHERE: Record<string, RegExp> = {
 };
 // Not about this patient's past: a negative, a suspicion, a plan or a relative.
 const NOT_HISTORY =
-  /^(no|without|absence of|denies|negative|awaiting|waiting for|candidate for|planned|scheduled|referral)\b|\b(no (known )?(history|evidence)|negative for|risk of|at risk|screening|rule out|ruled out|suspected|possible|probable|fear of|concern for|family|father|mother|brother|sister|parent|sibling|maternal|paternal)\b/;
+  /^(no|without|absence of|denies|negative|awaiting|waiting for|candidate for|planned|scheduled|referral)\b|\b(planned|scheduled)$|\b(no (known )?(history|evidence)|negative for|risk of|at risk|screening|rule out|ruled out|suspected|possible|probable|fear of|concern for|family|father|mother|brother|sister|parent|sibling|maternal|paternal)\b/;
 const OPERATION =
   /\b(replacement|arthroplasty|arthroscop\w+|surgery|repair|reconstruction|postoperative|post-operative|status post|fixation|osteotomy|meniscectomy|discectomy|laminectomy|prosthesis|artificial)\b/;
 const NO_OPERATION =

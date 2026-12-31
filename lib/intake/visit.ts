@@ -197,12 +197,31 @@ function handOver(visit: Visit, gone: Concern): Concern[] {
   return concerns.map((c) => (!waits(c) && needsRelation({ ...visit, concerns }, c) ? { ...c, settled: true } : c));
 }
 
+// Answers that another concern now holds are still the same answers, so wording of the HPI that
+// was based on them is not out of date.
+function follow(visit: Visit, group: Group, from: string, to: string): Visit {
+  if (!visit.hpi) return visit;
+  const rename = (key: string) => {
+    const [concern, question] = key.split(":");
+    return concern === from && GROUP_OF[question] === group ? `${to}:${question}` : key;
+  };
+  const traces = visit.hpi.from.map((trace) => {
+    const at = trace.indexOf("|");
+    return trace.slice(0, at).split(" ").map(rename).join(" ") + trace.slice(at);
+  });
+  return { ...visit, hpi: { ...visit.hpi, from: traces } };
+}
+
 export function removeConcern(visit: Visit, id: string): Visit {
   const gone = concernOf(visit, id);
   if (!gone) return visit;
   const rest = handOver(visit, gone);
+  const kept = (["event", "care"] as const).reduce((v, g) => {
+    const heir = visit.concerns.find((c) => c.shared[g] === id);
+    return heir ? follow(v, g, id, heir.id) : v;
+  }, visit);
   return {
-    ...(rest.length ? visit : without(visit, "hpi")),
+    ...(rest.length ? kept : without(visit, "hpi")),
     concerns: rest,
     primary: visit.primary === id ? rest[0]?.id : visit.primary,
   };
@@ -252,7 +271,7 @@ export function share(visit: Visit, id: string, withId: string, groups: Group[])
     return owner && !giver.shared[g] && !Object.keys(pick(owner.answers, g)).length && Object.keys(pick(giver.answers, g)).length;
   });
   return {
-    ...visit,
+    ...gifts.reduce((v, g) => follow(v, g, id, shared[g]), visit),
     concerns: visit.concerns.map((from) => {
       const receives = gifts.filter((g) => shared[g] === from.id);
       const c =
