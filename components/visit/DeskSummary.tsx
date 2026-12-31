@@ -9,17 +9,21 @@ import { formatDate, plural } from "@/lib/dates";
 import {
   BEGAN,
   CAUSES,
+  eventIsClear,
   factsOf,
+  needsPlace,
   partOf,
   pickPart,
   SEEN_AT,
+  SEEN_WHEN,
+  seenIsClear,
   setEstablished,
   setEvent,
   setFlag,
   setSame,
   setSeen,
 } from "@/lib/intake/desk";
-import { checkedFacts, checkOf, correct, leftOpen, type Status } from "@/lib/intake/handoff";
+import { checkedFacts, checkOf, correct, leftOpen, settleUnused, type Status } from "@/lib/intake/handoff";
 import { INFORMANTS } from "@/lib/intake/preview";
 import type { DeskAnswers, DeskEntry, Visit } from "@/lib/intake/types";
 import { SIMULATED_TODAY } from "@/lib/simulation/today";
@@ -88,7 +92,11 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
                   type="button"
                   className="text-button"
                   aria-expanded={l.concernId ? undefined : editing === l.key}
-                  onClick={() => (l.concernId ? onAsk(l.concernId, l.question) : setEditing(editing === l.key ? undefined : l.key))}
+                  onClick={() => {
+                    if (l.unused) onChange((v) => settleUnused(v, l.key));
+                    if (l.concernId) onAsk(l.concernId, l.question);
+                    else setEditing(editing === l.key ? undefined : l.key);
+                  }}
                 >
                   {l.text}
                 </button>
@@ -127,6 +135,7 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
                     {f.text}
                     <span className="sr-only">, {label}</span>
                     {f.status === "corrected" && <small>Corrected. Front desk: {f.wrote}</small>}
+                    {f.status === "open" && f.wrote && <small>Front desk: {f.wrote}</small>}
                     {f.status === "asked" && <small>Asked in rooming</small>}
                   </span>
                   <button
@@ -145,17 +154,23 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
           </ul>
           {editing === "places" && editor("places")}
           <div className="registration-actions">
-            <button
-              type="button"
-              className="desk-main"
-              onClick={() => {
-                setEditing(undefined);
-                onVerify();
-              }}
-            >
-              <Icon name="check" />
-              Verify and begin rooming
-            </button>
+            {needsPlace(answers) ? (
+              <button type="button" className="desk-main" onClick={() => setEditing("places")}>
+                Add where it hurts
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="desk-main"
+                onClick={() => {
+                  setEditing(undefined);
+                  onVerify();
+                }}
+              >
+                <Icon name="check" />
+                Verify and begin rooming
+              </button>
+            )}
             <button
               type="button"
               className="button"
@@ -175,8 +190,9 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
             )}
           </div>
           <p className="fine">
-            Ask the patient first. One press verifies every line
-            {openCount ? `, and ${plural(openCount, "open question")} can wait` : ""}.{" "}
+            {needsPlace(answers)
+              ? "These answers need a place that hurts before they can be verified. "
+              : `Ask the patient first. One press verifies every line${openCount ? `, and ${plural(openCount, "open question")} can wait` : ""}. `}
             <button
               type="button"
               className="text-button"
@@ -207,6 +223,22 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
                       </span>
                     </li>
                   ))}
+              </ul>
+            </div>
+          )}
+          {check.unused && (
+            <div>
+              <h3>Not carried into the visit</h3>
+              <ul className="registration-facts">
+                {check.unused.map((u) => (
+                  <li key={u.key} data-status="open">
+                    <Icon name="open" />
+                    <span>
+                      {u.text[0].toUpperCase() + u.text.slice(1)}
+                      <small>{u.key === "surgery" ? "It was not said for which problem" : "Rooming already had its own answer"}</small>
+                    </span>
+                  </li>
+                ))}
               </ul>
             </div>
           )}
@@ -297,7 +329,9 @@ function Editor({
   onClose: () => void;
 }) {
   const [kind, scope] = line.split(":");
-  const sure = <T extends string>(list: Array<{ id: T; label: string }>) => list.filter((o) => o.id !== "unsure");
+  const unsure = { id: "unsure", label: "Unsure" } as const;
+  // "For which problem not recorded" is answered by whether they are from one incident.
+  const which = a.same !== "no" && ((kind === "what" || kind === "when") && scope === "all" ? !eventIsClear(a) && Boolean(a.events.all?.[kind]) : kind === "seen" && !seenIsClear(a));
   const body = () => {
     if (kind === "places" || kind === "where" || kind === "added")
       return (
@@ -322,38 +356,46 @@ function Editor({
         />
       );
     }
-    if (kind === "same")
+    if (kind === "same" || which)
       return (
         <Tiles
           label="Same incident"
-          choices={[{ id: "yes", label: "Same incident" }, { id: "no", label: "Separate problems" }]}
+          choices={[{ id: "yes", label: "Same incident" }, { id: "no", label: "Separate problems" }, unsure]}
           value={a.same}
           onChoose={(v) => onSet(setSame(a, v))}
         />
       );
     if (kind === "what")
-      return <Tiles label="What happened" choices={sure(CAUSES)} value={a.events[scope]?.what} onChoose={(what) => onSet(setEvent(a, scope, { what }))} />;
+      return <Tiles label="What happened" choices={CAUSES} value={a.events[scope]?.what} onChoose={(what) => onSet(setEvent(a, scope, { what }))} />;
     if (kind === "when")
-      return <Tiles label="When" choices={sure(BEGAN)} value={a.events[scope]?.when} onChoose={(when) => onSet(setEvent(a, scope, { when }))} />;
+      return <Tiles label="When" choices={BEGAN} value={a.events[scope]?.when} onChoose={(when) => onSet(setEvent(a, scope, { when }))} />;
     if (kind === "seen")
       return (
-        <Tiles
-          label="Previous evaluation"
-          choices={[{ id: "no", label: "Not evaluated" }, ...SEEN_AT, { id: "yes", label: "Evaluated, place not known" }]}
-          value={a.seen === "yes" ? (a.seenAt ?? "yes") : a.seen}
-          onChoose={(v) => {
-            if (v === "no") return onSet(setSeen(a, "no"));
-            if (v === "urgent-care" || v === "emergency" || v === "clinic") return onSet(setSeen(a, "yes", v, a.seenWhen));
-            onSet(setSeen(a, "yes", undefined, a.seenWhen));
-          }}
-        />
+        <>
+          <Tiles
+            label="Previous evaluation"
+            choices={[{ id: "no", label: "Not evaluated" }, ...SEEN_AT, { id: "yes", label: "Evaluated, place not known" }, unsure]}
+            value={a.seen === "yes" ? (a.seenAt ?? "yes") : a.seen}
+            onChoose={(v) => {
+              if (v === "no" || v === "unsure") return onSet(setSeen(a, v));
+              // Another place is another evaluation, so its time is asked again.
+              onSet(setSeen(a, "yes", v === "yes" ? undefined : v), true);
+            }}
+          />
+          {a.seen === "yes" && (
+            <>
+              <p>When? Optional</p>
+              <Tiles label="When it was evaluated" choices={SEEN_WHEN} value={a.seenWhen} onChoose={(when) => onSet(setSeen(a, "yes", a.seenAt, when))} />
+            </>
+          )}
+        </>
       );
     if (kind === "established")
       return (
         <>
           <Tiles
             label="Established with one of our providers"
-            choices={[{ id: "yes", label: "Established" }, { id: "no", label: "Not established" }]}
+            choices={[{ id: "yes", label: "Established" }, { id: "no", label: "Not established" }, unsure]}
             value={a.established}
             onChoose={(v) => onSet(setEstablished(a, v, a.provider), v === "yes")}
           />

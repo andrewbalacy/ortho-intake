@@ -112,6 +112,8 @@ export function reopen(patientId: string): void {
   if (!record.entry || record.used) return;
   const next = { ...record };
   delete next.entry;
+  // What was reviewed may be about to change. Only the notes stay as they were.
+  next.reviewed = Object.fromEntries(Object.entries(record.reviewed).filter(([item]) => item.startsWith("ask:")));
   write(next);
 }
 // Rooming has verified, corrected or discarded it. From then on it is a record.

@@ -110,7 +110,15 @@ export const scopesOf = (a: DeskAnswers): string[] =>
 export const onIce = (a: DeskAnswers) =>
   a.events.all?.what === "fall" && eventIn(a.words ?? "").some((e) => e.option === "on-ice");
 // "Already evaluated: yes" does not say for which of several problems.
-export const seenIsClear = (a: DeskAnswers) => a.seen !== "yes" || mainOf(a).length < 2 || a.same === "yes";
+const isAboutAll = (a: DeskAnswers) => mainOf(a).length < 2 || a.same === "yes";
+export const seenIsClear = (a: DeskAnswers) => a.seen !== "yes" || isAboutAll(a);
+// Neither does "a fall", while nobody knows if one incident caused them all. No known injury
+// was said of everything.
+export const eventIsClear = (a: DeskAnswers) => a.same === "no" || isAboutAll(a) || a.events.all?.what === "none";
+export const surgeryIsClear = (a: DeskAnswers) => !a.surgery || isAboutAll(a);
+// What happened, with nowhere to put it. Rooming adds the place before it verifies.
+export const needsPlace = (a: DeskAnswers) =>
+  !a.complaints.length && Boolean(known(a.events.all?.what) || known(a.events.all?.when) || known(a.seen) || a.surgery);
 
 export interface Fact {
   key: string;
@@ -163,13 +171,15 @@ export function factsOf(a: DeskAnswers): Fact[] {
           : known(what)
             ? labelIn(CAUSES, what)
             : `What happened: ${gap(what)}`;
-    add(`what:${scope}`, say(cause), !known(what));
+    const clear = scope !== "all" || eventIsClear(a);
+    const which = clear ? "" : ", for which problem not recorded";
+    add(`what:${scope}`, say(cause) + (known(what) ? which : ""), !known(what) || !clear);
     const began = !known(when)
       ? `When it ${isInjury(what) ? "happened" : "started"}: ${gap(when)}`
       : when === "chronic"
         ? capital(SINCE.chronic)
         : `${isInjury(what) ? "Happened" : "Started"} ${SINCE[when]}`;
-    add(`when:${scope}`, say(began), !known(when));
+    add(`when:${scope}`, say(began) + (known(when) ? which : ""), !known(when) || !clear);
   }
   if (a.seen === "yes") {
     const at = SEEN_AT.find((x) => x.id === a.seenAt);
@@ -199,12 +209,13 @@ const without = <T extends object>(from: T, ...keys: Array<keyof T>): T => {
 };
 
 // One press names the part and its side. The same press again takes it back.
-export function pickPart(a: DeskAnswers, part: string, side?: Side | "unsure", added?: true): DeskAnswers {
+export function pickPart(a: DeskAnswers, part: string, side?: Side | "unsure", extra?: true): DeskAnswers {
+  const added = extra && mainOf(a).length > 0;
   const old = a.complaints.find((c) => c.part === part);
   if (old && old.side !== side) return { ...a, complaints: a.complaints.map((c) => (c === old ? { ...without(c, "side"), ...(side ? { side } : {}) } : c)) };
   if (old) return removeComplaint(a, old.id);
   const id = `d${Math.max(0, ...a.complaints.map((c) => +c.id.slice(1)), ...Object.keys(a.events).map((k) => +k.slice(1) || 0)) + 1}`;
-  const next = { ...a, complaints: [...a.complaints, { id, part, ...(side ? { side } : {}), ...(added ? { added } : {}) }] };
+  const next = { ...a, complaints: [...a.complaints, { id, part, ...(side ? { side } : {}), ...(added ? { added: true as const } : {}) }] };
   // Whether one incident caused them all was asked about the ones before.
   return added ? next : regroup(a, next);
 }
@@ -213,10 +224,13 @@ export function removeComplaint(a: DeskAnswers, id: string): DeskAnswers {
   const next = { ...a, complaints: a.complaints.filter((c) => c.id !== id) };
   if (!gone || gone.added) return next;
   const rest = mainOf(next);
+  // The last place was wrong, not what happened there. What takes its place takes that over,
+  // and the lines stay in view to be checked.
+  if (!rest.length) return { ...without(next, "same"), complaints: next.complaints.map((c) => without(c, "added")) };
   // Those that are left stay related, or separate, as they were said to be.
   if (rest.length > 1) return { ...next, events: without(a.events, id) };
-  const events = a.same === "no" ? { ...(rest[0] && a.events[rest[0].id] ? { all: a.events[rest[0].id] } : {}) } : a.events;
-  return { ...without(next, "same"), events: rest.length ? events : {} };
+  const events = a.same === "no" ? { ...(a.events[rest[0].id] ? { all: a.events[rest[0].id] } : {}) } : a.events;
+  return { ...without(next, "same"), events };
 }
 function regroup(before: DeskAnswers, next: DeskAnswers): DeskAnswers {
   if (mainOf(next).length < 2 || before.same === "no") return next;
@@ -371,7 +385,10 @@ export const isCheck = (x: unknown): x is DeskCheck =>
   ["checking", "verified", "discarded"].includes(x.state as string) &&
   isAnswers(x.answers) &&
   isRecord(x.marks) && Object.values(x.marks).every((m) => ["verified", "corrected", "asked"].includes(m as string)) &&
-  isRecord(x.concerns) && Object.values(x.concerns).every((id) => typeof id === "string");
+  isRecord(x.concerns) && Object.values(x.concerns).every((id) => typeof id === "string") &&
+  (x.unused === undefined ||
+    (Array.isArray(x.unused) &&
+      x.unused.every((u) => isRecord(u) && [u.key, u.text, u.concernId, u.question].every((t) => typeof t === "string") && isTrue(u.done))));
 export const isEntry = (x: unknown): x is DeskEntry =>
   isRecord(x) && isAnswers(x.answers) && typeof x.at === "string" && !Number.isNaN(Date.parse(x.at)) &&
   (x.readBack === undefined || ["patient", "parent", "other"].includes(x.readBack as string));

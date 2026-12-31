@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as desk from "@/lib/intake/desk";
 import { factsOf, MORE_PARTS, PARTS, partOf, pickPart, setEstablished, setEvent, setFlag, setSame, setSeen, staffItems } from "@/lib/intake/desk";
-import { checkedFacts, checkOf, correct, discard, leftOpen, verify } from "@/lib/intake/handoff";
+import { checkedFacts, checkOf, correct, discard, leftOpen, settleUnused, verify } from "@/lib/intake/handoff";
 import { writeHpi, hpiText } from "@/lib/intake/hpi";
 import { buildPreview } from "@/lib/intake/preview";
 import { titleOf } from "@/lib/intake/questions";
 import { isVisit } from "@/lib/intake/store";
 import type { Began, Cause, DeskAnswers, DeskEntry, Visit } from "@/lib/intake/types";
-import { addConcern, concernOf, emptyVisit, needsRelation, questionsIn, resetConcern, setAnswer } from "@/lib/intake/visit";
+import { addConcern, concernOf, emptyVisit, needsRelation, questionsIn, resetConcern, setAnswer, share } from "@/lib/intake/visit";
 
 type Pick = [part: string, side?: "left" | "right" | "both" | "unsure"];
 function answers(places: Pick[], what?: Cause, when?: Began, more: (a: DeskAnswers) => DeskAnswers = (a) => a): DeskAnswers {
@@ -254,6 +254,119 @@ describe("from the front desk to the visit", () => {
   });
 });
 
+// Each of these was found in review.
+describe("what must not go wrong on the way into the visit", () => {
+  const rooming = (v: Visit, id: string, question: string, pick: string) => {
+    const q = questionsIn(v, concernOf(v, id)!).find((x) => x.id === question)!;
+    return setAnswer(v, id, q, { state: q.options.find((o) => o.id === pick)?.none ? "denied" : "answered", picks: [pick] });
+  };
+  const keys = (v: Visit) => leftOpen(v).map((l) => l.key);
+
+  it.each(["remove first", "add first"])("keeps what happened when the only place was the wrong one: %s", (order) => {
+    const entry = entryOf(answers([["wrist", "right"]], "fall", "yesterday", (a) => setSeen(a, "yes", "urgent-care")));
+    const steps = [(a: DeskAnswers) => pickPart(a, "wrist", "right"), (a: DeskAnswers) => pickPart(a, "hand", "right", true)];
+    let v = visit();
+    for (const step of order === "add first" ? steps.reverse() : steps) v = correct(v, entry, "places", step(checkOf(v, entry).answers));
+    expect(checkedFacts(checkOf(v, entry), entry)[0]).toMatchObject({ text: "Right hand pain", status: "corrected", wrote: "Right wrist pain" });
+    expect(hpi(verify(v, entry))).toBe("The patient presents with a right hand concern after a fall on Dec 29, 2026. Reports evaluation at an urgent care clinic.");
+  });
+
+  it("waits for a place before verifying what has none", () => {
+    const entry = entryOf(setSeen(answers([], "fall", "yesterday"), "yes", "emergency"));
+    const v = verify(visit(), entry);
+    expect(v).toEqual(visit());
+    const placed = verify(correct(v, entry, "places", pickPart(entry.answers, "knee", "left")), entry);
+    expect(hpi(placed)).toMatch(/left knee concern after a fall.*emergency room/);
+    expect(desk.needsPlace(setEstablished(answers([]), "yes"))).toBe(false);
+  });
+
+  it("does not write a surgery onto each of several separate problems", () => {
+    let a = setSame(answers([["knee", "left"], ["elbow", "right"]]), "no");
+    a = setFlag(setEvent(setEvent(a, "d1", { what: "none" }), "d2", { what: "none" }), "surgery", true);
+    const v = verify(visit(), entryOf(a));
+    expect(hpi(v)).not.toContain("surgery");
+    expect(v.concerns.map((c) => c.answers.mechanism?.picks)).toEqual([["no-known-injury"], ["no-known-injury"]]);
+    expect(keys(v)).toContain("surgery");
+  });
+
+  it("does not replace what rooming recorded for one of two by sharing the other's", () => {
+    const one = addConcern(visit(), { region: "wrist", side: "right" });
+    const two = addConcern(rooming(rooming(one.visit, one.id, "mechanism", "twist"), one.id, "seen", "not-seen"), { region: "knee", side: "left" });
+    const begun = rooming(rooming(two.visit, two.id, "mechanism", "no-injury"), two.id, "seen", "emergency");
+    const v = verify(begun, entryOf(ELEANOR));
+    for (const id of [one.id, two.id])
+      for (const q of ["mechanism", "seen"]) expect(concernOf(v, id)!.answers[q]).toEqual(concernOf(begun, id)!.answers[q]);
+    expect(concernOf(v, two.id)!.shared).toEqual({});
+    expect(keys(v)).toEqual(expect.arrayContaining(["same", "what:all", "when:all", "seen"]));
+    expect(v.desk!.marks).not.toHaveProperty("same");
+  });
+
+  it("shares an event but not an evaluation when only the evaluations differ", () => {
+    const one = addConcern(visit(), { region: "knee", side: "left" });
+    const two = addConcern(rooming(one.visit, one.id, "seen", "not-seen"), { region: "wrist", side: "right" });
+    const v = verify(rooming(two.visit, two.id, "seen", "emergency"), entryOf(ELEANOR));
+    expect(concernOf(v, two.id)!.shared).toEqual({ event: one.id });
+    expect(concernOf(v, two.id)!.answers.seen.picks).toEqual(["emergency"]);
+  });
+
+  it("adds no date or detail to a different answer, and lists the line as left out", () => {
+    const begun = addConcern(visit(), { region: "knee", side: "left" });
+    const entry = entryOf({ ...setSeen(answers([["knee", "left"]], "fall", "yesterday"), "yes", "urgent-care", "yesterday"), words: "Slipped on ice" });
+    const v = verify(rooming(rooming(begun.visit, begun.id, "mechanism", "no-injury"), begun.id, "seen", "emergency"), entry);
+    expect(hpi(v)).not.toMatch(/Dec 29|ice|fall/);
+    expect(Object.keys(v.concerns[0].answers).sort()).toEqual(["mechanism", "seen"]);
+    expect(leftOpen(v).filter((l) => l.unused).map((l) => l.text)).toEqual([
+      "registration says “Fall on ice”",
+      "registration says “Happened yesterday (Dec 29)”",
+      "registration says “Previously evaluated at urgent care, yesterday (Dec 29)”",
+    ]);
+    expect(v.desk!.marks).not.toHaveProperty("what:all");
+    expect(isVisit(JSON.parse(JSON.stringify(v)))).toBe(true);
+    expect(leftOpen(settleUnused(v, "seen")).filter((l) => l.unused).length).toBe(2);
+    const agrees = verify(rooming(begun.visit, begun.id, "mechanism", "fall"), entry);
+    expect(agrees.desk!.unused).toBeUndefined();
+    expect(hpi(agrees)).toContain("fall on ice on Dec 29, 2026");
+  });
+
+  it("keeps a relation that rooming settled the other way, and says so", () => {
+    const one = addConcern(visit(), { region: "knee", side: "left" });
+    const two = addConcern(rooming(one.visit, one.id, "mechanism", "twist"), { region: "wrist", side: "right" });
+    const v = verify(share(two.visit, two.id, one.id, ["event"]), entryOf(setSame(ELEANOR, "no")));
+    expect(concernOf(v, two.id)!.shared.event).toBe(one.id);
+    expect(keys(v)).toContain("same");
+  });
+
+  it("marks a place changed through “Add or remove complaints” as corrected, and an addition as asked", () => {
+    const entry = entryOf(ELEANOR);
+    const status = (v: Visit) => checkedFacts(checkOf(v, entry), entry).map((f) => [f.key, f.status]);
+    expect(status(correct(visit(), entry, "places", pickPart(ELEANOR, "knee", "right")))[0]).toEqual(["where", "corrected"]);
+    expect(status(correct(visit(), entry, "places", pickPart(ELEANOR, "wrist", "right")))[0]).toEqual(["where", "corrected"]);
+    const added = status(correct(visit(), entry, "places", pickPart(ELEANOR, "neck", undefined, true)));
+    expect(added.slice(0, 2)).toEqual([["where", "unverified"], ["added:d3", "asked"]]);
+  });
+
+  it.each([undefined, "unsure"] as const)("gives a fall to neither of two complaints while same incident is %s", (same) => {
+    const a = setSeen(answers([["wrist", "right"], ["knee", "left"]], "fall", "yesterday", (x) => (same ? setSame(x, same) : x)), "no");
+    expect(lines(a)).toContain("Fall, for which problem not recorded");
+    const v = verify(visit(), entryOf(a));
+    expect(hpi(v)).not.toMatch(/fall|Dec 29/);
+    expect(keys(v)).toEqual(expect.arrayContaining(["same", "what:all", "when:all"]));
+  });
+
+  it("lets a line be corrected to unsure, and keeps what the front desk had", () => {
+    const entry = entryOf(ELEANOR);
+    const v = correct(visit(), entry, "what:all", setEvent(ELEANOR, "all", { what: "unsure" }));
+    expect(checkedFacts(checkOf(v, entry), entry).find((f) => f.key === "what:all")).toMatchObject({ status: "open", wrote: "Fall on ice" });
+    expect(verify(v, entry).concerns[0].answers.mechanism).toBeUndefined();
+  });
+
+  it("finds “foot or ankle” again instead of recording the foot twice", () => {
+    const begun = addConcern(visit(), { region: "foot", side: "left" });
+    expect(verify(begun.visit, entryOf(answers([["foot", "left"]]))).concerns.map(titleOf)).toEqual(["Left foot"]);
+    expect(verify(begun.visit, entryOf(answers([["foot", "left"], ["ankle", "left"]]))).concerns.map(titleOf)).toEqual(["Left foot", "Left ankle"]);
+  });
+});
+
 describe("for qualified staff", () => {
   it("only repeats what was written, and finds body parts that were left out", () => {
     const a = { ...answers([["wrist", "left"], ["chest", "left"]], "fall"), words: "Slipped in the shower, hit my head and hurt my wrist and ribs", surgery: true as const };
@@ -326,6 +439,17 @@ describe("the store of the front desk", () => {
     s.markUsed("a");
     s.reopen("a");
     expect(s.readDesk("a").entry).toBeDefined();
+  });
+
+  it("asks for a new review once a completed entry is reopened, but not of the notes", async () => {
+    const s = await load();
+    s.addAsk("a", "Looks pale");
+    s.changeDraft("a", (d) => ({ ...d, answers: setFlag(ELEANOR, "surgery", true) }));
+    s.complete("a", "", undefined);
+    s.review("a", "surgery", "reviewed");
+    s.review("a", "ask:0", "told");
+    s.reopen("a");
+    expect(s.readDesk("a").reviewed).toEqual({ "ask:0": "told" });
   });
 
   it("keeps notes for clinical staff through a reset", async () => {

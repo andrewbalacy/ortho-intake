@@ -123,4 +123,13 @@ export interface DeskCheck {
   answers: DeskAnswers; // a copy, with what rooming corrected
   marks: Record<string, Mark>; // by line of the summary
   concerns: Record<string, string>; // the concern that each complaint became
+  unused?: Unused[];
+}
+// A verified line that rooming's own answer kept out of the visit. Someone has to look at both.
+export interface Unused {
+  key: string;
+  text: string;
+  concernId: string;
+  question: string;
+  done?: true;
 }

@@ -83,7 +83,7 @@ export default function FrontDesk({ patient, registration }: Props) {
   // 1 to 9 choose an answer from anywhere on the page, except in a field or a dialog.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+      if (e.repeat || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
       if (e.target instanceof Element && e.target.closest("input, textarea, select")) return;
       document.querySelectorAll<HTMLElement>("[data-key]")[Number(e.key) - 1]?.click();
     };

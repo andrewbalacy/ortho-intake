@@ -260,7 +260,7 @@ test("a complaint can be added or removed before verifying", async ({ page }) =>
   await place("Wrist").getByRole("button", { name: "Right" }).click();
   await place("Elbow").getByRole("button", { name: "Right" }).click();
   await expect(summary(page)).toContainText("Right elbow pain");
-  await expect(summary(page)).not.toContainText("From the same incident");
+  await expect(summary(page).locator(".registration-facts").first()).not.toContainText("From the same incident");
   await verify(page);
   await page.getByRole("button", { name: "Right elbow", exact: true }).click();
   await expect(page.getByRole("heading", { name: /Is the right elbow related/ })).toBeVisible();
@@ -295,7 +295,50 @@ test("a finished pre-intake can be left unverified, and says so", async ({ page 
   await expect(hpi(page)).toContainText("Nothing recorded yet");
 });
 
-test("no patient sees another's pre-intake, and the front desk gets none of the chart", async ({ page }) => {
+test("a wrong place is replaced without losing what happened there", async ({ page }) => {
+  await start(page);
+  await register(page, ["Wrist>Right", "Continue", "Fall", "Yesterday", "Yes", "Urgent care", "Continue", "No", "Complete pre-intake"]);
+  await toVisit(page);
+  await page.getByRole("button", { name: "Add or remove complaints" }).click();
+  const pick = (part: string) => summary(page).getByRole("group", { name: part, exact: true }).getByRole("button", { name: "Right", exact: true }).click();
+  await pick("Wrist");
+  await expect(summary(page)).toContainText("Fall");
+  await expect(page.getByRole("button", { name: "Verify and begin rooming" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Begin rooming without verifying" })).toBeVisible();
+  await pick("Hand");
+  await expect(summary(page)).toContainText("Corrected. Front desk: Right wrist pain");
+  await correct(page, /urgent care/);
+  await summary(page).getByRole("group", { name: "When it was evaluated" }).getByRole("button", { name: "Today" }).click();
+  await verify(page);
+  await expect(hpi(page)).toContainText("right hand concern after a fall on ice on Dec 29, 2026. Reports evaluation at an urgent care clinic on Dec 30, 2026.");
+});
+
+test("what differs from rooming's own answer is listed, and leads to the question", async ({ page }) => {
+  await start(page);
+  await register(page, ["Knee>Left", "Continue", "Fall", "Yesterday", "No", "No", "Complete pre-intake"]);
+  await toVisit(page);
+  await page.getByRole("button", { name: "Begin rooming without verifying" }).click();
+  await page.getByRole("button", { name: /^(Left )?Knee/ }).first().click();
+  await page.getByRole("button", { name: "Left", exact: true }).first().click();
+  await page.getByRole("button", { name: /^Twist/ }).first().click();
+  await summary(page).getByRole("button", { name: "Show registration" }).click();
+  await verify(page);
+  await expect(hpi(page)).toContainText(/twist/);
+  await expect(hpi(page)).not.toContainText(/fall|Dec 29/);
+  const line = summary(page).getByRole("button", { name: /registration says “Fall/ });
+  await line.click();
+  await expect(line).toHaveCount(0);
+});
+
+test("a key that is held down answers one question, not all of them", async ({ page }) => {
+  await start(page);
+  await register(page, ["Knee>Left", "Continue"]);
+  for (let i = 0; i < 5; i++) await page.keyboard.down("2"); // repeats after the first
+  await page.keyboard.up("2");
+  await expect(page.getByRole("heading", { name: "When did it happen?" })).toBeVisible();
+});
+
+test("no patient sees another's pre-intake, and the front desk is shown none of the chart", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("orthointake-layout", JSON.stringify({ directory: "open" })));
   await start(page);
   await register(page, FALL);
@@ -354,7 +397,7 @@ for (const [screen, viewport] of Object.entries({ desktop: { width: 1366, height
         await check("corrected");
         await verify(page);
         await check("verified");
-        await summary(page).getByRole("button", { name: /^Show/ }).click();
+        await summary(page).getByRole("button", { name: "Show registration" }).click();
         await check("shown again");
       });
     });
