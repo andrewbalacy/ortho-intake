@@ -33,12 +33,12 @@
         "encounters": 0
       },
       "setByOwner": [
-        "34 years old, right knee, twisted playing soccer, empty chart"
+        "The outline of this case in the approved plan"
       ],
       "proposed": [
         "Name, birth date and sex",
-        "Injury date of December 27, 2026",
-        "All answers about location, symptoms and function"
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
       ],
       "review": {
         "owner": "awaiting",
@@ -71,12 +71,12 @@
         "encounters": 2
       },
       "setByOwner": [
-        "58 years old, left knee, no injury, chart names the right knee"
+        "The outline of this case in the approved plan"
       ],
       "proposed": [
         "Name, birth date and sex",
-        "Dates and reasons of both past encounters",
-        "All answers about location, symptoms and function"
+        "Chart details beyond the outline, with their dates",
+        "The patient's answers"
       ],
       "review": {
         "owner": "awaiting",
@@ -110,25 +110,24 @@
         "encounters": 3
       },
       "setByOwner": [
-        "Eleanor Bennett, 67 years old",
-        "Fall on ice on December 29",
-        "Left knee and right wrist pain from that fall",
-        "Evaluated elsewhere before, with incomplete imaging records",
-        "Denied numbness and tingling in the lower extremities",
-        "Ice, Tylenol and ibuprofen, with minimal relief"
+        "Demographics, medical history, the sulfonamide antibiotic allergy with rash, and the outside urgent care evaluation with a knee X-ray, approved December 30, 2026",
+        "Fall after slipping on ice on December 29",
+        "Left knee as the primary concern, right wrist as the secondary one, from the same fall",
+        "Medial knee pain, swelling and difficulty bearing weight",
+        "Right wrist pain and difficulty gripping",
+        "No numbness or tingling down the legs, and arm symptoms left unanswered",
+        "Ice, Tylenol and ibuprofen, with minimal relief",
+        "Outside imaging and reports not yet available for review",
+        "Previous surgical history unconfirmed",
+        "Historical osteoarthritis kept apart from the current complaint"
       ],
       "proposed": [
-        "Birth date and sex",
-        "Left knee as the primary concern",
-        "Left knee osteoarthritis, high blood pressure and the sulfonamide allergy",
         "Dates and reasons of the three past encounters",
-        "Outside evaluation on the day of the fall, at an unnamed urgent care clinic",
-        "Knee X-ray taken, wrist X-ray uncertain",
-        "Knee location, difficulty walking and earlier knee trouble",
-        "Numbness and tingling in the wrist and hand not asked"
+        "Whether the wrist was imaged is unsure",
+        "Earlier knee trouble was not asked about"
       ],
       "review": {
-        "owner": "awaiting",
+        "owner": "approved",
         "clinical": "none"
       }
     }

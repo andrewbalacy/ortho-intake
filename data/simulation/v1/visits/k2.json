@@ -2,7 +2,11 @@
   "id": "sim-visit-k2",
   "patientId": "sim-k2",
   "visitDate": "2026-12-30",
-  "reason": "Left knee has been hurting for months",
+  "kind": "new",
+  "registration": {
+    "reason": "Left knee has been hurting for months",
+    "by": "patient"
+  },
   "events": [],
   "concerns": [
     {
@@ -47,10 +51,16 @@
           "state": "not-asked"
         },
         {
-          "question": "prior-history",
+          "question": "prior-problems",
           "state": "unsure",
           "by": "patient",
           "words": "They told me something about arthritis once. I don't remember which knee."
+        },
+        {
+          "question": "prior-surgery",
+          "state": "denied",
+          "scope": "left knee",
+          "by": "patient"
         }
       ]
     }

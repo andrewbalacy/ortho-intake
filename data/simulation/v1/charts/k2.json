@@ -55,10 +55,10 @@
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k2-knee-osteoarthritis",
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k2-osteoarthritis-of-right-knee",
       "resource": {
         "resourceType": "Condition",
-        "id": "sim-k2-knee-osteoarthritis",
+        "id": "sim-k2-osteoarthritis-of-right-knee",
         "meta": {
           "security": [
             {
@@ -101,17 +101,17 @@
           "reference": "Patient/sim-k2"
         },
         "encounter": {
-          "reference": "Encounter/sim-k2-visit-2021"
+          "reference": "Encounter/sim-k2-visit-2021-09-14"
         },
         "onsetDateTime": "2021-09-14",
         "recordedDate": "2021-09-14"
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k2-visit-2021",
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k2-visit-2021-09-14",
       "resource": {
         "resourceType": "Encounter",
-        "id": "sim-k2-visit-2021",
+        "id": "sim-k2-visit-2021-09-14",
         "meta": {
           "security": [
             {
@@ -147,10 +147,10 @@
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k2-visit-2025",
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k2-visit-2025-04-22",
       "resource": {
         "resourceType": "Encounter",
-        "id": "sim-k2-visit-2025",
+        "id": "sim-k2-visit-2025-04-22",
         "meta": {
           "security": [
             {

@@ -154,34 +154,48 @@ describe("visits", () => {
     visit.concerns[1].primary = true;
     visit.concerns[1].event = "another-fall";
     visit.concerns[0].answers.pop();
-    visit.concerns[1].answers[6].value = "None";
+    visit.concerns[1].answers[7].value = "None";
     delete visit.concerns[0].answers[5].scope;
     expect(visitProblems(visit)).toEqual([
       "not exactly one primary concern",
-      "left-knee: prior-history not listed once",
+      "left-knee: prior-surgery not listed once",
       "left-knee: numbness-tingling is denied without saying for what",
       "right-wrist names an unknown event",
-      "right-wrist: prior-history has a value that does not fit",
+      "right-wrist: prior-surgery has a value that does not fit",
     ]);
   });
 
-  it("keeps Eleanor Bennett's denial to the legs", () => {
+  it("holds Eleanor Bennett's approved presentation, and nothing inferred from it", () => {
     const visit: Visit = read("visits/k4.json");
-    const numbness = visit.concerns.map((c) => [
-      c.id,
-      c.event,
-      c.answers.find((a) => a.question === "numbness-tingling")!.state,
+    const [knee, wrist] = visit.concerns;
+    const state = (c: typeof knee, q: string) => c.answers.find((a) => a.question === q)!;
+
+    expect(visit.events).toEqual([
+      { id: "ice-fall", description: "Fell after slipping on ice", date: "2026-12-29" },
     ]);
-    expect(numbness).toEqual([
-      ["left-knee", "ice-fall", "denied"],
-      ["right-wrist", "ice-fall", "not-asked"],
+    expect([knee, wrist].map((c) => [c.region, c.side, c.primary, c.event])).toEqual([
+      ["knee", "left", true, "ice-fall"],
+      ["wrist", "right", false, "ice-fall"],
     ]);
-    expect(visit.events[0].date).toBe("2026-12-29");
+    expect(state(knee, "location").value).toBe("Inner side of the left knee");
+    expect(state(knee, "symptoms").value).toBe("Pain and swelling");
+    expect(state(knee, "function").value).toBe("Difficulty bearing weight");
+    expect(state(wrist, "function").value).toBe("Difficulty gripping");
+    // The denial covers the legs. Nothing was asked about the arm, so nothing is denied there.
+    expect(state(knee, "numbness-tingling")).toMatchObject({ state: "denied", scope: "both legs" });
+    expect(state(wrist, "numbness-tingling").state).toBe("not-asked");
+    for (const c of [knee, wrist]) expect(state(c, "prior-surgery").state).toBe("not-asked");
     expect(visit.treatments.map((t) => [t.name, t.response])).toEqual([
       ["Ice", "Minimal relief"],
       ["Tylenol", "Minimal relief"],
       ["Ibuprofen", "Minimal relief"],
     ]);
+    const { records, imaging, reportedResult } = visit.outsideEvaluation;
+    expect(records).toBe("not-available");
+    expect(imaging!.every((i) => i.report === "not-available" && i.images === "not-available")).toBe(true);
+    expect(reportedResult).toBeUndefined();
+    // Her old diagnosis stays in the chart.
+    expect(JSON.stringify(visit)).not.toMatch(/arthritis/i);
   });
 });
 
