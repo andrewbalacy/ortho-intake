@@ -7,7 +7,7 @@ OrthoIntake is a Next.js App Router application. The server reads FHIR resources
 ```
 FHIR sandbox (read-only GET)
       ↓
-lib/fhir/source.ts         where records come from: the live sandbox today
+lib/fhir/source.ts         where records come from: the live sandbox, or the simulation
 lib/fhir/service.ts        one chart per patient; each request can fail on its own
       ↓
 lib/fhir/transforms.ts     deterministic extraction (what the intake says)
@@ -101,3 +101,15 @@ Medications, observations, imaging or procedures would each need:
 4. A check in `lib/chart/checks.ts`, if the module can leave something for staff to ask.
 
 Each specialty's terms are a `SpecialtyConfig` in `lib/relevance/`. SMART on FHIR would replace the base URL and add a token in `lib/fhir/client.ts`, the only place requests are made.
+
+## Simulated patients
+
+`data/simulation/v1/` holds invented patients, used to test the interface against records with known answers.
+
+- `charts/`: one FHIR R4 Bundle per patient, which is what a clinic would already have on file.
+- `visits/`: what the patient says on the day. This is not FHIR, and no screen shows it yet. Each answer is answered, denied, unsure, declined or not asked, and a denial states what it covers.
+- `manifest.json`: why each case exists, what the application should show for it, which details the product owner set, and which are proposed.
+
+`lib/simulation/source.ts` answers the loader's requests from these files. It never uses the network, and it refuses any search it does not support instead of returning nothing. All dates are fixed around a simulated visit on December 30, 2026.
+
+Two validators check the charts against FHIR R4: Medplum's in the test suite, and the official HL7 validator in `.github/workflows/checks.yml`. That shows the records are well formed. It does not show that a case is clinically realistic.

@@ -1,0 +1,165 @@
+{
+  "id": "sim-visit-k4",
+  "patientId": "sim-k4",
+  "visitDate": "2026-12-30",
+  "reason": "Fell on ice, left knee and right wrist hurt",
+  "events": [
+    {
+      "id": "ice-fall",
+      "description": "Fell on ice",
+      "date": "2026-12-29"
+    }
+  ],
+  "concerns": [
+    {
+      "id": "left-knee",
+      "primary": true,
+      "region": "knee",
+      "side": "left",
+      "event": "ice-fall",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Fell on ice",
+          "by": "patient",
+          "words": "I slipped on the ice and went down."
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-29, after the fall",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "answered",
+          "value": "Front of the left knee",
+          "by": "patient"
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "answered",
+          "value": "Walking is painful",
+          "by": "patient"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "denied",
+          "scope": "both legs",
+          "by": "patient"
+        },
+        {
+          "question": "prior-history",
+          "state": "answered",
+          "value": "Has had trouble with this knee before",
+          "by": "patient"
+        }
+      ]
+    },
+    {
+      "id": "right-wrist",
+      "primary": false,
+      "region": "wrist",
+      "side": "right",
+      "event": "ice-fall",
+      "answers": [
+        {
+          "question": "mechanism",
+          "state": "answered",
+          "value": "Fell on ice",
+          "by": "patient"
+        },
+        {
+          "question": "onset",
+          "state": "answered",
+          "value": "2026-12-29, after the fall",
+          "by": "patient"
+        },
+        {
+          "question": "location",
+          "state": "unsure",
+          "by": "patient",
+          "words": "It's sort of the whole wrist."
+        },
+        {
+          "question": "symptoms",
+          "state": "answered",
+          "value": "Pain",
+          "by": "patient"
+        },
+        {
+          "question": "function",
+          "state": "not-asked"
+        },
+        {
+          "question": "numbness-tingling",
+          "state": "not-asked"
+        },
+        {
+          "question": "prior-history",
+          "state": "not-asked"
+        }
+      ]
+    }
+  ],
+  "outsideEvaluation": {
+    "state": "answered",
+    "by": "patient",
+    "facility": "An urgent care clinic, name not recalled",
+    "date": "2026-12-29",
+    "records": "not-available",
+    "imaging": [
+      {
+        "region": "knee",
+        "side": "left",
+        "taken": "answered",
+        "modality": "X-ray",
+        "report": "not-available",
+        "images": "not-available"
+      },
+      {
+        "region": "wrist",
+        "side": "right",
+        "taken": "unsure",
+        "report": "not-available",
+        "images": "not-available"
+      }
+    ]
+  },
+  "treatments": [
+    {
+      "name": "Ice",
+      "for": [
+        "left-knee",
+        "right-wrist"
+      ],
+      "response": "Minimal relief",
+      "by": "patient"
+    },
+    {
+      "name": "Tylenol",
+      "for": [
+        "left-knee",
+        "right-wrist"
+      ],
+      "response": "Minimal relief",
+      "by": "patient"
+    },
+    {
+      "name": "Ibuprofen",
+      "for": [
+        "left-knee",
+        "right-wrist"
+      ],
+      "response": "Minimal relief",
+      "by": "patient"
+    }
+  ]
+}

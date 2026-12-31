@@ -1,0 +1,136 @@
+{
+  "version": "1",
+  "fhirVersion": "4.0.1",
+  "visitDate": "2026-12-30",
+  "origin": "Invented for this project. No record, name, date or statement comes from a real patient, a clinic or an employer.",
+  "limitations": [
+    "Three of 24 planned patients.",
+    "No clinician has reviewed these cases.",
+    "Condition, allergy and visit names are plain text without SNOMED CT or other terminology codes.",
+    "The visits folder holds what the patient says on the day. It is not FHIR, and no screen shows it yet.",
+    "Agreement with the FHIR R4 structure does not make a case clinically realistic."
+  ],
+  "cases": [
+    {
+      "id": "k1",
+      "patientId": "sim-k1",
+      "title": "New knee injury, empty chart",
+      "purpose": "An empty chart must read as missing information, never as a negative finding.",
+      "chart": "charts/k1.json",
+      "visit": "visits/k1.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 0,
+        "AllergyIntolerance": 0,
+        "Encounter": 0
+      },
+      "expected": {
+        "name": "Marcus Delgado",
+        "age": 34,
+        "allergies": "no-information",
+        "conditions": [],
+        "orthopedic": [],
+        "encounters": 0
+      },
+      "setByOwner": [
+        "34 years old, right knee, twisted playing soccer, empty chart"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Injury date of December 27, 2026",
+        "All answers about location, symptoms and function"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "k2",
+      "patientId": "sim-k2",
+      "title": "Gradual knee pain, chart names the other knee",
+      "purpose": "The chart documents the right knee and the patient reports the left. Neither may be corrected to match the other.",
+      "chart": "charts/k2.json",
+      "visit": "visits/k2.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 1,
+        "AllergyIntolerance": 0,
+        "Encounter": 2
+      },
+      "expected": {
+        "name": "Priya Raman",
+        "age": 58,
+        "allergies": "no-information",
+        "conditions": [
+          "Osteoarthritis of right knee"
+        ],
+        "orthopedic": [
+          "Osteoarthritis of right knee"
+        ],
+        "encounters": 2
+      },
+      "setByOwner": [
+        "58 years old, left knee, no injury, chart names the right knee"
+      ],
+      "proposed": [
+        "Name, birth date and sex",
+        "Dates and reasons of both past encounters",
+        "All answers about location, symptoms and function"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    },
+    {
+      "id": "k4",
+      "patientId": "sim-k4",
+      "title": "Shared fall, two regions, incomplete outside records",
+      "purpose": "Flagship. Two concerns from one event, a denial that covers the legs only, and outside imaging that is not in hand.",
+      "chart": "charts/k4.json",
+      "visit": "visits/k4.json",
+      "inventory": {
+        "Patient": 1,
+        "Condition": 2,
+        "AllergyIntolerance": 1,
+        "Encounter": 3
+      },
+      "expected": {
+        "name": "Eleanor Bennett",
+        "age": 67,
+        "allergies": "documented",
+        "conditions": [
+          "Osteoarthritis of left knee",
+          "High blood pressure"
+        ],
+        "orthopedic": [
+          "Osteoarthritis of left knee"
+        ],
+        "encounters": 3
+      },
+      "setByOwner": [
+        "Eleanor Bennett, 67 years old",
+        "Fall on ice on December 29",
+        "Left knee and right wrist pain from that fall",
+        "Evaluated elsewhere before, with incomplete imaging records",
+        "Denied numbness and tingling in the lower extremities",
+        "Ice, Tylenol and ibuprofen, with minimal relief"
+      ],
+      "proposed": [
+        "Birth date and sex",
+        "Left knee as the primary concern",
+        "Left knee osteoarthritis, high blood pressure and the sulfonamide allergy",
+        "Dates and reasons of the three past encounters",
+        "Outside evaluation on the day of the fall, at an unnamed urgent care clinic",
+        "Knee X-ray taken, wrist X-ray uncertain",
+        "Knee location, difficulty walking and earlier knee trouble",
+        "Numbness and tingling in the wrist and hand not asked"
+      ],
+      "review": {
+        "owner": "awaiting",
+        "clinical": "none"
+      }
+    }
+  ]
+}
