@@ -168,7 +168,7 @@ const injuryOf = (a: Answer | undefined): Option | undefined =>
 
 const isPlural = (noun: string) => noun === "feet" || (noun.endsWith("s") && noun !== "pelvis");
 const severalOf = (noun: string) =>
-  isPlural(noun) ? noun : ({ "foot or ankle": "feet or ankles", foot: "feet", calf: "calves" }[noun] ?? `${noun}s`);
+  isPlural(noun) || noun === "pelvis" ? noun : ({ "foot or ankle": "feet or ankles", foot: "feet", calf: "calves" }[noun] ?? `${noun}s`);
 
 export function titleOf(c: Pick<Concern, "region" | "side" | "area">): string {
   const noun = c.area ?? regionOf(c.region).noun;

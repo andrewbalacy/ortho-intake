@@ -38,7 +38,7 @@ export default function RoomingBar({ comparison }: { comparison: Comparison }) {
         <button type="button" className="rooming-patient" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           <h1>{patient.name}</h1>
           <small>
-            {age} · Simulated patient
+            {age}
             <Icon name="down" />
           </small>
           <span className="sr-only">Open chart and options</span>

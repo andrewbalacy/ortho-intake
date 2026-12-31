@@ -10,7 +10,7 @@ import { buildPreview } from "@/lib/intake/preview";
 import { optionOf, PADS, STEPS, titleOf, type Question, type StepId } from "@/lib/intake/questions";
 import { recordOutcome } from "@/lib/intake/discrepancy";
 import { eventIn, regionsIn } from "@/lib/intake/shorthand";
-import { setPrefs } from "@/lib/intake/store";
+import { keepUnrecorded, readUnrecorded, setPrefs } from "@/lib/intake/store";
 import type { Answer, Group, Informant, Registration, Visit } from "@/lib/intake/types";
 import {
   addConcern,
@@ -74,8 +74,8 @@ export default function VisitWorkspace({
   const [typing, setTyping] = useState(false); // the shorthand line, on narrow screens
   const [resetting, setResetting] = useState(false);
   const [cleared, setCleared] = useState<{ what: string; visit: Visit; n: number; shorthand: string; drafts: Drafts }>(); // shown until the next change
-  const [shorthand, setShorthand] = useState(""); // typed and not recorded yet
-  const [drafts, setDrafts] = useState<Drafts>({}); // the same for "Anything else", by concern
+  const [shorthand, setShorthand] = useState(() => readUnrecorded(patientId).shorthand); // typed and not recorded yet
+  const [drafts, setDrafts] = useState<Drafts>(() => readUnrecorded(patientId).notes); // the same for "Anything else", by concern
   const [sheet, setSheet] = useState(false); // the review, on narrow screens
   const [opened, setOpened] = useState<string[]>([]); // shared answers being changed
   const [untucked, setUntucked] = useState<string[]>([]); // optional questions that were opened
@@ -107,6 +107,11 @@ export default function VisitWorkspace({
       ),
     [visit, registration, mentioned],
   );
+
+  useEffect(() => keepUnrecorded(patientId, { shorthand, notes: drafts }), [patientId, shorthand, drafts]);
+  // The ID of a concern that was taken back is used again, and must not bring its text along.
+  if (Object.keys(drafts).some((id) => !concernOf(visit, id)))
+    setDrafts(Object.fromEntries(Object.entries(drafts).filter(([id]) => concernOf(visit, id))));
 
   // Goes to a question once the screen that holds it is there.
   useEffect(() => {
@@ -244,8 +249,8 @@ export default function VisitWorkspace({
     undo();
     announce(back ? `${back.what} is back` : "Last change undone");
     if (!back) return;
-    setShorthand(back.shorthand);
-    setDrafts(back.drafts);
+    setShorthand(shorthand || back.shorthand);
+    setDrafts({ ...back.drafts, ...Object.fromEntries(Object.entries(drafts).filter(([, text]) => text)) });
     requestAnimationFrame(() => document.querySelector<HTMLElement>('.visit [aria-label="Reset"]')?.focus());
   }
 

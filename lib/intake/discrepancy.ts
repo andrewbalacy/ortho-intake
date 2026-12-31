@@ -24,27 +24,28 @@ export interface Discrepancy {
 const NAMED: Record<string, RegExp> = {
   knee: /\b(knees?|patell(a|ar|ofemoral)|menisc(us|al)|acl|(anterior|posterior) cruciate)\b/,
   shoulder: /\b(shoulders?|rotator cuff|glenohumeral|glenoid)\b/,
-  wrist: /\b(wrists?|carpal tunnel|distal (radius|ulna)|distal end of (the )?((left|right) )?(radius|ulna))\b/,
+  wrist: /\b(wrists?|carpal tunnel|(distal|lower end of|distal end of) (the )?((left|right) )?(radius|ulna)|colles|smith.?s? fracture)\b/,
   hand: /\b(hands?|fingers?|thumbs?)\b/,
   hip: /\b(hips?)\b/,
   foot: /\b(foot|feet|ankles?|heels?|toes?|plantar fasci\w+)\b/,
   elbow: /\b(elbows?|epicondylitis)\b/,
   lumbar: /\b(lumbar|low(er)? back|lumbosacral|sciatica)\b/,
-  // "Neck of" is the neck of another bone or organ.
-  cervical: /\b(neck(?! of\b)|cervical (spine|disc|disk|vertebra\w*|intervertebral|spondylosis|radiculopathy|(spinal )?stenosis|strain|sprain))\b/,
+  cervical: /\b(neck|cervicalgia|cervical (myelopathy|spine|disc|disk|vertebra\w*|intervertebral|spondylosis|radiculopathy|(spinal )?stenosis|strain|sprain))\b/,
 };
 // The word is there, but the name is about something else.
 const ELSEWHERE: Record<string, RegExp> = {
-  cervical: /\b((femoral|surgical|radial|bladder|anatomical|talar|metacarpal) neck|head and neck)\b/,
+  // Other bones and organs have a neck too.
+  cervical: /\b(neck of|femur|femoral|humer(us|al)|fibular?|scapular?|talus|talar|radius|radial|meta(carpal|tarsal)s?|bladder|surgical|anatomical|head and neck)\b/,
   foot: /\b(hand[, ]+foot[, ]+and mouth)\b/,
   hand: /\b(hand[, ]+foot[, ]+and mouth)\b/,
 };
 // Not about this patient's past: a negative, a suspicion, a plan or a relative.
 const NOT_HISTORY =
-  /^(no|without|absence of|denies|negative)\b|\b(no (known )?(history|evidence)|negative for|risk of|at risk|screening|rule out|ruled out|suspected|possible|probable|fear of|concern for|awaiting|waiting for|candidate for|planned|scheduled|referral|family|father|mother|brother|sister|parent|sibling|maternal|paternal)\b/;
+  /^(no|without|absence of|denies|negative|awaiting|waiting for|candidate for|planned|scheduled|referral)\b|\b(no (known )?(history|evidence)|negative for|risk of|at risk|screening|rule out|ruled out|suspected|possible|probable|fear of|concern for|family|father|mother|brother|sister|parent|sibling|maternal|paternal)\b/;
 const OPERATION =
   /\b(replacement|arthroplasty|arthroscop\w+|surgery|repair|reconstruction|postoperative|post-operative|status post|fixation|osteotomy|meniscectomy|discectomy|laminectomy|prosthesis|artificial)\b/;
-const NO_OPERATION = /\b(not required|not indicated|declined|refused|without surgery|non-?surgical|nonoperative)\b/;
+const NO_OPERATION =
+  /\b(awaiting|waiting for|candidate for|planned|scheduled|referral|without surgery|non-?surgical|nonoperative|(declined|refused) (\w+ ){0,3}(surgery|replacement|repair))\b|\b(surgery|replacement|repair)[, ]+(is |was )?(not required|not indicated|declined|refused)$/;
 const INJURY = /\b(fractures?|dislocations?|sprains?|strains?|tears?|ruptures?|injur(y|ies)|contusions?)\b/;
 
 export function sideIn(name: string): Side | undefined {
@@ -73,11 +74,12 @@ function isEarlier(finding: Finding, began: string | undefined): boolean {
 }
 
 // The first day a time could mean. "About 2 weeks ago" is not exact, so it reaches back half
-// as far again. Without a number it could be anything short of the next unit.
-function earliest(when: When): string {
+// as far again. Without a number it could be anything short of the next unit, and "years ago" has no limit.
+function earliest(when: When): string | undefined {
+  if (when.kind === "ago" && when.unit === "year" && !when.count) return undefined;
   if (when.kind === "date") return when.date;
   const days = { day: 1, week: 7, month: 31, year: 366 }[when.unit];
-  const without = { day: 14, week: 62, month: 366, year: 36600 }[when.unit];
+  const without = { day: 14, week: 62, month: 366, year: 0 }[when.unit];
   return daysBefore(SIMULATED_TODAY, when.count ? Math.ceil(when.count * days * 1.5) : without);
 }
 
@@ -89,7 +91,8 @@ export function discrepanciesIn(visit: Visit, findings: Finding[], statusOf: (f:
       return q && answerIn(visit, concern, q);
     };
     const began = [answer("injury-date"), answer("onset")].map((a) => a?.when).find(Boolean);
-    const about = findings.filter((f) => isAbout(f.name, concern) && isEarlier(f, began && earliest(began)));
+    const about = findings.filter((f) => isAbout(f.name, concern));
+    const earlier = about.filter((f) => isEarlier(f, began && earliest(began)));
     const place = eitherOf(concern);
     const found: Discrepancy[] = [];
     const add = (question: Compared, today: string, records: Finding[]) => {
@@ -113,10 +116,10 @@ export function discrepanciesIn(visit: Visit, findings: Finding[], statusOf: (f:
     const prior = answer("prior");
     const injury = (f: Finding) => INJURY.test(f.name.toLowerCase());
     const no = { problem: prior?.denied?.includes("prior-problem"), injury: prior?.denied?.includes("prior-injury") };
-    if (prior?.picks.includes("none-prior")) add("prior", `denies prior problems or injuries of ${place}`, about);
-    else if (no.problem && no.injury) add("prior", `denies a prior problem or injury of ${place}`, about);
-    else if (no.problem) add("prior", `denies a prior problem with ${place}`, about.filter((f) => !injury(f)));
-    else if (no.injury) add("prior", `denies a prior injury of ${place}`, about.filter(injury));
+    if (prior?.picks.includes("none-prior")) add("prior", `denies prior problems or injuries of ${place}`, earlier);
+    else if (no.problem && no.injury) add("prior", `denies a prior problem or injury of ${place}`, earlier);
+    else if (no.problem) add("prior", `denies a prior problem with ${place}`, earlier.filter((f) => !injury(f)));
+    else if (no.injury) add("prior", `denies a prior injury of ${place}`, earlier.filter(injury));
     if (answer("surgery")?.picks.includes("no-surgery"))
       add("surgery", `denies prior surgery on ${place}`, about.filter((f) => OPERATION.test(f.name.toLowerCase()) && !NO_OPERATION.test(f.name.toLowerCase())));
     return found;

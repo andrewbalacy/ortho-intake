@@ -340,17 +340,20 @@ export function hpiOf(visit: Visit): Hpi {
   const paragraphs = writeHpi(visit);
   const generated = hpiText(paragraphs);
   if (!visit.hpi || !visit.concerns.length) return { text: generated, generated, edited: false, added: [], dropped: [] };
-  const now = paragraphs.flat().map((s) => s.text);
+  const now = traces(visit);
   const { text, from } = visit.hpi;
   return {
     text,
     generated,
     edited: true,
-    added: beyond(now, from),
-    dropped: beyond(from, now),
+    added: beyond(now, from).map(textOf),
+    dropped: beyond(from, now).map(textOf),
   };
 }
 
+// Each sentence with the answers it states, so that equal words about two concerns stay two.
+const traces = (visit: Visit) => writeHpi(visit).flat().map((s) => `${s.from.join(" ")}|${s.text}`);
+const textOf = (trace: string) => trace.slice(trace.indexOf("|") + 1);
 // Counted, because two concerns can share a sentence and lose it one at a time.
 function beyond(list: string[], other: string[]): string[] {
   const left = [...other];
@@ -365,7 +368,7 @@ export function editHpi(visit: Visit, text: string): Visit {
   const { hpi } = visit;
   // Until the text is really changed there is no edit, so opening the editor leaves no trace.
   if (!hpi && text === hpiText(writeHpi(visit))) return visit;
-  return { ...visit, hpi: { text, from: hpi?.from ?? writeHpi(visit).flat().map((s) => s.text) } };
+  return { ...visit, hpi: { text, from: hpi?.from ?? traces(visit) } };
 }
 export function resetHpi(visit: Visit): Visit {
   const rest = { ...visit };
@@ -374,7 +377,7 @@ export function resetHpi(visit: Visit): Visit {
 }
 // Someone read the changes and kept their own wording.
 export const keepHpi = (visit: Visit): Visit =>
-  visit.hpi ? { ...visit, hpi: { ...visit.hpi, from: writeHpi(visit).flat().map((s) => s.text) } } : visit;
+  visit.hpi ? { ...visit, hpi: { ...visit.hpi, from: traces(visit) } } : visit;
 
 // What a provider would otherwise take for a no.
 export const gapsIn = (visit: Visit): Array<{ concern: string; topics: string[] }> =>

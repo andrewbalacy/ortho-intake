@@ -392,9 +392,11 @@ test.describe("on a phone", () => {
     await open(page);
     const bar = page.locator(".rooming-bar");
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(bar).toContainText("Simulated patient");
+    const notice = page.getByText("Simulated patient. Not for clinical use.");
+    await expect(notice).toBeInViewport();
     await expect(page.locator(".nav-bottom")).toBeHidden();
     await new Hand(page).run(ELEANOR);
+    await expect(notice).toBeInViewport({ ratio: 1 });
     await expect(bar).toBeInViewport();
     await bar.getByRole("button", { name: /Sulfonamide/ }).tap();
     await expect(page.getByRole("dialog")).toContainText("Sulfonamide antibiotic");
@@ -414,6 +416,21 @@ test.describe("on a phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.getByRole("button", { name: "Rooming Mode" }).tap();
     await expect(page.locator(".nav-bottom")).toBeHidden();
+  });
+
+  test("text that was not recorded yet survives a look at the chart, and goes to no other concern", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Low back", exact: true }).tap();
+    const note = page.getByLabel("Anything else about this concern");
+    await note.fill("back draft");
+    await page.locator(".rooming-patient").tap();
+    await page.getByRole("dialog").getByRole("link", { name: "Chart Overview" }).tap();
+    await expect(page.locator(".visit")).toHaveCount(0);
+    await page.locator(".nav-bottom").getByRole("link", { name: "Today’s Visit" }).tap();
+    await expect(note).toHaveValue("back draft");
+    await page.getByRole("button", { name: "Undo", exact: true }).tap();
+    await page.getByRole("button", { name: "Neck", exact: true }).tap();
+    await expect(note).toHaveValue("");
   });
 
   test("allergy status is never cut short on the smallest screen", async ({ page }) => {

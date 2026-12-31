@@ -1352,21 +1352,26 @@
   }
 }
 /* Rooming Mode, on phones: one line for the patient and allergies on top, the concerns and the
-   steps under the thumb, and the questions between them. The app's own navigation, the
-   patient bar and the data strip step aside, because the line on top says the same. */
+   steps under the thumb, and the questions between them. The app's own navigation and the
+   patient bar step aside, because the line on top says the same. The notice that the patient
+   is simulated always stays. */
 @media (width < 760px) {
-  body:has(.visit[data-rooming="on"]) :is(.nav-bottom, .synthetic-strip, .patient-bar, .patient-strip) {
+  body:has(.visit[data-rooming="on"]) .nav-bottom,
+  body:has(.visit[data-rooming="on"]) :is(.patient-bar, .patient-strip) {
     display: none;
   }
+  body:has(.visit[data-rooming="on"]) .synthetic-strip {
+    display: block;
+  }
   html:has(.visit[data-rooming="on"]) {
-    scroll-padding-top: 68px;
+    scroll-padding-top: 92px;
     scroll-padding-bottom: 128px;
   }
   .visit[data-rooming="on"] {
     gap: var(--space-8);
     .rooming-bar {
       position: sticky;
-      top: 0;
+      top: 24px; /* under the notice */
       z-index: 18;
       display: flex;
       align-items: stretch;
@@ -1395,11 +1400,9 @@
       flex: 1 1 auto;
     }
     .rooming-patient h1 {
-      overflow: hidden;
-      font: 600 18px/24px var(--sans);
+      font: 600 18px/21px var(--sans);
       letter-spacing: -0.015em;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
     .rooming-bar small {
       display: flex;

@@ -189,9 +189,12 @@ function handOver(visit: Visit, gone: Concern): Concern[] {
       };
     });
   }
-  // Relating it to the one that goes was also the answer about the others, so nobody is asked again.
-  const settled = { ...visit, concerns: rest };
-  return rest.map((c) => (needsRelation(settled, c) && !needsRelation(visit, concernOf(visit, c.id)!) ? { ...c, separate: true } : c));
+  // Whoever was still to be asked how it is related stays behind the others, where that is asked.
+  // Relating a concern to the one that goes was also the answer about the others, so it is not
+  // asked again.
+  const waits = (c: Concern) => needsRelation(visit, concernOf(visit, c.id)!);
+  const concerns = [...rest.filter((c) => !waits(c)), ...rest.filter(waits)];
+  return concerns.map((c) => (!waits(c) && needsRelation({ ...visit, concerns }, c) ? { ...c, settled: true } : c));
 }
 
 export function removeConcern(visit: Visit, id: string): Visit {
@@ -458,7 +461,7 @@ export function relatedTo(visit: Visit, concern: Concern): Related[] {
 
 // Whether someone still has to say if this concern is related to an earlier one.
 export const needsRelation = (visit: Visit, concern: Concern): boolean =>
-  !concern.separate && !concern.shared.event && relatedTo(visit, concern).length > 0;
+  !concern.separate && !concern.settled && !concern.shared.event && relatedTo(visit, concern).length > 0;
 
 // "Other" areas may have no side at all, so nothing is missing there.
 export const lacksSide = (concern: Concern): boolean =>

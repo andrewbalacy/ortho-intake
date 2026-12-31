@@ -140,6 +140,16 @@ export function undo(patientId: string): void {
   write(last);
 }
 
+// ---- Typed, but not recorded yet. Kept while the tab is on any page, and gone with a reload.
+
+export interface Unrecorded {
+  shorthand: string;
+  notes: Record<string, string>; // by concern
+}
+const unrecorded = new Map<string, Unrecorded>();
+export const readUnrecorded = (patientId: string): Unrecorded => unrecorded.get(patientId) ?? { shorthand: "", notes: {} };
+export const keepUnrecorded = (patientId: string, typed: Unrecorded) => void unrecorded.set(patientId, typed);
+
 // ---- How staff like to work: the capture mode and the review panel. Not about any patient.
 
 const PREFS = "orthointake-capture";

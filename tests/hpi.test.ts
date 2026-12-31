@@ -191,6 +191,10 @@ describe("an edited HPI", () => {
     v = press(press(v, "treatments", "ice"), "treatments", "ice", "c2");
     v = press(editHpi(v, "Ice for both."), "treatments", "ice", "c2");
     expect(hpiOf(v).dropped).toEqual(["Has tried ice."]);
+    v = markSeparate(addConcern(start(), { region: "wrist", side: "right" }).visit, "c2");
+    v = editHpi(press(v, "treatments", "ice"), "Ice for the knee.");
+    v = press(press(v, "treatments", "ice"), "treatments", "ice", "c2"); // moved to the wrist
+    expect(hpiOf(v)).toMatchObject({ added: ["Has tried ice."], dropped: ["Has tried ice."] });
   });
 
   it("is saved with the visit, and a damaged one is refused", () => {
@@ -243,6 +247,17 @@ describe("resetting one complaint", () => {
     expect(concernOf(v, "c3")!.answers.mechanism.picks).toEqual(["fall"]);
     v = unshare(share(v, "c3", "c1", ["event"]), "c3", "event");
     expect(concernOf(v, "c1")!.answers.mechanism.picks).toEqual(["twist"]);
+  });
+
+  it("never claims a relation nobody gave, and keeps an open one open", () => {
+    let v = press(start(), "mechanism", "fall");
+    v = addConcern(v, { region: "wrist", side: "right" }).visit; // not asked yet
+    v = share(addConcern(v, { region: "elbow", side: "right" }).visit, "c3", "c1", ["event"]);
+    for (const next of [resetConcern(v, "c1"), removeConcern(v, "c1")]) {
+      expect(text(next)).not.toContain("separate");
+      expect(needsRelation(next, concernOf(next, "c2")!)).toBe(true);
+      expect(needsRelation(next, concernOf(next, "c3")!)).toBe(false);
+    }
   });
 
   it("does not ask the others again how they are related", () => {
@@ -312,7 +327,7 @@ describe("differences between today and the chart", () => {
   });
 
   it.each([
-    ["cervical", undefined, "Closed fracture of neck of left femur"], ["cervical", undefined, "Fracture of neck of humerus"], ["cervical", undefined, "Mass of neck of pancreas"],
+    ["cervical", undefined, "Closed fracture of neck of left femur"], ["cervical", undefined, "Fracture of neck of humerus"], ["cervical", undefined, "Humeral neck fracture"], ["cervical", undefined, "Fracture of femur, neck"], ["cervical", undefined, "Fibular neck fracture"], ["cervical", undefined, "Mass of neck of pancreas"],
     ["cervical", undefined, "Fracture of femoral neck"], ["cervical", undefined, "Cervical dysplasia"], ["foot", "left", "Hand, foot and mouth disease"],
     ["lumbar", undefined, "Upper back pain"], ["hand", "left", "Osteoarthritis of right hand"],
   ] as const)("does not take a word for the wrong place: %s, %s, %s", (region, side, name) => {
@@ -321,7 +336,8 @@ describe("differences between today and the chart", () => {
 
   it.each([
     ["wrist", "left", "Closed fracture of distal end of left radius"], ["cervical", undefined, "Degeneration of cervical intervertebral disc"],
-    ["cervical", undefined, "Neck pain"], ["knee", "left", "Injury of anterior cruciate ligament"], ["knee", "left", "Localized primary osteoarthritis of left knee"],
+    ["cervical", undefined, "Neck pain"], ["cervical", undefined, "Cervicalgia"], ["wrist", "left", "Colles fracture of left radius"], ["wrist", "left", "Fracture of lower end of left radius"],
+    ["knee", "left", "Osteoarthritis of left knee, awaiting replacement"], ["knee", "left", "Injury of anterior cruciate ligament"], ["knee", "left", "Localized primary osteoarthritis of left knee"],
   ] as const)("finds the place in longer names: %s, %s, %s", (region, side, name) => {
     expect(compare(press(start(region, side), "prior", "none-prior"), finding(name))).toHaveLength(1);
   });
@@ -356,8 +372,13 @@ describe("differences between today and the chart", () => {
   it("compares denied surgery with recorded operations only", () => {
     const v = press(start(), "surgery", "no-surgery");
     expect(compare(v, finding("History of left knee replacement"))[0]).toMatchObject({ question: "surgery" });
-    for (const name of ["Left knee ACL repair", "Presence of artificial left knee joint", "Unicompartmental prosthesis of left knee"]) expect(compare(v, finding(name))).toHaveLength(1);
-    for (const name of ["History of right knee replacement", "Candidate for left knee surgery", "Fracture of left knee, surgery not required"]) expect(compare(v, finding(name))).toEqual([]);
+    for (const name of ["Left knee ACL repair", "Presence of artificial left knee joint", "Left knee replacement, declined physical therapy", "Unicompartmental prosthesis of left knee"]) expect(compare(v, finding(name))).toHaveLength(1);
+    for (const name of ["History of right knee replacement", "Candidate for left knee surgery", "Osteoarthritis of left knee, awaiting replacement", "Fracture of left knee, surgery not required"]) expect(compare(v, finding(name))).toEqual([]);
+  });
+
+  it("never hides a recorded operation because the symptoms are older", () => {
+    const v = put(press(start(), "surgery", "no-surgery"), "onset", (a) => setWhen(a, { kind: "ago", unit: "month", count: 3 }));
+    expect(compare(v, finding("History of left knee replacement", { onsetDateTime: "2026-10-14" }))).toHaveLength(1);
   });
 
   it("compares a single denial with that kind of record only", () => {

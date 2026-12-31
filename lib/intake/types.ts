@@ -45,6 +45,7 @@ export interface Concern {
   answers: Record<string, Answer>;
   shared: Partial<Record<Group, string>>; // the concern whose answers count here as well
   separate?: true; // confirmed as unrelated to the others
+  settled?: true; // related to one that was cleared since, so its relation was asked already
   notes: Note[];
   gave?: Group[]; // shared answers that were first said about this concern
   checked?: Partial<Record<Compared, Outcome>>; // answers that differ from the chart, asked again
