@@ -284,7 +284,9 @@ function allergyAsk(chart: Chart): string {
         ? "Confirm that none are known"
         : "Other allergies are not documented";
     case "no-information":
-      return "Nothing recorded, status unknown";
+      return allergies.past + allergies.withdrawn > 0
+        ? "No current record, status unknown"
+        : "Nothing recorded, status unknown";
     case "unavailable":
       if (allergies.gap && !allergies.gap.certain)
         return "The list may be incomplete, status unknown";
