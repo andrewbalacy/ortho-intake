@@ -71,13 +71,15 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
             : "May be incomplete. Others may exist",
           selection: { kind: "source", type: "Condition" },
         },
-  ({ limits, records }) =>
-    limits.Encounter === undefined
+  ({ gaps: { Encounter: gap } }) =>
+    gap === undefined
       ? null
       : {
           kind: "unknown",
           title: "Encounter history",
-          detail: `${records.Encounter?.length} retrieved, limited to ${limits.Encounter}. Others may exist`,
+          detail: gap.certain
+            ? "Incomplete. The server holds encounters not shown here"
+            : "May be incomplete. Others may exist",
           selection: { kind: "source", type: "Encounter" },
         },
   () => ({

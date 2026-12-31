@@ -50,7 +50,9 @@ export default function Timeline({
 
   if (!t) {
     const failed = !Encounter || !Condition;
-    const note = limitNote(chart, "Condition");
+    const note = [limitNote(chart, "Encounter"), limitNote(chart, "Condition")]
+      .filter(Boolean)
+      .join(" ");
     return (
       <section className="card">
         <h2>Available record history</h2>
