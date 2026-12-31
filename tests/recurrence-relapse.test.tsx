@@ -6,7 +6,7 @@ import { matches } from "@/lib/chart/filters";
 import { fieldsOf } from "@/lib/chart/resources";
 import { buildTimeline, conditionRows, DEFAULT_VIEW } from "@/lib/chart/timeline";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
-import { renderHistory, renderOverview, section, textOf } from "./render";
+import { renderDetails, renderHistory, renderOverview, section, textOf } from "./render";
 
 // All records below are invented for these tests.
 const condition = (text: string, status: string, onsetDateTime = "2001-02-03") => ({
@@ -60,13 +60,15 @@ describe.each(["recurrence", "relapse"])("a condition with status %s", (status) 
   });
 
   it("is traced to the recorded status", async () => {
-    const { chart } = await load(condition("Gout", status));
+    const { data, chart } = await load(condition("Gout", status));
     const fields = fieldsOf(chart, "Condition", 0);
     expect(fields.find((f) => f.label === "Clinical status")!.value).toBe(status);
     expect(fields.find((f) => f.label === "Overview group")).toMatchObject({
       value: "Current",
       note: `status is ${status}`,
     });
+    const details = renderDetails(data, record("Condition", 0));
+    expect(details).toContain(`The recorded status is ${status}. FHIR defines that as a kind of active`);
   });
 
   it("marks the patient in the directory and can open first", async () => {
