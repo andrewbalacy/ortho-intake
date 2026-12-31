@@ -234,7 +234,10 @@ function encounterFields(e: FHIREncounter, _chart: Chart, index: number): Field[
   ];
 }
 
-function allergyFields(a: FHIRAllergyIntolerance): Field[] {
+function allergyFields(a: FHIRAllergyIntolerance, { intake }: Chart): Field[] {
+  const current = isCurrentAllergy(a);
+  // Only records that deny allergies are left when the status is withheld.
+  const withheld = current && intake.allergies.status === "unavailable";
   const reactions = reactionsOf(a);
   return [
     { label: "Allergen", value: allergyName(a), paths: namePath(a.code) },
@@ -246,9 +249,9 @@ function allergyFields(a: FHIRAllergyIntolerance): Field[] {
     },
     {
       label: "Listed in overview",
-      value: isCurrentAllergy(a) ? "Yes" : "No",
+      value: current && !withheld ? "Yes" : "No",
       paths: [],
-      note: `status is ${statusOf(a)}`,
+      note: withheld ? "other records may be missing" : `status is ${statusOf(a)}`,
     },
   ];
 }
