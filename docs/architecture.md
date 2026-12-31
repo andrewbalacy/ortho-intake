@@ -138,7 +138,7 @@ Staff can reword the HPI. The wording is stored beside the answers with the gene
 
 A discrepancy needs a recorded denial and a condition whose name mentions the same place and no other side. A chart that does not mention a problem is only incomplete, so a problem the patient reports is never one. It stays "possible" until someone records what the patient said when asked again: "confirmed contradiction" if the denial stands, "not resolved" if they are unsure. Neither the answer nor the chart changes. This is a word match on free text. It can miss a condition that is named differently, and finding nothing does not show that the two agree.
 
-Reset clears one concern or the whole visit, after a dialog that says what goes. What another concern shares with the one being cleared moves to that other concern first. Undo brings back either, until the page is reloaded.
+Reset clears one concern or the whole visit, after a dialog that says what goes. What another concern shares with the one being cleared moves to that other concern first. Undo brings back either, with text that was typed and not recorded yet, until the page is reloaded.
 
 On phones the visit opens in Rooming Mode. The app's navigation, patient bar and data strip are replaced by one line with the patient, the simulation label and allergies, and the concerns move next to the steps at the bottom. The chart opens over the visit. Rooming Mode can be left, and the choice is kept in the browser.
 

@@ -331,14 +331,20 @@ for (const [screen, viewport] of Object.entries({ phone: { width: 390, height: 8
       await page.getByRole("button", { name: "Undo reset" }).click();
       expect(await saved(page)).toEqual(before);
 
+      if (mode === "Quick" && screen === "desktop") await page.getByLabel(/shorthand/i).fill("half typed");
+      await page.getByLabel("Anything else about this concern").filter({ visible: true }).fill("a draft");
       await reset("Reset entire visit");
       expect(await saved(page)).toBeNull();
       await expect(review(page)).toContainText("Nothing recorded yet");
       await expect(review(page)).toContainText("Slipped on ice");
       await expect(review(page)).toContainText("Osteoarthritis of left knee");
       await expect(page.locator(".concern")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Undo reset" })).toBeFocused();
       await page.getByRole("button", { name: "Undo reset" }).click();
       expect(await saved(page)).toEqual(before);
+      await expect(page.getByRole("button", { name: "Reset", exact: true })).toBeFocused();
+      await expect(page.getByLabel("Anything else about this concern")).toHaveValue("a draft");
+      if (mode === "Quick" && screen === "desktop") await expect(page.getByLabel(/shorthand/i)).toHaveValue("half typed");
     });
 
 test("a reset reaches one patient only, and leaves no typed shorthand or wording behind", async ({ page }) => {
@@ -408,6 +414,15 @@ test.describe("on a phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.getByRole("button", { name: "Rooming Mode" }).tap();
     await expect(page.locator(".nav-bottom")).toBeHidden();
+  });
+
+  test("allergy status is never cut short on the smallest screen", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const id of ["sim-n1", "sim-k1", "sim-w4", "sim-w2"]) {
+      await open(page, id);
+      const cut = await page.locator(".rooming-allergies :is(b, small)").evaluateAll((all) => all.filter((x) => x.scrollHeight > x.clientHeight + 2 || x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent));
+      expect(cut, id).toEqual([]);
+    }
   });
 
   for (const width of [320, 390])

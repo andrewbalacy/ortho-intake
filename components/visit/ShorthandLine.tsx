@@ -9,6 +9,8 @@ import type { Visit } from "@/lib/intake/types";
 import { SIMULATED_TODAY } from "@/lib/simulation/today";
 
 interface Props {
+  text: string; // held by the visit, so a reset can clear it and bring it back
+  setText: (text: string) => void;
   visit: Visit;
   concernId: string | undefined;
   onRecord: (reading: Reading) => void;
@@ -19,9 +21,8 @@ const EXAMPLE = "l knee, slipped on ice yesterday, medial, swelling, diff walkin
 
 // One line of shorthand for the whole history. What was understood shows while it is typed,
 // and Enter records it.
-export default function ShorthandLine({ visit, concernId, onRecord, onDown }: Props) {
+export default function ShorthandLine({ text, setText, visit, concernId, onRecord, onDown }: Props) {
   const { announce } = useShell();
-  const [text, setText] = useState("");
   const [help, setHelp] = useState(false);
   const reading = useMemo(
     () => (text.trim() ? readLine(text, visit, concernId, SIMULATED_TODAY) : null),

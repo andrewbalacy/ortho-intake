@@ -166,9 +166,13 @@ const GENERAL_SPOTS: Option[] = [
 const injuryOf = (a: Answer | undefined): Option | undefined =>
   MECHANISMS.find((m) => m.injury && a?.picks.includes(m.id));
 
+const isPlural = (noun: string) => noun === "feet" || (noun.endsWith("s") && noun !== "pelvis");
+const severalOf = (noun: string) =>
+  isPlural(noun) ? noun : ({ "foot or ankle": "feet or ankles", foot: "feet", calf: "calves" }[noun] ?? `${noun}s`);
+
 export function titleOf(c: Pick<Concern, "region" | "side" | "area">): string {
   const noun = c.area ?? regionOf(c.region).noun;
-  const many = c.side === "both" && !c.area ? (noun === "foot or ankle" ? "feet or ankles" : `${noun}s`) : noun;
+  const many = c.side === "both" ? severalOf(noun) : noun;
   const text = c.side ? `${sideWord(c.side)} ${many}` : noun;
   return text[0].toUpperCase() + text.slice(1);
 }
@@ -179,8 +183,11 @@ export const placeOf = (c: Pick<Concern, "region" | "side" | "area">): string =>
 };
 
 // The same in a denial. "Denies surgery on both knees" could be read as surgery on one.
-export const eitherOf = (c: Pick<Concern, "region" | "side" | "area">): string =>
-  c.side === "both" ? `either ${c.area ?? regionOf(c.region).noun}` : placeOf(c);
+export function eitherOf(c: Pick<Concern, "region" | "side" | "area">): string {
+  if (c.side !== "both") return placeOf(c);
+  const noun = c.area ?? regionOf(c.region).noun;
+  return isPlural(noun) ? `the ${noun} on either side` : `either ${noun}`;
+}
 
 // The questions that apply to one concern now, in order. Follow-ups appear and disappear
 // with the answers they depend on.

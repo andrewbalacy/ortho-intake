@@ -1418,16 +1418,24 @@
       grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
       gap: 6px;
-      flex: 0 1 46%;
+      flex: 0 1 auto;
+      max-width: 54%;
       border: 1px solid var(--stage-line);
     }
-    /* Two lines, so that a second allergy is seldom cut off. The whole list opens below it. */
+    /* A list of allergies is cut at two lines and opens in full. "Unknown", "none" and a
+       conflict are never cut. */
     .rooming-allergies b {
       display: -webkit-box;
       overflow: hidden;
       font: 600 15px/18px var(--sans);
       -webkit-box-orient: vertical;
+      overflow-wrap: anywhere;
+    }
+    .rooming-allergies.is-documented b {
       -webkit-line-clamp: 2;
+    }
+    .rooming-allergies small {
+      white-space: normal;
     }
     .rooming-allergies.is-documented {
       border-color: var(--allergy);

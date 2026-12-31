@@ -120,7 +120,7 @@ export const REGIONS: Region[] = [
         say: ["raising", "raise", "overhead", "lifting arm", "reaching"],
       },
       { id: "carrying", label: "Lifting or carrying", wide: true, say: ["lifting", "lift", "carrying", "carry"] },
-      { id: "lying-on-it", label: "Lying on it", hpi: "lying on that side", say: ["lying", "sleeping", "sleep", "laying"] },
+      { id: "lying-on-it", label: "Lying on it", hpi: "lying on the affected side", say: ["lying", "sleeping", "sleep", "laying"] },
     ],
   },
   {
@@ -200,7 +200,7 @@ export const REGIONS: Region[] = [
       { id: "hip-buttock", label: "Buttock", say: ["posterior", "buttocks"] },
     ],
     symptoms: [STIFFNESS, WEAKNESS, CATCHING, BRUISING],
-    limits: [WALKING, WEIGHT, STAIRS, SITTING, { id: "socks", label: "Socks and shoes", wide: true, say: ["socks", "shoes"], text: "putting on socks and shoes" }, { id: "lying-on-it", label: "Lying on it", hpi: "lying on that side", say: ["lying", "laying"] }],
+    limits: [WALKING, WEIGHT, STAIRS, SITTING, { id: "socks", label: "Socks and shoes", wide: true, say: ["socks", "shoes"], text: "putting on socks and shoes" }, { id: "lying-on-it", label: "Lying on it", hpi: "lying on the affected side", say: ["lying", "laying"] }],
   },
   {
     id: "cervical",

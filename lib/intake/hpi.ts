@@ -2,7 +2,7 @@ import { INFORMANTS, join, lower } from "./preview";
 import { eitherOf, optionOf, placeOf, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Visit, When } from "./types";
-import { answerIn, lacksSide, openQuestions, ownerOf, questionsIn } from "./visit";
+import { answerIn, lacksSide, needsRelation, openQuestions, ownerOf, questionsIn } from "./visit";
 import { describeWhen } from "./when";
 
 // The history of the present illness, written from the recorded answers. Fixed sentence
@@ -25,7 +25,7 @@ function nameOf(c: Concern): string {
   return `${side}${noun}${lacksSide(c) ? " (side not recorded)" : ""}`;
 }
 function complaintOf(c: Concern, hurts: boolean): string {
-  if (c.region === "other" && !c.area) return `${hurts ? "pain" : "a concern"} in ${c.side ? `a ${c.side}-sided` : "an"} area not named`;
+  if (c.region === "other" && !c.area) return `${hurts ? "pain" : "a concern"} in an area not named${c.side ? `, on ${c.side === "both" ? "both sides" : `the ${c.side} side`}` : ""}`;
   const many = /s$|^feet$/.test(c.area ?? "");
   if (many) return `${hurts ? "pain" : "a concern"} in ${the(c)}`;
   return hurts ? `${nameOf(c)} pain` : `a ${nameOf(c)} concern`;
@@ -89,7 +89,7 @@ export function writeHpi(visit: Visit): Sentence[][] {
 
   const paragraphs = [...events.values()].map((group, at) => {
     const out: Sentence[] = [];
-    const say = (text: string, ...from: string[]) => out.push({ text: `${capital(text)}${/[.”]$/.test(text) ? "" : "."}`, from });
+    const say = (text: string, ...from: string[]) => out.push({ text: `${capital(text)}${/[.]$/.test(text) ? "" : "."}`, from });
     const views = group.map((c) => {
       const questions = questionsIn(visit, c);
       const find = (id: string) => questions.find((q) => q.id === id);
@@ -152,7 +152,7 @@ export function writeHpi(visit: Visit): Sentence[][] {
     )}`;
     if (injury) {
       const details = lead.a("details")?.picks ?? [];
-      const what = details.includes("tripped") ? "a trip and fall" : lead.words("mechanism")[0];
+      const what = mechanism === "fall" && details.includes("tripped") ? "a trip and fall" : lead.words("mechanism")[0];
       opening += ` after ${[what, ...lead.words("details").filter((_, i) => details[i] !== "tripped")].join(" ")}`;
       from.push(lead.key("mechanism"));
       if (lead.a("details")) from.push(lead.key("details"));
@@ -346,9 +346,19 @@ export function hpiOf(visit: Visit): Hpi {
     text,
     generated,
     edited: true,
-    added: now.filter((s) => !from.includes(s)),
-    dropped: from.filter((s) => !now.includes(s)),
+    added: beyond(now, from),
+    dropped: beyond(from, now),
   };
+}
+
+// Counted, because two concerns can share a sentence and lose it one at a time.
+function beyond(list: string[], other: string[]): string[] {
+  const left = [...other];
+  return list.filter((s) => {
+    const at = left.indexOf(s);
+    if (at >= 0) left.splice(at, 1);
+    return at < 0;
+  });
 }
 
 export function editHpi(visit: Visit, text: string): Visit {
@@ -371,7 +381,7 @@ export const gapsIn = (visit: Visit): Array<{ concern: string; topics: string[] 
   visit.concerns
     .map((c) => ({
       concern: the(c),
-      topics: [...(lacksSide(c) ? ["which side"] : []), ...openQuestions(visit, c).map((q) => q.topic)],
+      topics: [...(lacksSide(c) ? ["which side"] : []), ...(needsRelation(visit, c) ? ["whether it is related"] : []), ...openQuestions(visit, c).map((q) => q.topic)],
     }))
     .filter((g) => g.topics.length);
 

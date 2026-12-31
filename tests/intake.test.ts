@@ -106,7 +106,7 @@ describe("the question list", () => {
                 ...emptyVisit("p"),
                 concerns: [
                   { ...concern, shared: { [g]: "y" } },
-                  { ...concern, id: "y", answers: { [q.id]: { state: "answered", picks: ["here"] } } },
+                  { ...concern, id: "y", answers: { mechanism: { state: "answered", picks: ["fall"] }, [q.id]: { state: "answered", picks: ["on-ice"] } } },
                 ],
               },
               { ...concern, shared: { [g]: "y" } },

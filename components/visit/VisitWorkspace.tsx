@@ -73,7 +73,9 @@ export default function VisitWorkspace({
   const [editing, setEditing] = useState(false);
   const [typing, setTyping] = useState(false); // the shorthand line, on narrow screens
   const [resetting, setResetting] = useState(false);
-  const [cleared, setCleared] = useState<{ what: string; visit: Visit; n: number }>(); // shown until the next change
+  const [cleared, setCleared] = useState<{ what: string; visit: Visit; n: number; shorthand: string; drafts: Drafts }>(); // shown until the next change
+  const [shorthand, setShorthand] = useState(""); // typed and not recorded yet
+  const [drafts, setDrafts] = useState<Drafts>({}); // the same for "Anything else", by concern
   const [sheet, setSheet] = useState(false); // the review, on narrow screens
   const [opened, setOpened] = useState<string[]>([]); // shared answers being changed
   const [untucked, setUntucked] = useState<string[]>([]); // optional questions that were opened
@@ -221,7 +223,11 @@ export default function VisitWorkspace({
   // Everything on the screen that is not part of the visit starts over with it.
   function reset(what: string, change1: (v: Visit) => Visit) {
     const after = change(change1);
-    setCleared({ what, visit: after, n: (cleared?.n ?? 0) + 1 });
+    setCleared({ what, visit: after, n: (cleared?.n ?? 0) + 1, shorthand, drafts });
+    // Text of a concern that is still there has nothing to do with the reset.
+    const kept = Object.entries(drafts).filter(([id]) => concernOf(after, id)?.answers && id !== current?.id);
+    setDrafts(Object.fromEntries(kept));
+    if (!after.concerns.length) setShorthand("");
     setResetting(false);
     setPicking(false);
     setEditing(false);
@@ -231,6 +237,16 @@ export default function VisitWorkspace({
     setStep("what");
     target.current = null;
     announce(`${what} reset. Undo brings it back.`);
+  }
+
+  function undoLast() {
+    const back = cleared?.visit === visit ? cleared : undefined;
+    undo();
+    announce(back ? `${back.what} is back` : "Last change undone");
+    if (!back) return;
+    setShorthand(back.shorthand);
+    setDrafts(back.drafts);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.visit [aria-label="Reset"]')?.focus());
   }
 
   const isTucked = (q: Question) =>
@@ -317,10 +333,7 @@ export default function VisitWorkspace({
         className="icon-button"
         aria-label="Undo"
         disabled={!undoable}
-        onClick={() => {
-          undo();
-          announce("Last change undone");
-        }}
+        onClick={undoLast}
       >
         <Icon name="undo" />
       </button>
@@ -433,7 +446,8 @@ export default function VisitWorkspace({
         )}
 
         <ShorthandLine
-          key={cleared?.n}
+          text={shorthand}
+          setText={setShorthand}
           visit={visit}
           concernId={current?.id}
           onRecord={(reading) => {
@@ -453,7 +467,7 @@ export default function VisitWorkspace({
           <div className="cleared">
             <Icon name="reset" />
             <p>{cleared.what} was reset.</p>
-            <button type="button" className="button" autoFocus onClick={undo}>
+            <button type="button" className="button" autoFocus onClick={undoLast}>
               <Icon name="undo" />
               Undo reset
             </button>
@@ -584,7 +598,11 @@ export default function VisitWorkspace({
                 );
               })}
               <div className="step-end">
-                <AddNote onAdd={(text) => change((v) => addNote(v, current.id, text))} />
+                <AddNote
+                  text={drafts[current.id] ?? ""}
+                  setText={(text) => setDrafts({ ...drafts, [current.id]: text })}
+                  onAdd={(text) => change((v) => addNote(v, current.id, text))}
+                />
                 <label className="informant">
                   Answers from
                   <select
@@ -738,8 +756,9 @@ function OfferCare({
   );
 }
 
-function AddNote({ onAdd }: { onAdd: (text: string) => void }) {
-  const [text, setText] = useState("");
+type Drafts = Record<string, string>;
+
+function AddNote({ text, setText, onAdd }: { text: string; setText: (text: string) => void; onAdd: (text: string) => void }) {
   return (
     <form
       className="add-note"

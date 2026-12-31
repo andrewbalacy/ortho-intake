@@ -1,4 +1,4 @@
-import { optionOf, questionsFor, titleOf, type Option, type Question } from "./questions";
+import { MECHANISMS, optionOf, questionsFor, titleOf, type Option, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Group, Place, Side, Visit, When } from "./types";
 
@@ -76,6 +76,11 @@ function inEffect(concern: Concern, id: string): Answer | undefined {
   // A response counts while one of the treatments it is about is still recorded.
   const tried = id === "response" && answer?.each && concern.answers.treatments?.picks;
   if (tried && tried.length && !tried.some((t) => answer.each![t])) return undefined;
+  // "Tripped" belongs to a fall. It does not carry over when the mechanism is corrected.
+  if (id === "details" && answer?.picks.length) {
+    const offered = MECHANISMS.find((m) => concern.answers.mechanism?.picks.includes(m.id))?.details ?? [];
+    if (!answer.picks.every((p) => offered.some((o) => o.id === p))) return undefined;
+  }
   const at = answer?.place;
   if (!at) return answer;
   const same = at.region === concern.region && (PLACED[id] === "region" || (at.side === concern.side && at.area === concern.area));
@@ -168,8 +173,11 @@ function handOver(visit: Visit, gone: Concern): Concern[] {
     const heir = rest.find((c) => c.shared[group] === gone.id);
     if (!heir) continue;
     const inherited = pick(gone.answers, group);
-    rest = rest.map((c) => {
-      if (c.shared[group] !== gone.id) return c;
+    rest = rest.map((from) => {
+      if (from.shared[group] !== gone.id) return from;
+      // Whoever said it first, it is held here now and is not given back again.
+      const gave = from.gave?.filter((g) => g !== group);
+      const c = from.gave ? { ...without(from, "gave"), ...(gave?.length ? { gave } : {}) } : from;
       if (c.id !== heir.id) return { ...c, shared: { ...c.shared, [group]: heir.id } };
       const shared = without(c.shared, group);
       const own = Object.entries(pick(c.answers, group)).map(([id, answer]) => ({ id, answer }));
@@ -181,7 +189,9 @@ function handOver(visit: Visit, gone: Concern): Concern[] {
       };
     });
   }
-  return rest;
+  // Relating it to the one that goes was also the answer about the others, so nobody is asked again.
+  const settled = { ...visit, concerns: rest };
+  return rest.map((c) => (needsRelation(settled, c) && !needsRelation(visit, concernOf(visit, c.id)!) ? { ...c, separate: true } : c));
 }
 
 export function removeConcern(visit: Visit, id: string): Visit {

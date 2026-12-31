@@ -13,7 +13,7 @@ import { isVisit } from "@/lib/intake/store";
 import type { Answer, Concern, Side, Visit } from "@/lib/intake/types";
 import {
   addConcern, addNote, answerIn, choose, concernOf, emptyVisit, markSeparate, needsRelation, ownerOf, questionsIn,
-  removeConcern, resetConcern, setAnswer, setPlace, setState, setWhen, setWords, share,
+  removeConcern, resetConcern, setAnswer, setAside, setPlace, setState, setWhen, setWords, share, unshare,
 } from "@/lib/intake/visit";
 import { SIMULATED_TODAY as TODAY } from "@/lib/simulation/today";
 
@@ -116,6 +116,16 @@ describe("the HPI", () => {
     expect(at({ kind: "ago", unit: "week" })).toContain("after a twisting injury weeks ago (number not given).");
   });
 
+  it("drops what belonged to the first mechanism when it is corrected", () => {
+    const tripped = press(press(start(), "mechanism", "fall"), "details", "tripped");
+    expect(text(tripped)).toContain("after a trip and fall");
+    const twist = press(tripped, "mechanism", "twist");
+    expect(text(twist)).toBe("The patient presents with a left knee concern after a twisting injury.");
+    expect(setAside(twist, twist.concerns[0]).map((a) => a.id)).toEqual(["details"]);
+    expect(text(press(press(press(start(), "mechanism", "fall"), "details", "height"), "mechanism", "lift"))).not.toContain("height");
+    expect(text(press(press(press(start(), "mechanism", "fall"), "details", "work"), "mechanism", "lift"))).toContain("lifting or reaching at work");
+  });
+
   it("never uses a word for a diagnosis, an examination or a result", () => {
     for (const j of JOURNEYS.filter((j) => j.shorthand.length))
       expect(text(typed(...j.shorthand))).not.toMatch(/fracture|sprain|strain|tear|arthritis|tender|effusion|exam|edema|suspect|likely|consistent with|radiculopathy|instability|normal|negative|positive/i);
@@ -176,6 +186,13 @@ describe("an edited HPI", () => {
     expect(hpiOf(keepHpi(later))).toMatchObject({ text: edited.hpi!.text, added: [], dropped: [] });
   });
 
+  it("notices when one of two equal sentences is no longer true", () => {
+    let v = markSeparate(addConcern(start(), { region: "wrist", side: "right" }).visit, "c2");
+    v = press(press(v, "treatments", "ice"), "treatments", "ice", "c2");
+    v = press(editHpi(v, "Ice for both."), "treatments", "ice", "c2");
+    expect(hpiOf(v).dropped).toEqual(["Has tried ice."]);
+  });
+
   it("is saved with the visit, and a damaged one is refused", () => {
     expect(isVisit(JSON.parse(JSON.stringify(edited)))).toBe(true);
     expect(isVisit({ ...edited, hpi: { text: 3, from: [] } })).toBe(false);
@@ -216,6 +233,24 @@ describe("resetting one complaint", () => {
     }
     const v = resetConcern(three, "c3");
     expect([concernOf(v, "c1"), concernOf(v, "c2")].map(plain)).toEqual([concernOf(three, "c1"), concernOf(three, "c2")].map(plain));
+  });
+
+  it("keeps an answer that sharing once moved, whatever is shared and split later", () => {
+    let v = press(start(), "mechanism", "twist");
+    v = markSeparate(addConcern(v, { region: "elbow", side: "left" }).visit, "c2");
+    v = press(addConcern(v, { region: "wrist", side: "left" }).visit, "mechanism", "fall", "c3");
+    v = resetConcern(share(v, "c3", "c2", ["event"]), "c2");
+    expect(concernOf(v, "c3")!.answers.mechanism.picks).toEqual(["fall"]);
+    v = unshare(share(v, "c3", "c1", ["event"]), "c3", "event");
+    expect(concernOf(v, "c1")!.answers.mechanism.picks).toEqual(["twist"]);
+  });
+
+  it("does not ask the others again how they are related", () => {
+    let v = press(start(), "mechanism", "fall");
+    v = markSeparate(addConcern(v, { region: "wrist", side: "right" }).visit, "c2");
+    v = share(addConcern(v, { region: "elbow", side: "left" }).visit, "c3", "c1", ["event"]);
+    v = resetConcern(v, "c1");
+    expect(["c2", "c3", "c1"].map((id) => needsRelation(v, concernOf(v, id)!))).toEqual([false, false, true]);
   });
 
   it("never leaves documentation about what was cleared", () => {
@@ -270,16 +305,25 @@ describe("differences between today and the chart", () => {
 
   it.each([
     "Osteoarthritis of right knee", "Osteoarthritis of left hip", "Fracture of left wrist", "High blood pressure",
+    "No fracture of left knee", "Negative for left knee fracture", "Osteoarthritis of knee, father", "Awaiting left knee replacement",
     "Family history of left knee arthritis", "Suspected meniscus tear of left knee", "No history of knee injury", "Screening for osteoporosis",
   ])("is not raised by another side, another place or no history: %s", (name) => {
     expect(compare(DENIED, finding(name))).toEqual([]);
   });
 
   it.each([
+    ["cervical", undefined, "Closed fracture of neck of left femur"], ["cervical", undefined, "Fracture of neck of humerus"], ["cervical", undefined, "Mass of neck of pancreas"],
     ["cervical", undefined, "Fracture of femoral neck"], ["cervical", undefined, "Cervical dysplasia"], ["foot", "left", "Hand, foot and mouth disease"],
     ["lumbar", undefined, "Upper back pain"], ["hand", "left", "Osteoarthritis of right hand"],
   ] as const)("does not take a word for the wrong place: %s, %s, %s", (region, side, name) => {
     expect(compare(press(start(region, side), "prior", "none-prior"), finding(name))).toEqual([]);
+  });
+
+  it.each([
+    ["wrist", "left", "Closed fracture of distal end of left radius"], ["cervical", undefined, "Degeneration of cervical intervertebral disc"],
+    ["cervical", undefined, "Neck pain"], ["knee", "left", "Injury of anterior cruciate ligament"], ["knee", "left", "Localized primary osteoarthritis of left knee"],
+  ] as const)("finds the place in longer names: %s, %s, %s", (region, side, name) => {
+    expect(compare(press(start(region, side), "prior", "none-prior"), finding(name))).toHaveLength(1);
   });
 
   it("is not raised without a denial", () => {
@@ -304,18 +348,27 @@ describe("differences between today and the chart", () => {
     const v = put(press(DENIED, "mechanism", "fall"), "injury-date", (a) => setWhen(a, { kind: "date", date: "2026-12-29" }));
     expect(compare(v, finding("Sprain of left knee", { onsetDateTime: "2026-12-29" }))).toEqual([]);
     expect(compare(v, finding("Sprain of left knee", { onsetDateTime: "2024-02" }))).toHaveLength(1);
+    const about = put(press(DENIED, "mechanism", "fall"), "injury-date", (a) => setWhen(a, { kind: "ago", unit: "week", count: 2 }));
+    expect(compare(about, finding("Sprain of left knee", { onsetDateTime: "2026-12-14" }))).toEqual([]);
+    expect(compare(about, finding("Sprain of left knee", { onsetDateTime: "2026-11-01" }))).toHaveLength(1);
   });
 
   it("compares denied surgery with recorded operations only", () => {
     const v = press(start(), "surgery", "no-surgery");
     expect(compare(v, finding("History of left knee replacement"))[0]).toMatchObject({ question: "surgery" });
-    expect(compare(v, finding("History of right knee replacement"))).toEqual([]);
+    for (const name of ["Left knee ACL repair", "Presence of artificial left knee joint", "Unicompartmental prosthesis of left knee"]) expect(compare(v, finding(name))).toHaveLength(1);
+    for (const name of ["History of right knee replacement", "Candidate for left knee surgery", "Fracture of left knee, surgery not required"]) expect(compare(v, finding(name))).toEqual([]);
   });
 
   it("compares a single denial with that kind of record only", () => {
     const v = press(start(), "prior", "prior-injury", "c1", true);
     expect(compare(v, finding("Osteoarthritis of left knee"))).toEqual([]);
     expect(compare(v, finding("Sprain of left knee"))).toHaveLength(1);
+    const both = press(v, "prior", "prior-problem", "c1", true);
+    expect(compare(both, finding("Sprain of left knee"), finding("Osteoarthritis of left knee"))[0].records).toHaveLength(2);
+    // An injury they do report does not hide a problem they deny.
+    const mixed = press(press(start(), "prior", "prior-injury"), "prior", "prior-problem", "c1", true);
+    expect(compare(mixed, finding("Osteoarthritis of left knee"))).toHaveLength(1);
   });
 
   it("still counts resolved conditions, because the question is about the past", () => {
