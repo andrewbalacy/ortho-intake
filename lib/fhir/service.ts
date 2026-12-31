@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { FHIRClientError, fhirFetch } from "./client";
+import { FHIRClientError } from "./client";
+import { sandbox, type FhirSource } from "./source";
 import type {
   FHIRBundle,
   FHIRPatient,
@@ -33,12 +34,18 @@ const ENCOUNTER_FETCH_COUNT = 50;
 const CONDITION_FETCH_COUNT = 50;
 
 // Resolves which patient to load.
-// Priority: explicit ID argument → FHIR_PATIENT_ID env var → first sandbox patient.
-async function resolvePatient(patientId?: string): Promise<FHIRPatient> {
-  const id = patientId || process.env.FHIR_PATIENT_ID;
+// Priority: explicit ID argument → the source's default (FHIR_PATIENT_ID for the sandbox) →
+// the source's first patient.
+async function resolvePatient(
+  source: FhirSource,
+  patientId?: string,
+): Promise<FHIRPatient> {
+  const id = patientId || source.defaultPatientId();
   if (id) {
+    // An ID that belongs to another source is unknown here, and is never sent.
+    if (!source.owns(id)) notFound();
     try {
-      return await fhirFetch<FHIRPatient>(`/Patient/${encodeURIComponent(id)}`);
+      return await source.fetch<FHIRPatient>(`/Patient/${encodeURIComponent(id)}`);
     } catch (error) {
       // 410 is a deleted record. Both mean "no such patient", not a connection fault.
       if (error instanceof FHIRClientError && [404, 410].includes(error.status)) notFound();
@@ -47,7 +54,7 @@ async function resolvePatient(patientId?: string): Promise<FHIRPatient> {
   }
 
   // No patient configured — fall back to first available synthetic patient
-  const bundle = await fhirFetch<FHIRBundle<FHIRPatient>>(
+  const bundle = await source.fetch<FHIRBundle<FHIRPatient>>(
     "/Patient?_count=1&_sort=_id",
   );
   const patient = bundle.entry?.[0]?.resource;
@@ -61,24 +68,24 @@ async function resolvePatient(patientId?: string): Promise<FHIRPatient> {
 // and returns them sorted highest-score first. Zero-score patients still appear.
 // defaultPatientId follows the same rule as resolvePatient, so the list highlights
 // the record on screen when the URL names no patient.
-export async function fetchPatientList(): Promise<{
+export async function fetchPatientList(source: FhirSource = sandbox): Promise<{
   patients: PatientSummary[];
   defaultPatientId?: string;
 }> {
-  const bundle = await fhirFetch<FHIRBundle<FHIRPatient>>(
-    "/Patient?_count=20&_sort=_id",
+  const bundle = await source.fetch<FHIRBundle<FHIRPatient>>(
+    `/Patient?_count=${source.listSize}&_sort=_id`,
   );
 
   const patients = (bundle.entry ?? [])
     .map((e) => e.resource)
     .filter((p) => p.id);
 
-  const defaultPatientId = process.env.FHIR_PATIENT_ID || patients[0]?.id;
+  const defaultPatientId = source.defaultPatientId() || patients[0]?.id;
 
   // Fetch conditions for all candidates in parallel; individual failures are tolerated.
   const conditionResults = await Promise.allSettled(
     patients.map((p) =>
-      fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${p.id}&_count=${CONDITION_FETCH_COUNT}`),
+      source.fetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${p.id}&_count=${CONDITION_FETCH_COUNT}`),
     ),
   );
 
@@ -90,7 +97,7 @@ export async function fetchPatientList(): Promise<{
         ? scorePatient(transformConditions(result.value).map((c) => c.name))
         : null;
 
-    return { ...transformPatientSummary(patient), relevanceScore };
+    return { ...transformPatientSummary(patient, source.asOf), relevanceScore };
   });
 
   // Higher relevance first; ties preserve original order. Patients whose conditions could
@@ -139,16 +146,21 @@ function toGroup<T>(result: PromiseSettledResult<FHIRBundle<T>>): ResourceGroup<
 // Fetches one patient's raw resources and derives the intake values from them.
 // Individual failures are tolerated and reported as unavailable, never as empty.
 // Every view uses this one loader, so they always agree.
-export async function fetchChart(patientId?: string): Promise<ChartData> {
-  const patient = await resolvePatient(patientId);
+export async function fetchChart(
+  patientId?: string,
+  source: FhirSource = sandbox,
+): Promise<ChartData> {
+  const patient = await resolvePatient(source, patientId);
   const pid = patient.id;
 
   const [conditionsResult, allergiesResult, encountersResult] = await Promise.allSettled([
-    fhirFetch<FHIRBundle<FHIRCondition>>(
+    source.fetch<FHIRBundle<FHIRCondition>>(
       `/Condition?patient=${pid}&_count=${CONDITION_FETCH_COUNT}`,
     ),
-    fhirFetch<FHIRBundle<FHIRAllergyIntolerance>>(`/AllergyIntolerance?patient=${pid}&_count=50`),
-    fhirFetch<FHIRBundle<FHIREncounter>>(
+    source.fetch<FHIRBundle<FHIRAllergyIntolerance>>(
+      `/AllergyIntolerance?patient=${pid}&_count=50`,
+    ),
+    source.fetch<FHIRBundle<FHIREncounter>>(
       `/Encounter?patient=${pid}&_count=${ENCOUNTER_FETCH_COUNT}`,
     ),
   ]);
@@ -174,6 +186,7 @@ export async function fetchChart(patientId?: string): Promise<ChartData> {
     encountersResult.status === "fulfilled" ? mostRecentRawEncounter(encountersResult.value) : null;
 
   return {
+    asOf: source.asOf,
     patient,
     conditions: { ...toGroup(conditionsResult), gap },
     allergies: toGroup(allergiesResult),
@@ -186,7 +199,7 @@ export async function fetchChart(patientId?: string): Promise<ChartData> {
           : undefined,
     },
     intake: {
-      patient: transformPatient(patient, latestEncounter),
+      patient: transformPatient(patient, latestEncounter, source.asOf),
       conditions,
       allergies,
       recentEncounters,
