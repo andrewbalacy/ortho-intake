@@ -19,9 +19,14 @@ export interface FHIRBundle<T> {
   entry?: Array<{ resource: T }>;
 }
 
+export interface FHIRMeta {
+  lastUpdated?: string;
+}
+
 export interface FHIRPatient {
   resourceType: "Patient";
   id: string;
+  meta?: FHIRMeta;
   name?: Array<{
     use?: string;
     family?: string;
@@ -40,23 +45,32 @@ export interface FHIRPatient {
 export interface FHIRCondition {
   resourceType: "Condition";
   id?: string;
+  meta?: FHIRMeta;
   clinicalStatus?: FHIRCodeableConcept;
+  verificationStatus?: FHIRCodeableConcept;
   code?: FHIRCodeableConcept;
   recordedDate?: string;
   onsetDateTime?: string;
+  abatementDateTime?: string;
+  encounter?: { reference?: string };
 }
 
 export interface FHIRAllergyIntolerance {
   resourceType: "AllergyIntolerance";
   id?: string;
+  meta?: FHIRMeta;
   clinicalStatus?: FHIRCodeableConcept;
   verificationStatus?: FHIRCodeableConcept;
   code?: FHIRCodeableConcept;
+  criticality?: string;
+  recordedDate?: string;
+  reaction?: Array<{ manifestation?: FHIRCodeableConcept[] }>;
 }
 
 export interface FHIREncounter {
   resourceType: "Encounter";
   id?: string;
+  meta?: FHIRMeta;
   status?: string;
   class?: FHIRCoding;
   type?: FHIRCodeableConcept[];

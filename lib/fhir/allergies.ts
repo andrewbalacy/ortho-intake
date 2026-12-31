@@ -13,7 +13,7 @@ const NO_KNOWN_SPECIFIC = new Set([
   "428607008", // environmental
 ]);
 
-function label(code?: FHIRCodeableConcept): string | undefined {
+export function allergenLabel(code?: FHIRCodeableConcept): string | undefined {
   const raw = code?.text ?? code?.coding?.find((c) => c.display)?.display;
   return raw?.replace(/\s*\((disorder|finding|situation|substance)\)$/i, "").trim() || undefined;
 }
@@ -23,13 +23,13 @@ function negationScope(record: FHIRAllergyIntolerance): "all" | "partial" | null
   const codes = record.code?.coding?.map((c) => c.code ?? "") ?? [];
   if (codes.includes(NO_KNOWN_ALLERGY)) return "all";
   if (codes.some((c) => NO_KNOWN_SPECIFIC.has(c))) return "partial";
-  const text = label(record.code) ?? "";
+  const text = allergenLabel(record.code) ?? "";
   if (/^(no known allerg(y|ies)|nka)$/i.test(text)) return "all";
   if (/^(no known \w+ allerg(y|ies)|nkda|nkfa)$/i.test(text)) return "partial";
   return null;
 }
 
-function isCurrent(record: FHIRAllergyIntolerance): boolean {
+export function isCurrentAllergy(record: FHIRAllergyIntolerance): boolean {
   const clinical = record.clinicalStatus?.coding?.[0]?.code;
   const verification = record.verificationStatus?.coding?.[0]?.code;
   return (
@@ -52,10 +52,10 @@ export function interpretAllergies(
     records.length < resources.length ||
     (bundle.link ?? []).some((l) => l.relation === "next");
 
-  const current = records.filter(isCurrent);
+  const current = records.filter(isCurrentAllergy);
   const allergies = current
     .filter((r) => !negationScope(r))
-    .map((r) => ({ substance: label(r.code) ?? "Unknown allergen" }));
+    .map((r) => ({ substance: allergenLabel(r.code) ?? "Unknown allergen" }));
 
   if (allergies.length > 0) return { status: "documented", allergies, incomplete };
   if (incomplete) return { status: "unavailable" };
@@ -67,48 +67,43 @@ export function interpretAllergies(
     return {
       status: "none-known",
       scope: "partial",
-      statement: label(partial.code) ?? "No known allergies in one category",
+      statement: allergenLabel(partial.code) ?? "No known allergies in one category",
     };
   }
   return { status: "no-information" };
 }
 
-// One wording source for every view, so the cards, briefing and explorer cannot disagree.
-export function describeAllergies(a: AllergyStatus): {
-  value: string;
-  note?: string;
-  briefing: string;
-} {
+// One wording source for every view, so the patient bar, briefing, inspector and
+// explorer cannot disagree.
+export function describeAllergies(a: AllergyStatus): { title: string; detail: string } {
   switch (a.status) {
     case "documented": {
       const names = a.allergies.map((x) => x.substance);
-      const more = names.length > 2 ? ` (+${names.length - 2} more)` : "";
-      const noun = names.length === 1 ? "allergy" : "allergies";
       return {
-        value: `${names.length} on record`,
-        note: a.incomplete ? "List may be incomplete" : undefined,
-        briefing:
-          `${names.slice(0, 2).join(" and ")}${more} ${noun} on record — verify at time of intake.` +
-          (a.incomplete ? " The list may be incomplete." : ""),
+        title: names.join(", "),
+        detail:
+          `${names.length} on record. ` +
+          (a.incomplete ? "The list may be incomplete. " : "") +
+          "Verify at intake.",
       };
     }
     case "none-known":
       return {
-        value: a.statement,
-        note: a.scope === "all" ? "Documented in chart" : "Other allergies not documented",
-        briefing: `${a.statement} documented in chart — confirm at time of intake.`,
+        title: a.statement,
+        detail:
+          a.scope === "all"
+            ? "Documented in chart. Confirm at intake."
+            : "Documented in chart. Other allergies are not documented. Ask the patient.",
       };
     case "no-information":
       return {
-        value: "No information",
-        note: "Allergy status unknown",
-        briefing: "No allergy information in chart — allergy status unknown.",
+        title: "Allergy status unknown",
+        detail: "No allergy information in chart. Ask the patient.",
       };
     case "unavailable":
       return {
-        value: "Unavailable",
-        note: "Records could not be fully loaded",
-        briefing: "Allergy records could not be fully loaded — allergy status unknown.",
+        title: "Allergy records unavailable",
+        detail: "Records could not be fully loaded, so allergy status is unknown. Ask the patient.",
       };
   }
 }

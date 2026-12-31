@@ -1,0 +1,101 @@
+import { interpretAllergies } from "@/lib/fhir/allergies";
+import { conditionName, isListedCondition, sortByDate } from "@/lib/fhir/transforms";
+import { hasSpecialtyTerm } from "@/lib/relevance";
+import type { ChartData } from "@/types/chart";
+import type { IntakeData } from "@/types/patient";
+import type {
+  FHIRAllergyIntolerance,
+  FHIRCondition,
+  FHIREncounter,
+  FHIRPatient,
+} from "@/lib/fhir/types";
+
+export const RESOURCE_TYPES = ["Patient", "Condition", "Encounter", "AllergyIntolerance"] as const;
+export type ResourceType = (typeof RESOURCE_TYPES)[number];
+export type FHIRResource = FHIRPatient | FHIRCondition | FHIREncounter | FHIRAllergyIntolerance;
+
+// One patient's records in the order the views list them. Records are named by type and
+// position. null means the request failed, so it can never be read as an empty chart.
+export interface Chart {
+  intake: IntakeData;
+  records: {
+    Patient: FHIRPatient[];
+    Condition: FHIRCondition[] | null;
+    Encounter: FHIREncounter[] | null; // latest first, undated last
+    AllergyIntolerance: FHIRAllergyIntolerance[] | null;
+  };
+  errors: Partial<Record<ResourceType, string>>;
+}
+
+export function buildChart(data: ChartData): Chart {
+  const { conditions, encounters, allergies } = data;
+  return {
+    intake: data.intake,
+    records: {
+      Patient: [data.patient],
+      Condition: conditions.ok ? conditions.resources : null,
+      Encounter: encounters.ok ? sortByDate(encounters.resources) : null,
+      AllergyIntolerance: allergies.ok ? allergies.resources : null,
+    },
+    errors: {
+      Condition: conditions.error,
+      Encounter: encounters.error,
+      AllergyIntolerance: allergies.error,
+    },
+  };
+}
+
+// What a request returned. "empty" is missing information, not a negative finding.
+export type Retrieval = "retrieved" | "empty" | "failed";
+
+export function retrievalOf(chart: Chart, type: ResourceType): Retrieval {
+  const records = chart.records[type];
+  if (!records) return "failed";
+  return records.length > 0 ? "retrieved" : "empty";
+}
+
+// ---- What is selected in the inspector
+
+export type Selection =
+  | { kind: "allergies" }
+  | { kind: "source"; type: ResourceType }
+  | { kind: "record"; type: ResourceType; index: number };
+
+export const record = (type: ResourceType, index: number): Selection => ({
+  kind: "record",
+  type,
+  index,
+});
+
+export function selectionKey(s: Selection | null): string {
+  if (!s) return "";
+  if (s.kind === "allergies") return s.kind;
+  return s.kind === "source" ? `source/${s.type}` : `${s.type}/${s.index}`;
+}
+
+// The inspector opens on the finding most likely to be read first: an active condition
+// with an orthopedic term, else the first active one, else the latest encounter.
+export function defaultSelection({ records }: Chart): Selection {
+  const conditions = records.Condition ?? [];
+  const listed = conditions.filter(isListedCondition);
+  const first = listed.find((c) => hasSpecialtyTerm(conditionName(c))) ?? listed[0];
+  if (first) return record("Condition", conditions.indexOf(first));
+  return records.Encounter?.length ? record("Encounter", 0) : { kind: "allergies" };
+}
+
+// ---- Allergy status, as one of the shapes the interface draws
+
+export type StatusKind = "documented" | "negative" | "unknown" | "failed" | "retrieved";
+
+export function allergyKind(status: ReturnType<typeof interpretAllergies>): StatusKind {
+  switch (status.status) {
+    case "documented":
+      return "documented";
+    case "none-known":
+      return status.scope === "all" ? "negative" : "unknown";
+    case "no-information":
+      return "unknown";
+    case "unavailable":
+      return "failed";
+  }
+}

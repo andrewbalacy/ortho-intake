@@ -1,11 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
-import AllergiesCard from "@/components/patient/AllergiesCard";
-import SummaryCards from "@/components/dashboard/SummaryCards";
-import ExplorerView from "@/components/explorer/ExplorerView";
-import { fetchExplorerData, fetchIntakeData } from "@/lib/fhir/service";
+import { fetchFullChart, fetchIntakeChart } from "@/lib/fhir/service";
 import { interpretAllergies } from "@/lib/fhir/allergies";
 import type { FHIRAllergyIntolerance, FHIRBundle } from "@/lib/fhir/types";
+import { renderExplorer, renderHistory, renderIntake, section } from "./render";
 
 // All records below are invented for these tests.
 type AllergyBundle = FHIRBundle<FHIRAllergyIntolerance>;
@@ -46,15 +43,16 @@ function stubServer(allergies: AllergyBundle | null) {
   });
 }
 
-async function renderIntake(allergies: AllergyBundle | null) {
+// Every place a view states the allergy status.
+async function statements(allergies: AllergyBundle | null) {
   stubServer(allergies);
-  const intake = await fetchIntakeData("synthetic-1");
+  const intake = renderIntake(await fetchIntakeChart("synthetic-1"));
+  const chart = await fetchFullChart("synthetic-1");
   return {
-    card: renderToStaticMarkup(<AllergiesCard allergies={intake.allergies} />),
-    summary: renderToStaticMarkup(
-      <SummaryCards appointmentType="Visit" conditions={[]} encounters={[]} allergies={intake.allergies} />,
-    ),
-    briefing: intake.chartContext.join(" "),
+    bar: section(intake, "patient-bar"),
+    briefing: section(intake, "briefing"),
+    historyBar: section(renderHistory(chart), "patient-bar"),
+    explorerBar: section(renderExplorer(chart), "patient-bar"),
   };
 }
 
@@ -62,49 +60,51 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("what staff see", () => {
   it("reports no known allergies only when the chart says so", async () => {
-    const { card, summary, briefing } = await renderIntake(bundle(NKA));
-    for (const view of [card, summary, briefing]) {
+    for (const view of Object.values(await statements(bundle(NKA)))) {
       expect(view).toContain("No known allergies");
       expect(view).toContain("ocumented in chart");
     }
   });
 
+  it("does not turn no known drug allergy into no known allergies", async () => {
+    for (const view of Object.values(await statements(bundle(NKDA)))) {
+      expect(view).toContain("No known drug allergy");
+      expect(view).toContain("Other allergies are not documented");
+      expect(view).not.toMatch(/no known allergies/i);
+    }
+  });
+
   it("shows missing allergy records as unknown", async () => {
-    const { card, summary, briefing } = await renderIntake(bundle());
-    for (const view of [card, summary, briefing]) {
+    for (const view of Object.values(await statements(bundle()))) {
       expect(view).toMatch(/allergy status unknown/i);
       expect(view).not.toMatch(/no known/i);
     }
   });
 
-  it("lists documented allergies", async () => {
-    const { card, summary, briefing } = await renderIntake(bundle(PENICILLIN, record("Latex")));
-    expect(card).toContain("Penicillin");
-    expect(card).toContain("Latex");
-    expect(summary).toContain("2 on record");
-    expect(briefing).toContain("Penicillin and Latex allergies on record");
+  it("lists every documented allergy", async () => {
+    for (const view of Object.values(await statements(bundle(PENICILLIN, record("Latex"), record("Peanut"))))) {
+      expect(view).toContain("Penicillin, Latex, Peanut");
+    }
   });
 
   it("shows a failed request as unavailable", async () => {
-    const { card, summary, briefing } = await renderIntake(null);
-    for (const view of [card, summary, briefing]) {
+    for (const view of Object.values(await statements(null))) {
       expect(view).toMatch(/could not be fully loaded/i);
-      expect(view).not.toMatch(/no known|no information/i);
+      expect(view).not.toMatch(/no known|no allergy information/i);
     }
   });
 
   it("warns when only the first page of allergies was read", async () => {
-    const { card, summary, briefing } = await renderIntake(firstPage(PENICILLIN));
-    for (const view of [card, summary, briefing]) expect(view).toMatch(/may be incomplete/i);
+    const { bar, historyBar, explorerBar } = await statements(firstPage(PENICILLIN));
+    for (const view of [bar, historyBar, explorerBar]) expect(view).toMatch(/may be incomplete/i);
   });
 
-  it("uses the same reading in the FHIR Explorer data", async () => {
+  it("reads allergies the same way in every view", async () => {
     for (const source of [bundle(), bundle(NKA), bundle(PENICILLIN), null]) {
       stubServer(source);
-      const intake = await fetchIntakeData("synthetic-1");
-      const explorer = await fetchExplorerData("synthetic-1");
-      expect(explorer.intake.allergies).toEqual(intake.allergies);
-      expect(() => renderToStaticMarkup(<ExplorerView data={explorer} />)).not.toThrow();
+      const intake = await fetchIntakeChart("synthetic-1");
+      const full = await fetchFullChart("synthetic-1");
+      expect(full.intake.allergies).toEqual(intake.intake.allergies);
     }
   });
 });

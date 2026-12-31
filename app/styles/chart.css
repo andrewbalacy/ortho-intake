@@ -1,0 +1,108 @@
+/* Patient Intake */
+
+.intake {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "briefing briefing"
+    "conditions encounters"
+    "conditions sources";
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  gap: 14px;
+}
+.intake > .conditions {
+  grid-area: conditions;
+}
+.intake > .encounters {
+  grid-area: encounters;
+}
+.intake > .sources {
+  grid-area: sources;
+}
+
+.briefing {
+  grid-area: briefing;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 28px;
+  background: var(--briefing);
+  color: var(--ink);
+}
+.briefing-text {
+  max-width: 78ch;
+  margin: 4px 0;
+  font-size: 16.5px;
+}
+.briefing ul {
+  margin-top: 2px;
+}
+.briefing li + li {
+  border-top: 1px solid var(--line);
+}
+.briefing .row {
+  padding-block: 4px;
+}
+
+/* Prominent through size, position and brand colour. Never a warning colour. */
+.orthopedic {
+  margin: 4px -8px 6px;
+  padding: 10px 16px 6px;
+  border-left: 3px solid var(--orthopedic-ink);
+  border-radius: 4px 14px 14px 4px;
+  background: var(--orthopedic);
+}
+.orthopedic h3 {
+  color: var(--orthopedic-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.orthopedic .row {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.rows-title {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.expander .icon {
+  transition: rotate 0.15s;
+}
+.expander[aria-expanded="true"] .icon {
+  rotate: 180deg;
+}
+
+.sources ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.sources .row {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--field);
+  font-size: 14px;
+}
+
+@media (width < 760px) {
+  .intake {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .briefing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .briefing-text {
+    font-size: 15px;
+  }
+  .orthopedic .row {
+    font-size: 16px;
+  }
+}

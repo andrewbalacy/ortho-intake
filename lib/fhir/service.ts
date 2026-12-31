@@ -16,14 +16,12 @@ import {
   buildChartContext,
 } from "./transforms";
 import { interpretAllergies } from "./allergies";
-import type { IntakeData, PatientSummary } from "@/types/patient";
-import type { ExplorerData } from "@/types/explorer";
+import type { PatientSummary } from "@/types/patient";
+import type { ChartData, ResourceGroup } from "@/types/chart";
 import { scorePatient } from "@/lib/relevance";
-// TODO: field-level provenance (ExplainabilityData / buildExplainabilityData) was removed
-// from the UI; the annotation logic lived in lib/fhir/explainability.ts and types/explainability.ts.
 
-// Both fetchIntakeData and fetchExplorerData must use this count so that
-// mostRecentRawEncounter operates on an identical candidate pool in each view.
+// Every view must use this count so that mostRecentRawEncounter operates on an
+// identical candidate pool in each.
 // The FHIR server returns bundle entries in an unspecified order (not sorted by
 // date), so a smaller count can miss the most-recently-dated encounter entirely,
 // causing the two views to select different encounters and disagree on
@@ -97,118 +95,61 @@ export async function fetchPatientList(): Promise<{
   return { patients: scored, defaultPatientId };
 }
 
-// Fetches raw FHIR resources alongside the transformed IntakeData for the FHIR Explorer.
-// Reuses the same network calls to avoid duplication — transforms are applied to the
-// already-fetched bundles rather than calling fetchIntakeData separately.
-export async function fetchExplorerData(patientId?: string): Promise<ExplorerData> {
-  const patientData = await resolvePatient(patientId);
-  const pid = patientData.id;
+function toGroup<T>(result: PromiseSettledResult<FHIRBundle<T>>): ResourceGroup<T> {
+  return result.status === "fulfilled"
+    ? { ok: true, resources: (result.value.entry ?? []).map((e) => e.resource) }
+    : { ok: false, resources: [], error: String(result.reason) };
+}
+
+// Fetches one patient's raw resources and derives the intake values from them.
+// Individual failures are tolerated and reported as unavailable, never as empty.
+async function fetchChart(
+  patientId: string | undefined,
+  conditionQuery: string,
+): Promise<ChartData> {
+  const patient = await resolvePatient(patientId);
+  const pid = patient.id;
 
   const [conditionsResult, allergiesResult, encountersResult] = await Promise.allSettled([
-    fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${pid}&_count=50`),
+    fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${pid}${conditionQuery}`),
     fhirFetch<FHIRBundle<FHIRAllergyIntolerance>>(`/AllergyIntolerance?patient=${pid}&_count=50`),
-    fhirFetch<FHIRBundle<FHIREncounter>>(`/Encounter?patient=${pid}&_count=${ENCOUNTER_FETCH_COUNT}`),
+    fhirFetch<FHIRBundle<FHIREncounter>>(
+      `/Encounter?patient=${pid}&_count=${ENCOUNTER_FETCH_COUNT}`,
+    ),
   ]);
 
-  const condBundle =
-    conditionsResult.status === "fulfilled"
-      ? conditionsResult.value
-      : { resourceType: "Bundle" as const, entry: [] };
-  const allergyBundle =
-    allergiesResult.status === "fulfilled"
-      ? allergiesResult.value
-      : { resourceType: "Bundle" as const, entry: [] };
-  const encounterBundle =
-    encountersResult.status === "fulfilled"
-      ? encountersResult.value
-      : { resourceType: "Bundle" as const, entry: [] };
-
+  // null marks a failed request, which is not an empty chart.
   const conditions =
-    conditionsResult.status === "fulfilled" ? transformConditions(condBundle) : null;
+    conditionsResult.status === "fulfilled" ? transformConditions(conditionsResult.value) : null;
   const allergies = interpretAllergies(
     allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
   );
-  const encounters =
-    encountersResult.status === "fulfilled" ? transformEncounters(encounterBundle) : null;
+  const recentEncounters =
+    encountersResult.status === "fulfilled" ? transformEncounters(encountersResult.value) : null;
   const latestEncounter =
-    encountersResult.status === "fulfilled" ? mostRecentRawEncounter(encounterBundle) : null;
+    encountersResult.status === "fulfilled" ? mostRecentRawEncounter(encountersResult.value) : null;
 
   return {
-    patient: patientData,
-    conditions: {
-      ok: conditionsResult.status === "fulfilled",
-      resources: (condBundle.entry ?? []).map((e) => e.resource),
-      error: conditionsResult.status === "rejected"
-        ? String(conditionsResult.reason)
-        : undefined,
-    },
-    allergies: {
-      ok: allergiesResult.status === "fulfilled",
-      resources: (allergyBundle.entry ?? []).map((e) => e.resource),
-      error: allergiesResult.status === "rejected"
-        ? String(allergiesResult.reason)
-        : undefined,
-    },
-    encounters: {
-      ok: encountersResult.status === "fulfilled",
-      resources: (encounterBundle.entry ?? []).map((e) => e.resource),
-      error: encountersResult.status === "rejected"
-        ? String(encountersResult.reason)
-        : undefined,
-    },
+    patient,
+    conditions: toGroup(conditionsResult),
+    allergies: toGroup(allergiesResult),
+    encounters: toGroup(encountersResult),
     intake: {
-      patient: transformPatient(patientData, latestEncounter),
+      patient: transformPatient(patient, latestEncounter),
       conditions,
       allergies,
-      recentEncounters: encounters,
-      chartContext: buildChartContext(conditions, allergies, encounters),
+      recentEncounters,
+      chartContext: buildChartContext(conditions, recentEncounters),
     },
   };
 }
 
-// Fetches and transforms all intake data for a given patient.
-// Accepts an optional patient ID; falls back to env var or first sandbox patient.
-export async function fetchIntakeData(patientId?: string): Promise<IntakeData> {
-  const patientData = await resolvePatient(patientId);
-  const pid = patientData.id;
+// Patient Intake
+export function fetchIntakeChart(patientId?: string): Promise<ChartData> {
+  return fetchChart(patientId, "");
+}
 
-  // Fetch clinical resources in parallel.
-  // Individual failures are tolerated and reported as unavailable, never as empty.
-  const [conditionsResult, allergiesResult, encountersResult] =
-    await Promise.allSettled([
-      fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${pid}`),
-      fhirFetch<FHIRBundle<FHIRAllergyIntolerance>>(
-        `/AllergyIntolerance?patient=${pid}&_count=50`,
-      ),
-      fhirFetch<FHIRBundle<FHIREncounter>>(
-        `/Encounter?patient=${pid}&_count=${ENCOUNTER_FETCH_COUNT}`,
-      ),
-    ]);
-
-  const conditions =
-    conditionsResult.status === "fulfilled"
-      ? transformConditions(conditionsResult.value)
-      : null;
-
-  const allergies = interpretAllergies(
-    allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
-  );
-
-  const encounters =
-    encountersResult.status === "fulfilled"
-      ? transformEncounters(encountersResult.value)
-      : null;
-
-  const latestEncounter =
-    encountersResult.status === "fulfilled"
-      ? mostRecentRawEncounter(encountersResult.value)
-      : null;
-
-  return {
-    patient: transformPatient(patientData, latestEncounter),
-    conditions,
-    allergies,
-    recentEncounters: encounters,
-    chartContext: buildChartContext(conditions, allergies, encounters),
-  };
+// Patient History and FHIR Explorer
+export function fetchFullChart(patientId?: string): Promise<ChartData> {
+  return fetchChart(patientId, "&_count=50");
 }

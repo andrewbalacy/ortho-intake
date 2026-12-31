@@ -32,9 +32,23 @@ const bundle = (...resources) => ({
 function answer(resource, id) {
   const patient = patients.find((p) => p.id === id);
   if (resource === "Patient") return id ? patient && toPatient(patient) : bundle(...patients.map(toPatient));
-  if (resource === "Condition") return bundle({ resourceType: "Condition", code: { text: patient.condition } });
+  if (resource === "Condition") {
+    return bundle({
+      resourceType: "Condition",
+      id: `c-${id}`,
+      code: { text: patient.condition },
+      onsetDateTime: "2019-02-03",
+      encounter: { reference: `Encounter/e-${id}` },
+    });
+  }
   if (resource === "Encounter") {
-    return bundle({ resourceType: "Encounter", type: [{ text: `Visit for ${patient.given}` }], period: { start: "2024-05-01" } });
+    return bundle({
+      resourceType: "Encounter",
+      id: `e-${id}`,
+      class: { code: "AMB" },
+      type: [{ text: `Visit for ${patient.given}` }],
+      period: { start: "2024-05-01" },
+    });
   }
   return bundle();
 }
