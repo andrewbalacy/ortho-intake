@@ -184,7 +184,7 @@ Maintain a discovery decision log, reproducible synthetic scenarios, usability t
 
 ## 13. Current status
 
-Assignment 003 was approved on December 30, 2026. All 24 simulated patients are written, and their charts pass the official HL7 FHIR R4 validator without errors. The work is in review and is not released. No clinician has reviewed the cases.
+Assignment 003 was approved on December 30, 2026. All 24 simulated patients are written, and their charts pass the official HL7 FHIR R4 validator without errors. It was released on December 31, 2026, at `/simulation`. No clinician has reviewed the cases.
 
 Assignment 004 was approved to build on a separate branch the same day. Releasing it, or starting any later assignment, is not authorized.
 
