@@ -7,7 +7,9 @@ export const VIEWS: Array<{
   short: string;
   icon?: IconName;
   category?: Category;
+  simulated?: true; // only a simulated patient has a visit today
 }> = [
+  { href: "/visit", label: "Today’s Visit", short: "Visit", icon: "visit", simulated: true },
   { href: "/", label: "Chart Overview", short: "Overview", icon: "overview" },
   { href: "/history", label: "Patient History", short: "History", category: "history" },
   { href: "/fhir-explorer", label: "FHIR Explorer", short: "FHIR", category: "fhir" },

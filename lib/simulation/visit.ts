@@ -1,5 +1,6 @@
 // What a simulated patient says on the day of the visit. It is not FHIR and not part of the
-// chart. Only tests read it for now; the intake engine will be its first user.
+// chart. It is the answer key for testing the intake, so only
+// tests read it. The intake itself starts empty.
 
 export const QUESTIONS = [
   "mechanism",

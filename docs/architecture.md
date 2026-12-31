@@ -86,7 +86,7 @@ A condition without a recorded clinical status is its own group in every view, n
 
 ### Layout choices are kept, patient data is not
 
-`lib/layout.ts` keeps which panels are open and the width of the details in `localStorage`. A script applies them before the first paint. Nothing about a patient, a search or a record is stored.
+`lib/layout.ts` keeps which panels are open and the width of the details in `localStorage`. A script applies them before the first paint. Nothing about a patient, a search or a record is stored there. A simulated visit under way is the one exception to keeping nothing, and it lasts only as long as its browser tab (see Today's Visit).
 
 ### One set of design tokens, two modes
 
@@ -112,13 +112,26 @@ Each specialty's terms are a `SpecialtyConfig` in `lib/relevance/`. SMART on FHI
 `data/simulation/v1/` holds invented patients, used to test the interface against records with known answers.
 
 - `charts/`: one FHIR R4 Bundle per patient, which is what a clinic would already have on file.
-- `visits/`: what the patient says on the day. This is not FHIR, and no screen shows it yet. Each answer is answered, denied, unsure, declined or not asked, and a denial states what it covers.
+- `visits/`: what the patient says on the day. This is not FHIR and is the answer key for testing the intake, so only tests read it. The front desk's own words are copied to `registrations.json`, which Today's Visit shows. Each answer is answered, denied, unsure, declined or not asked, and a denial states what it covers.
 - `manifest.json`: why each case exists, what the application should show for it, which details the product owner set, and which are proposed.
 
 `lib/simulation/source.ts` answers the loader's requests from these files. It never uses the network, and it refuses any search it does not support instead of returning nothing. All dates are fixed around a simulated visit on December 30, 2026.
 
-The simulation has its own address, `/simulation`, with the same views as the live sandbox. The address alone decides the source (`components/layout/useSource.ts`), so labels, links and records cannot disagree. IDs that start with `sim-` exist only there. The sandbox refuses them before sending a request, and the simulation refuses every other ID.
+The simulation has its own address, `/simulation`, with the same views as the live sandbox, and Today's Visit besides. The address alone decides the source (`components/layout/useSource.ts`), so labels, links and records cannot disagree. IDs that start with `sim-` exist only there. The sandbox refuses them before sending a request, and the simulation refuses every other ID.
 
 Two validators check the charts against FHIR R4: Medplum's in the test suite, and the official HL7 validator in `.github/workflows/checks.yml`. That shows the records are well formed. It does not show that a case is clinically realistic.
 
 The automated accessibility rules (`e2e/accessibility.spec.ts`) run on both sources, in light and dark mode, at desktop and phone widths. They find some barriers, not all of them, and do not replace a check with a screen reader or on a real phone.
+
+## Today's Visit
+
+`/simulation/visit` collects what a simulated patient reports during rooming. It exists for simulated patients only, and it starts empty.
+
+- `lib/intake/regions.ts` and `questions.ts` hold every body region, question, option and suggested wording as data. The screens, the typed shorthand and the preview read that data and name no region themselves, so adding a region means adding one entry.
+- `lib/intake/visit.ts` holds every change to a visit as a function that returns a new one. Quick Capture, Guided Capture and shorthand all use these, so a visit does not depend on how it was entered.
+- `lib/intake/shorthand.ts` reads typed clinic shorthand from a word list. A phrase is recorded only when every word in it is understood and it can mean one thing. Anything else is kept as a note, word for word.
+- `lib/intake/preview.ts` turns answers into fixed sentences. It adds nothing, and each line leads back to its answer.
+
+A question without an answer is "not asked", and the preview says so. "Denies" appears only when someone recorded a no, with what it covers. An injury date and the start of symptoms are separate questions. Two concerns share an event or a treatment history only after someone says that they do. The answers are then stored once and linked, until someone chooses to answer separately. If the region or side of a concern is corrected, answers about the first place, such as surgery there, are set aside and the question is open again.
+
+The visit is kept in the browser tab's session storage, one entry for each patient, and is gone when the tab closes. Nothing is sent to a server.

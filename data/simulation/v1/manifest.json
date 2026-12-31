@@ -6,7 +6,7 @@
   "limitations": [
     "No clinician has reviewed these cases.",
     "Condition, allergy and visit names are plain text. The only terminology code is SNOMED CT 716186003, for a recorded absence of allergies, which the FHIR specification itself recommends.",
-    "The visits folder holds what the patient says on the day. It is not FHIR, and no screen shows it yet.",
+    "The visits folder holds what the patient says on the day. It is not FHIR and not used by any screen. Only the front desk's words are copied to registrations.json, which Today's Visit shows.",
     "Agreement with the FHIR R4 structure does not make a case clinically realistic."
   ],
   "cases": [

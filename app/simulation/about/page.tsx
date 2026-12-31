@@ -16,7 +16,7 @@ const FACTS = [
   ],
   [
     "What is shown",
-    "Only what a clinic would already have on file. What the patient reports on the day is prepared for a later release and is not shown.",
+    "The chart shows only what a clinic would already have on file. Today’s Visit starts empty, beside what the front desk wrote. The prepared answers of each patient are used only to test the software and never appear on a page.",
   ],
   [
     "What has been checked",
