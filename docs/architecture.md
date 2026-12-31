@@ -154,6 +154,8 @@ The visit is kept in the browser tab's session storage, one entry for each patie
 - `lib/intake/deskStore.ts` keeps one record for each patient in the browser tab, apart from the visit. Completing a pre-intake freezes it. It can be reopened until rooming verifies, corrects or discards it, and never after that.
 - `lib/intake/handoff.ts` is the only way from there into a visit. The visit holds a copy (`visit.desk`) that rooming corrects, with a mark on each line: verified, corrected or asked in rooming. Because the copy is part of the visit, undo and reset cover it. The entry itself is not reachable from there.
 
+The summary names the body part and never adds "pain", because nobody is asked whether it is pain. The patient's own words are quoted as they were written.
+
 Nothing the front desk wrote is an answer, in the preview or in the HPI until someone presses "Verify and begin rooming". That press fills the existing questions:
 
 | Front desk | Visit |

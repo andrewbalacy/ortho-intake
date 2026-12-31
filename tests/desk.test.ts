@@ -28,7 +28,7 @@ const ELEANOR = answers([["knee", "left"], ["wrist", "right"]], "fall", "yesterd
 describe("the front desk's summary", () => {
   it("reads as short plain lines", () => {
     expect(lines(ELEANOR)).toEqual([
-      "Left knee and right wrist pain",
+      "Left knee and right wrist",
       "From the same incident",
       "Fall on ice",
       "Happened yesterday (Dec 29)",
@@ -43,11 +43,18 @@ describe("the front desk's summary", () => {
     expect(lines(answers([["knee", "right"]], undefined, "today")).join()).not.toMatch(/injury|happened yesterday/);
   });
 
-  it("names pain only for a problem, not for a follow-up or a visit after surgery", () => {
-    const hip = answers([["hip", "right"]]);
-    expect(lines(hip)[0]).toBe("Right hip pain");
-    expect(lines(setFlag(hip, "followup", true))[0]).toBe("Right hip");
-    expect(lines(setFlag(hip, "surgery", true))[0]).toBe("Right hip");
+  it("never adds pain that nobody reported, and leaves the patient's words as they were", () => {
+    for (const p of [...PARTS, ...MORE_PARTS])
+      for (const side of p.both ? (["left", "both", "unsure"] as const) : [undefined])
+        for (const flag of [undefined, "followup", "surgery"] as const) {
+          const a = answers([[p.id, side]], "none", "week", (x) => (flag ? setFlag(x, flag, true) : x));
+          expect(lines(a).join()).not.toMatch(/pain|hurt/i);
+          expect(hpi(verify(visit(), entryOf(a)))).not.toMatch(/pain|hurt/i);
+        }
+    expect(lines(answers([["hip", "right"]]))[0]).toBe("Right hip");
+    const said = entryOf({ ...answers([["hip", "right"]]), words: "Hip pain when walking" });
+    expect(lines(said.answers).join()).not.toMatch(/pain/i);
+    expect(verify(visit(), said) && said.answers.words).toBe("Hip pain when walking");
   });
 
   it("keeps unsure and not asked apart, and neither is a no", () => {
@@ -191,7 +198,7 @@ describe("from the front desk to the visit", () => {
     v = correct(v, entry, "established", setEstablished(checkOf(v, entry).answers, "yes", "Dr. Hale"));
     v = verify(v, entry);
     const facts = checkedFacts(checkOf(v, entry), entry);
-    expect(facts.find((f) => f.key === "where")).toMatchObject({ text: "Right knee and right wrist pain", status: "corrected", wrote: "Left knee and right wrist pain" });
+    expect(facts.find((f) => f.key === "where")).toMatchObject({ text: "Right knee and right wrist", status: "corrected", wrote: "Left knee and right wrist" });
     expect(facts.find((f) => f.key === "established")?.status).toBe("asked");
     expect(facts.find((f) => f.key === "what:all")?.status).toBe("verified");
     expect(JSON.stringify(entry)).toBe(before);
@@ -267,7 +274,7 @@ describe("what must not go wrong on the way into the visit", () => {
     const steps = [(a: DeskAnswers) => pickPart(a, "wrist", "right"), (a: DeskAnswers) => pickPart(a, "hand", "right", true)];
     let v = visit();
     for (const step of order === "add first" ? steps.reverse() : steps) v = correct(v, entry, "places", step(checkOf(v, entry).answers));
-    expect(checkedFacts(checkOf(v, entry), entry)[0]).toMatchObject({ text: "Right hand pain", status: "corrected", wrote: "Right wrist pain" });
+    expect(checkedFacts(checkOf(v, entry), entry)[0]).toMatchObject({ text: "Right hand", status: "corrected", wrote: "Right wrist" });
     expect(hpi(verify(v, entry))).toBe("The patient presents with a right hand concern after a fall on Dec 29, 2026. Reports evaluation at an urgent care clinic.");
   });
 
@@ -385,7 +392,7 @@ describe("for qualified staff", () => {
       "Front desk noted: “The lights bother them”",
       "The patient says this is after a surgery.",
       "Outside the usual body parts: left ribs or chest.",
-      "The written reason mentions “head”, which was not recorded as a place that hurts.",
+      "The written reason mentions “head”, which was not recorded as a complaint.",
     ]);
     expect(texts.join()).not.toMatch(/urgent|emergency|severe/i);
   });

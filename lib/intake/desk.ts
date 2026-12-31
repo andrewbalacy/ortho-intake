@@ -141,17 +141,12 @@ export function factsOf(a: DeskAnswers): Fact[] {
   const out: Fact[] = [];
   const add = (key: string, text: string, open = false) => out.push({ key, text: capital(text), ...(open ? { open: true } : {}) });
   const main = mainOf(a);
-  // People coming back about something may not be in pain, so theirs is only named.
-  const pain = (list: Complaint[]) => {
-    const names = join(list.map(nameOf));
-    if (a.followup || a.surgery) return names;
-    return list.some((c) => c.side === "both" || c.part === "elsewhere") ? `Pain: ${names}` : `${names} pain`;
-  };
-
-  if (main.length) add("where", pain(main));
+  // Only the place. Nobody is asked whether it is pain, so the summary never says that it is.
+  // What the patient did say about it is quoted above these lines.
+  if (main.length) add("where", join(main.map(nameOf)));
   else if (!a.complaints.length) add("where", "Where it hurts: not asked", true);
   for (const c of a.complaints.filter(noSide)) add(`side:${c.id}`, `Which ${partOf(c).noun}: ${gap(c.side)}`, true);
-  for (const c of a.complaints.filter((c) => c.added)) add(`added:${c.id}`, pain([c]));
+  for (const c of a.complaints.filter((c) => c.added)) add(`added:${c.id}`, nameOf(c));
   if (main.length > 1)
     add(
       "same",
@@ -347,7 +342,7 @@ export function staffItems(asks: string[], entry: DeskEntry | undefined): StaffI
       return m.region !== "other" || also.includes(m.area!) || Boolean(at.area?.includes(m.area!.replace(/s$/, "")));
     });
     const what = m.area ?? ALL.find((p) => p.at.region === m.region)?.noun;
-    if (!named && a.complaints.length) items.push({ id: `words:${what}`, text: `The written reason mentions “${what}”, which was not recorded as a place that hurts.` });
+    if (!named && a.complaints.length) items.push({ id: `words:${what}`, text: `The written reason mentions “${what}”, which was not recorded as a complaint.` });
   }
   return items.filter((x, i) => items.findIndex((y) => y.id === x.id) === i);
 }

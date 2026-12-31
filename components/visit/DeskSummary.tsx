@@ -144,7 +144,7 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
                     aria-expanded={editing === f.key}
                     onClick={() => setEditing(editing === f.key ? undefined : f.key)}
                   >
-                    {f.open ? "Answer" : "Correct"}
+                    {f.open ? "Answer" : "Edit"}
                     <span className="sr-only">: {f.text}</span>
                   </button>
                   {editing === f.key && editor(f.key)}
@@ -156,7 +156,7 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
           <div className="registration-actions">
             {needsPlace(answers) ? (
               <button type="button" className="desk-main" onClick={() => setEditing("places")}>
-                Add where it hurts
+                Add the complaint
               </button>
             ) : (
               <button
@@ -191,7 +191,7 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
           </div>
           <p className="fine">
             {needsPlace(answers)
-              ? "These answers need a place that hurts before they can be verified. "
+              ? "These answers need a complaint before they can be verified. "
               : `Ask the patient first. One press verifies every line${openCount ? `, and ${plural(openCount, "open question")} can wait` : ""}. `}
             <button
               type="button"
@@ -420,7 +420,7 @@ function Editor({
     );
   };
   return (
-    <div className="registration-editor" role="group" aria-label="Correction">
+    <div className="registration-editor" role="group" aria-label="Edit">
       {which && related}
       {body()}
       <button type="button" className="text-button" onClick={onClose}>

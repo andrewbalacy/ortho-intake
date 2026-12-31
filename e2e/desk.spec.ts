@@ -52,7 +52,7 @@ const toVisit = async (page: Page) => {
   await expect(page.getByRole("heading", { name: "From the front desk" })).toBeVisible();
 };
 const verify = (page: Page) => page.getByRole("button", { name: "Verify and begin rooming" }).click();
-const correct = (page: Page, line: RegExp) => summary(page).getByRole("listitem").filter({ hasText: line }).getByRole("button", { name: /^(Correct|Answer)/ }).first().click();
+const correct = (page: Page, line: RegExp) => summary(page).getByRole("listitem").filter({ hasText: line }).getByRole("button", { name: /^(Edit|Answer)/ }).first().click();
 
 test.beforeEach(async () => {
   await fetch("http://localhost:4010/__control", { method: "POST", body: "{}" });
@@ -61,10 +61,10 @@ test.beforeEach(async () => {
 // ---- The eight presentations, from the first press to rooming
 
 const PRESENTATIONS: Array<[name: string, id: string, presses: string[], summary: RegExp, hpi: RegExp]> = [
-  ["fall, two places", "sim-k4", FALL, /Left knee and right wrist pain.*From the same incident.*Fall on ice.*Happened yesterday.*urgent care.*providers: unsure/, /left knee concern.*right wrist concern.*after a fall on ice on Dec 29, 2026/],
-  ["new knee pain, no injury", "sim-k2", ["Knee>Right", "Continue", "No known injury", "Within the past week", "No", "No", "Complete pre-intake"], /Right knee pain.*New symptoms, no known injury/, /no known injury/],
-  ["long-term low back pain", "sim-l3", ["Low back>Select", "Continue", "No known injury", "Ongoing or long-term", "No", "No", "Complete pre-intake"], /Low back pain.*Ongoing or long-term/, /ongoing or long-term/],
-  ["jammed finger", "sim-w3", ["Fingers>Right", "Continue", "Jammed finger", "Yesterday", "No", "No", "A parent or guardian", "Complete pre-intake"], /Right finger pain.*Jammed finger/, /right finger concern after a jamming injury/],
+  ["fall, two places", "sim-k4", FALL, /Left knee and right wrist.*From the same incident.*Fall on ice.*Happened yesterday.*urgent care.*providers: unsure/, /left knee concern.*right wrist concern.*after a fall on ice on Dec 29, 2026/],
+  ["new knee pain, no injury", "sim-k2", ["Knee>Right", "Continue", "No known injury", "Within the past week", "No", "No", "Complete pre-intake"], /Right knee.*New symptoms, no known injury/, /no known injury/],
+  ["long-term low back", "sim-l3", ["Low back>Select", "Continue", "No known injury", "Ongoing or long-term", "No", "No", "Complete pre-intake"], /Low back.*Ongoing or long-term/, /ongoing or long-term/],
+  ["jammed finger", "sim-w3", ["Fingers>Right", "Continue", "Jammed finger", "Yesterday", "No", "No", "A parent or guardian", "Complete pre-intake"], /Right finger.*Jammed finger/, /right finger concern after a jamming injury/],
   ["wrist, already evaluated", "sim-w1", ["Wrist>Right", "Continue", "Fall", "Within the past week", "Yes", "Emergency room", "Within the past week", "No", "Follow-up appointment", "Complete pre-intake"], /Right wrist.*emergency room, within the past week.*Follow-up/, /evaluation at an emergency room within the past week/],
   ["after surgery", "sim-k5", ["Knee>Left", "Continue", "No known injury", "Within the past week", "After a surgery", "No", "Yes", "Continue", "Complete pre-intake"], /Left knee.*Concern after a surgery/, /left knee concern after surgery/],
   ["established patient", "sim-h2", ["Hip>Right", "Continue", "No known injury", "Longer than a week", "Follow-up appointment", "No", "Yes", "~Dr. Hale", "Continue", "Complete pre-intake"], /Right hip.*Established patient, Dr. Hale/, /right hip concern/],
@@ -80,6 +80,7 @@ for (const [screen, viewport] of Object.entries({ workstation: { width: 1366, he
         await toVisit(page);
         const body = (await summary(page).innerText()).replace(/\s+/g, " ");
         expect(body).toMatch(lines);
+        expect(body.replace(/“.*?”/g, "")).not.toMatch(/pain|hurt/i); // only the patient may say so
         expect(body).toContain("Not verified");
         expect(await stored(page, `orthointake-visit:${id}`)).toBeNull();
         await expect(hpi(page)).toContainText("Nothing recorded yet");
@@ -118,7 +119,7 @@ test("answers by keyboard, goes back, undoes, and resets with a way back", async
   await expect(progress).not.toContainText("Left knee");
   await expect(page.getByLabel(/^Reason for the visit/)).toHaveValue("Slipped on ice, left knee and right wrist hurt");
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(progress).toContainText("Left knee pain");
+  await expect(progress).toContainText("Left knee");
   await expect(page.getByLabel(/^Reason for the visit/)).toHaveValue("Fell 3 times");
 });
 
@@ -196,9 +197,9 @@ test("one line is corrected, one answered, and the front desk's entry stays as i
   await register(page, FALL);
   const entry = (await stored(page, "orthointake-desk:sim-k4")).entry;
   await toVisit(page);
-  await correct(page, /Left knee and right wrist pain/);
+  await correct(page, /Left knee and right wrist/);
   await summary(page).getByRole("group", { name: "Knee", exact: true }).getByRole("button", { name: "Right" }).click();
-  await expect(summary(page)).toContainText("Corrected. Front desk: Left knee and right wrist pain");
+  await expect(summary(page)).toContainText("Corrected. Front desk: Left knee and right wrist");
   await page.getByRole("button", { name: "Done" }).click();
   await correct(page, /providers: unsure/);
   await summary(page).getByRole("button", { name: "Established", exact: true }).click();
@@ -209,7 +210,7 @@ test("one line is corrected, one answered, and the front desk's entry stays as i
   await expect(summary(page)).toContainText("Established with Dr. Hale");
   await expect(hpi(page)).not.toContainText("Hale");
   await summary(page).getByRole("button", { name: /^Show/ }).click();
-  await expect(summary(page)).toContainText("Left knee and right wrist pain");
+  await expect(summary(page)).toContainText("Left knee and right wrist");
   await expect(summary(page)).toContainText("Not marked as read back to anyone");
   expect((await stored(page, "orthointake-desk:sim-k4")).entry).toEqual(entry);
 });
@@ -259,7 +260,7 @@ test("a complaint can be added or removed before verifying", async ({ page }) =>
   const place = (name: string) => summary(page).getByRole("group", { name, exact: true });
   await place("Wrist").getByRole("button", { name: "Right" }).click();
   await place("Elbow").getByRole("button", { name: "Right" }).click();
-  await expect(summary(page)).toContainText("Right elbow pain");
+  await expect(summary(page)).toContainText("Right elbow");
   await expect(summary(page).locator(".registration-facts").first()).not.toContainText("From the same incident");
   await verify(page);
   await page.getByRole("button", { name: "Right elbow", exact: true }).click();
@@ -306,7 +307,7 @@ test("a wrong place is replaced without losing what happened there", async ({ pa
   await expect(page.getByRole("button", { name: "Verify and begin rooming" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Begin rooming without verifying" })).toBeVisible();
   await pick("Hand");
-  await expect(summary(page)).toContainText("Corrected. Front desk: Right wrist pain");
+  await expect(summary(page)).toContainText("Corrected. Front desk: Right wrist");
   await correct(page, /urgent care/);
   await summary(page).getByRole("group", { name: "When it was evaluated" }).getByRole("button", { name: "Today" }).click();
   await verify(page);
@@ -349,7 +350,7 @@ test("no patient sees another's pre-intake, and the front desk is shown none of 
   await role(page, "Medical Assistant").click();
   await expect(page.getByRole("button", { name: /^Begin rooming/ })).toBeVisible();
   await page.goto(`${VISIT}?patient=sim-k4`);
-  await expect(summary(page)).toContainText("Left knee and right wrist pain");
+  await expect(summary(page)).toContainText("Left knee and right wrist");
   const html = await (await page.goto(`${DESK}?patient=sim-k4`))!.text();
   await expect(page.getByText(/^Pre-intake complete/)).toBeVisible();
   expect(html).toContain("Eleanor Bennett");
