@@ -237,7 +237,10 @@ export function setSame(a: DeskAnswers, same: YesNo): DeskAnswers {
   const each = mainOf(a).map((c) => a.events[c.id] ?? {});
   const common = <K extends "what" | "when">(k: K) => (each.every((e) => e[k] === each[0]?.[k]) ? each[0]?.[k] : undefined);
   const [what, when] = [common("what"), common("when")];
-  return { ...a, same, events: what || when ? { all: { ...(what ? { what } : {}), ...(when ? { when } : {}) } } : {} };
+  // What one of them has from rooming, all of them now have from rooming.
+  const rooming = (["what", "when"] as const).filter((k) => common(k) && each.some((e) => e.rooming?.includes(k)));
+  const all = { ...(what ? { what } : {}), ...(when ? { when } : {}), ...(rooming.length ? { rooming } : {}) };
+  return { ...a, same, events: what || when ? { all } : {} };
 }
 export const setEvent = (a: DeskAnswers, scope: string, event: { what?: Cause; when?: Began }): DeskAnswers => ({
   ...a,
@@ -367,7 +370,8 @@ export function isAnswers(x: unknown): x is DeskAnswers {
         ALL.some((p) => p.id === c.part && (c.side === undefined || (p.both && ["left", "right", "both", "unsure"].includes(c.side as string)))),
     ) &&
     Object.entries(x.events).every(
-      ([id, e]) => (id === "all" || /^d\d+$/.test(id)) && isRecord(e) && isOneOf(CAUSES, e.what) && isOneOf(BEGAN, e.when),
+      ([id, e]) => (id === "all" || /^d\d+$/.test(id)) && isRecord(e) && isOneOf(CAUSES, e.what) && isOneOf(BEGAN, e.when) &&
+        (e.rooming === undefined || (Array.isArray(e.rooming) && e.rooming.every((k) => k === "what" || k === "when"))),
     ) &&
     isOneOf(YES_NO, x.same) && isOneOf(YES_NO, x.seen) && isOneOf(YES_NO, x.established) &&
     isOneOf(SEEN_AT, x.seenAt) && isOneOf(SEEN_WHEN, x.seenWhen) &&
