@@ -211,6 +211,7 @@ test("everything works from the keyboard, without the drawing", async ({ page })
   await page.keyboard.press("Space");
   await press("Wider area");
   await press("It travels");
+  await expect(map(page).getByRole("region", { name: "What they feel" })).toBeFocused();
   await press(/^Back of legs/);
   await press("Right calf");
   await press("Left heel");
