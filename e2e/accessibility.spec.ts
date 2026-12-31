@@ -14,7 +14,8 @@ const PAGES = [
 ];
 const SCREENS = {
   desktop: { width: 1440, height: 900 },
-  phone: { width: 390, height: 844 },
+  // Tall, so that no control is measured while it is scrolled halfway under the bottom bar.
+  phone: { width: 390, height: 2400 },
 };
 
 async function problems(page: Page) {

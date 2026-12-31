@@ -120,3 +120,5 @@ Each specialty's terms are a `SpecialtyConfig` in `lib/relevance/`. SMART on FHI
 The simulation has its own address, `/simulation`, with the same views as the live sandbox. The address alone decides the source (`components/layout/useSource.ts`), so labels, links and records cannot disagree. IDs that start with `sim-` exist only there. The sandbox refuses them before sending a request, and the simulation refuses every other ID.
 
 Two validators check the charts against FHIR R4: Medplum's in the test suite, and the official HL7 validator in `.github/workflows/checks.yml`. That shows the records are well formed. It does not show that a case is clinically realistic.
+
+The automated accessibility rules (`e2e/accessibility.spec.ts`) run on both sources, in light and dark mode, at desktop and phone widths. They find some barriers, not all of them, and do not replace a check with a screen reader or on a real phone.
