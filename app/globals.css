@@ -9,6 +9,7 @@
 @import "./styles/explorer.css" layer(components);
 @import "./styles/about.css" layer(components);
 @import "./styles/visit.css" layer(components);
+@import "./styles/desk.css" layer(components);
 
 /* Makes the tokens available as utilities, such as bg-card or text-muted. */
 @theme inline {

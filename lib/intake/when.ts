@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/dates";
-import type { Unit, When } from "./types";
+import type { Span, Unit, When } from "./types";
 
 // Times are counted from the day of the simulated visit, never from the real date.
 
@@ -15,8 +15,15 @@ export function daysBefore(today: string, days: number): string {
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const weekday = (date: string) => WEEKDAYS[at(date).getUTCDay()];
 
+const SPANS: Record<Span, string> = {
+  "past-week": "within the past week",
+  "over-week": "more than a week ago",
+  "long-term": "some time ago, ongoing or long-term",
+};
+
 export function describeWhen(when: When): string {
   if (when.kind === "date") return formatDate(when.date);
+  if (when.kind === "span") return SPANS[when.span];
   const { unit, count } = when;
   if (!count) return `${unit}s ago, number not given`;
   return `about ${count} ${unit}${count === 1 ? "" : "s"} ago`;

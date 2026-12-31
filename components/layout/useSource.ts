@@ -24,10 +24,10 @@ export function useSource() {
     // Where a patient opens first: the active visit, if there is one.
     home: simulated ? "/visit" : "/",
     // The same view in the other source. No patient goes along: none exists in both. The
-    // simulation opens on the visit, which the sandbox does not have.
+    // simulation opens on the visit. The sandbox has neither a visit nor a front desk.
     hrefIn: (other: SourceId, view: string) =>
       other === "simulation" && view === "/"
         ? pathIn(other, "/visit")
-        : pathIn(other, other === "sandbox" && view === "/visit" ? "/" : view),
+        : pathIn(other, other === "sandbox" && (view === "/visit" || view === "/front-desk") ? "/" : view),
   };
 }

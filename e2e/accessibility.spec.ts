@@ -7,7 +7,7 @@ const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-pra
 const PAGES = [
   "/", "/history", "/fhir-explorer", "/about",
   "/simulation", "/simulation/history", "/simulation/fhir-explorer", "/simulation/about",
-  "/simulation/visit", "/simulation/visit?patient=sim-s4",
+  "/simulation/visit", "/simulation/visit?patient=sim-s4", "/simulation/front-desk",
   "/simulation?patient=sim-k1", // nothing on file
   "/simulation?patient=sim-w2", // allergy records that conflict
   "/simulation?patient=sim-l3", // a long list of conditions

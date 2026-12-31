@@ -1,0 +1,784 @@
+/* The front desk's pre-intake, and its summary at the start of Today's Visit. Made for a
+   workstation first: large buttons, one question at a time, the progress beside it. */
+
+.role-switch {
+  width: fit-content;
+}
+.role-switch a {
+  display: flex;
+  align-items: center;
+}
+.desk-bar .patient-switch {
+  display: flex;
+  align-items: center;
+}
+.desk-bar .patient-id p {
+  font: 400 17px/24px var(--sans);
+}
+.desk-staff {
+  flex: none;
+  min-height: 48px;
+  padding: 0 var(--space-16);
+  border-color: var(--status-unknown);
+  font-weight: 600;
+}
+.desk-staff .icon {
+  color: var(--status-unknown);
+}
+.desk-roles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-16);
+}
+.desk {
+  display: grid;
+  gap: var(--space-16);
+}
+.desk-card {
+  border: 1px solid var(--edge);
+  border-radius: var(--corner-large);
+  background: var(--card);
+  box-shadow: var(--raise);
+}
+.desk-question {
+  padding: 20px var(--space-24);
+}
+.desk-question h2 {
+  font: 500 30px/36px var(--sans);
+  letter-spacing: -0.035em;
+}
+.desk-question h2:focus {
+  outline: 0;
+}
+.desk-question h3 {
+  margin-top: var(--space-16);
+  color: var(--muted);
+  font: 500 var(--type-body) var(--sans);
+}
+.desk-title {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.desk-title .text-button {
+  flex: none;
+  min-height: 40px;
+}
+.desk-hint {
+  margin-top: var(--space-4);
+  color: var(--muted);
+}
+.desk-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: 48px;
+  padding: 8px 20px;
+  border-radius: 16px;
+  background: var(--action);
+  color: var(--on-action);
+  font: 600 17px/22px var(--sans);
+  text-align: center;
+}
+.desk-main:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+.desk-main.is-early {
+  border: 2px solid var(--action);
+  background: var(--card);
+  color: var(--action);
+}
+.desk-main.is-early:not(:disabled):hover {
+  background: var(--hover);
+}
+.desk-main:disabled {
+  border-color: transparent;
+  background: var(--field);
+  color: var(--muted);
+}
+:is(.desk, .from-desk) .text-button:disabled {
+  opacity: 0.5;
+  text-decoration: none;
+}
+
+/* Answers */
+
+.desk-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: var(--space-12);
+}
+.desk-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 68px;
+  padding: 10px var(--space-16);
+  border: 1px solid var(--muted);
+  border-radius: 18px;
+  background: var(--card);
+  font: 600 18px/23px var(--sans);
+}
+.desk-tile small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.desk-tile kbd {
+  flex: none;
+  width: 24px;
+  border-radius: var(--corner-small);
+  background: var(--field);
+  color: var(--muted);
+  font: 500 14px/24px var(--sans);
+  text-align: center;
+}
+:is(.desk-tile, .desk-part button):hover {
+  background: var(--hover);
+}
+:is(.desk-tile, .desk-part button)[data-unsure] {
+  border-style: dashed;
+}
+:is(.desk-tile, .desk-part button)[aria-pressed="true"] {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+}
+.desk-tile[aria-pressed="true"] small {
+  color: inherit;
+}
+.desk-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-32);
+  margin-top: var(--space-8);
+}
+.desk-part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.desk-part b {
+  font: 600 17px/22px var(--sans);
+}
+.desk-part[data-on] b {
+  color: var(--action);
+}
+.desk-part > div {
+  display: flex;
+  gap: 6px;
+}
+.desk-part button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--muted);
+  border-radius: 13px;
+  background: var(--card);
+  font: 600 var(--type-body) var(--sans);
+  text-align: center;
+}
+.desk-part button[data-unsure]:not([aria-pressed="true"]) {
+  color: var(--muted);
+  font-weight: 500;
+}
+.desk-part .is-wide {
+  min-width: 128px;
+}
+.desk-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+.desk-picked button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  padding: 0 var(--space-12) 0 var(--space-16);
+  border-radius: 999px;
+  background: var(--selected);
+  font: 600 var(--type-body) var(--sans);
+}
+.desk-picked button:hover {
+  background: var(--hover);
+}
+.desk-picked .icon {
+  width: 16px;
+  height: 16px;
+}
+.desk-next {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-16);
+}
+.desk-next .desk-main {
+  min-width: 200px;
+}
+.desk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+}
+.desk-actions .button {
+  min-height: 48px;
+}
+.desk-field {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-16);
+  color: var(--muted);
+  font: 500 var(--type-support) var(--sans);
+}
+.desk-field input,
+.desk-ask textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--muted);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: var(--type-body) var(--sans);
+}
+.desk-also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-24) var(--space-16);
+  border-top: 1px solid var(--line);
+}
+.desk-also p {
+  flex: 1 0 100%;
+  color: var(--muted);
+  font: 500 var(--type-support) var(--sans);
+}
+.desk-also .chip,
+.desk-readback .chip {
+  min-height: 48px;
+  padding: 0 var(--space-16);
+}
+.desk-also .desk-field {
+  flex: 1 1 300px;
+  margin: 0;
+}
+.desk-readback {
+  display: grid;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+}
+.desk-lines {
+  display: grid;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+  font: 500 19px/26px var(--sans);
+}
+.desk-lines li:not(.is-words) {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+}
+.desk-lines .icon {
+  margin-top: 4px;
+  color: var(--status-retrieved);
+}
+.desk-lines [data-open] {
+  color: var(--muted);
+}
+.desk-lines [data-open] .icon {
+  color: var(--status-unknown);
+}
+.desk-lines .is-words {
+  color: var(--muted);
+}
+.desk-ask {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-8) 20px 20px;
+}
+.desk-ask label {
+  font-weight: 500;
+}
+.desk-ask textarea {
+  min-height: 84px;
+  padding: 10px 12px;
+}
+
+/* Progress */
+
+:is(.desk-progress, .desk-tools) {
+  padding: var(--space-16);
+  border-radius: var(--corner-large);
+  background: var(--lifeline);
+}
+.desk-progress h2 {
+  padding: 0 var(--space-8) var(--space-8);
+  font: 600 var(--type-heading) var(--sans);
+}
+.desk-progress li button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px var(--space-8);
+  border-radius: 14px;
+}
+.desk-progress li button:hover {
+  background: var(--hover);
+}
+.desk-progress [aria-current] {
+  background: var(--card);
+}
+.desk-progress li small {
+  display: block;
+  color: var(--muted);
+}
+.desk-progress li b {
+  display: block;
+  font: 600 var(--type-support) var(--sans);
+}
+.desk-progress li .icon {
+  color: var(--muted);
+}
+.desk-progress [data-state="done"] .icon {
+  color: var(--status-retrieved);
+}
+.desk-progress [data-state="open"] .icon {
+  color: var(--status-unknown);
+}
+.desk-now {
+  display: none;
+}
+.desk-tools {
+  display: grid;
+  gap: var(--space-8);
+}
+.desk-tools:empty {
+  display: none;
+}
+.desk-tools > div {
+  display: flex;
+  justify-content: space-between;
+}
+.desk-tools .text-button {
+  min-height: 44px;
+  padding: 0 var(--space-8);
+}
+
+@container main (width >= 860px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 26cqi, 340px);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .desk-card {
+    grid-row: 1 / 3;
+    grid-column: 1;
+  }
+  .desk-progress,
+  .desk-tools {
+    grid-column: 2;
+  }
+}
+/* Two columns of parts need more room than two columns of a page. */
+@container main (width < 1060px) {
+  .desk-parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container main (width < 860px) {
+  .desk-progress {
+    padding: 0;
+  }
+  .desk-progress h2,
+  .desk-progress:not([data-listing="true"]) ol {
+    display: none;
+  }
+  .desk-progress ol {
+    padding: 0 var(--space-8) var(--space-8);
+  }
+  .desk-now {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px var(--space-8);
+    width: 100%;
+    min-height: 48px;
+    padding: var(--space-8) var(--space-12) 10px;
+    color: var(--muted);
+    font: 500 var(--type-support) var(--sans);
+  }
+  .desk-now b {
+    margin-left: var(--space-8);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .desk-meter {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: var(--space-4);
+  }
+  .desk-meter i {
+    flex: 1;
+    height: 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--muted) 35%, transparent);
+  }
+  .desk-meter [data-now] {
+    background: var(--muted);
+  }
+  .desk-meter [data-done] {
+    background: var(--action);
+  }
+}
+@media (width < 760px) {
+  .desk {
+    gap: var(--space-12);
+  }
+  /* Who it is and how to get help stay on screen. */
+  .patient-bar.desk-bar {
+    position: sticky;
+    top: 24px;
+    z-index: 16;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-8);
+    margin: 0 calc(-1 * var(--gutter));
+    padding: var(--space-8) var(--gutter);
+    background: var(--canvas);
+  }
+  .desk-bar .patient-id {
+    flex: 1;
+  }
+  .desk-bar h1 {
+    font: 500 21px/26px var(--sans);
+  }
+  .desk-bar .patient-line {
+    margin: 0;
+  }
+  .desk-bar .patient-id p {
+    font: var(--type-meta) var(--sans);
+  }
+  .desk-staff {
+    min-height: 44px;
+    padding: 0 var(--space-12);
+  }
+  .desk-roles {
+    margin-bottom: var(--space-12);
+  }
+  .desk-question {
+    padding: var(--space-12) var(--space-12) var(--space-16);
+  }
+  .desk-question h2 {
+    font: 500 24px/30px var(--sans);
+  }
+  .desk-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+  .desk-tiles[data-short] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .visit[data-desk-first][data-rooming="on"] .visit-stage {
+    display: none;
+  }
+  .registration-actions .button {
+    flex: 1 1 auto;
+  }
+  .desk-tile {
+    min-height: 60px;
+    padding: 6px var(--space-12);
+    font: 600 17px/21px var(--sans);
+  }
+  .desk-tile kbd {
+    display: none;
+  }
+  .desk-part {
+    padding: 3px 0;
+  }
+  .desk-part b {
+    font: 600 16px/20px var(--sans);
+  }
+  .desk-part > div {
+    gap: var(--space-4);
+  }
+  .desk-part button {
+    padding: 0 9px;
+    font: 600 15px/20px var(--sans);
+  }
+  .desk-part .is-wide {
+    min-width: 112px;
+  }
+  .desk-next {
+    position: sticky;
+    bottom: calc(63px + env(safe-area-inset-bottom));
+    margin: var(--space-8) calc(-1 * var(--space-12)) calc(-1 * var(--space-16));
+    padding: var(--space-8) var(--space-12);
+    background: var(--card);
+  }
+  .desk-next .desk-main {
+    flex: 1;
+  }
+  .desk-also {
+    padding: var(--space-12);
+  }
+  .desk-also .chip {
+    flex: 1 1 auto;
+  }
+  html:has(.desk) {
+    scroll-padding: 96px 0 140px;
+  }
+}
+
+/* The summary, at the start of Today's Visit */
+
+.from-desk {
+  display: grid;
+  gap: var(--space-12);
+}
+.registration {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+  border: 1px solid var(--edge);
+  border-radius: var(--corner-large);
+  background: var(--card);
+  box-shadow: var(--raise);
+}
+.registration-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-16);
+}
+.registration-head h2 {
+  font: 600 var(--type-heading) var(--sans);
+}
+.registration h3 {
+  font: 600 var(--type-body) var(--sans);
+}
+.registration-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 var(--type-support) var(--sans);
+}
+.registration[data-state="checking"] :is(.registration-state, .registration-line p) .icon,
+.registration-facts [data-status="unverified"] > .icon,
+.registration-facts [data-status="open"] > .icon {
+  color: var(--status-unknown);
+}
+.registration[data-state="verified"] :is(.registration-state, .registration-line p) .icon,
+.registration-facts [data-status="verified"] > .icon,
+.registration-facts [data-status="asked"] > .icon {
+  color: var(--status-retrieved);
+}
+.registration-facts [data-status="corrected"] > .icon {
+  color: var(--action);
+}
+.registration-words {
+  color: var(--muted);
+}
+.registration-facts li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 10px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  font: 600 var(--type-finding) var(--sans);
+}
+.registration-facts li > span {
+  padding: 5px 0;
+}
+.registration-facts small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.registration-facts [data-status="open"] > span {
+  color: var(--muted);
+}
+.registration .text-button {
+  min-height: 44px;
+  padding: 0 var(--space-8);
+}
+.registration .fine .text-button {
+  padding: 0;
+}
+.registration-editor {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: start;
+  margin-bottom: var(--space-8);
+  padding: var(--space-4) var(--space-16);
+  border-radius: 16px;
+  background: var(--lifeline);
+}
+.registration-editor > :is(.desk-tiles, .desk-parts, .desk-field) {
+  width: 100%;
+}
+.registration-editor .desk-tile {
+  min-height: 48px;
+  font: 600 16px/20px var(--sans);
+}
+.registration-editor .button {
+  min-height: 44px;
+  margin-top: var(--space-12);
+}
+.registration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.registration-actions .desk-main {
+  flex: 1 1 260px;
+}
+.registration-actions .button {
+  min-height: 48px;
+  padding: 0 var(--space-16);
+}
+.registration-original {
+  display: grid;
+  gap: var(--space-8);
+}
+.registration-original p {
+  display: flex;
+  gap: var(--space-8);
+  color: var(--muted);
+  font: var(--type-support) var(--sans);
+}
+.registration-original p .icon {
+  margin-top: 2px;
+}
+.registration-original li {
+  font-weight: 500;
+  line-height: 26px;
+}
+.registration summary {
+  min-height: 44px;
+  color: var(--action);
+  cursor: pointer;
+  font: 500 var(--type-support) / 44px var(--sans);
+}
+.registration.is-folded {
+  padding: 2px var(--space-12) 2px var(--space-16);
+  border-radius: 18px;
+}
+.registration-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-16);
+}
+.registration-line p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-8);
+  min-height: 44px;
+}
+.registration-line p span {
+  color: var(--muted);
+}
+.registration-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.registration-left small {
+  color: var(--muted);
+}
+.registration-line > .text-button {
+  margin-left: auto;
+}
+
+.staff-items {
+  padding: var(--space-12) var(--space-24);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--card);
+}
+.staff-items[data-waiting="true"] {
+  border-color: var(--status-unknown);
+}
+.staff-items h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: 600 var(--type-body) var(--sans);
+}
+.staff-items h2 .icon {
+  color: var(--status-unknown);
+}
+.staff-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-12);
+  padding: 6px 0;
+}
+.staff-items li > span {
+  display: flex;
+  gap: var(--space-8);
+}
+.staff-items :is(.button, .text-button) {
+  min-height: 44px;
+}
+
+/* Until it is dealt with, the summary is all there is to do. */
+.visit[data-desk-first] :is(.shorthand, .visit-work, .rail) {
+  display: none;
+}
+.begin-rooming {
+  flex-direction: column;
+  gap: 0;
+  height: auto;
+  padding-block: 4px;
+  border: 1px solid var(--stage-line);
+  background: none;
+}
+.begin-rooming small {
+  font: 400 13px/16px var(--sans);
+}
+.visit .pick {
+  scroll-margin-top: 90px;
+}
+
+@container main (width >= 860px) {
+  .from-desk {
+    grid-column: 1 / -1;
+  }
+}
+@media (width < 760px) {
+  .registration {
+    padding: var(--space-12);
+    border-radius: 20px;
+  }
+  .registration-facts li {
+    font: 600 16px/21px var(--sans);
+  }
+  .registration-editor {
+    padding: var(--space-4) var(--space-8);
+  }
+  .staff-items {
+    padding: var(--space-8) var(--space-12);
+  }
+  .patient-line .role-switch {
+    margin-top: var(--space-4);
+  }
+}

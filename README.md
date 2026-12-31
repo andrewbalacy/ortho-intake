@@ -52,7 +52,7 @@ Reads from the [SMART Health IT public R4 sandbox](https://r4.smarthealthit.org)
 
 There is also a separate simulation at `/simulation`: 24 invented patients who might visit an orthopedic walk-in clinic, stored with the code as FHIR R4 records. Each case exists to test something, such as an empty chart, records that conflict or a birth date with only a year. The two sources never mix, and neither stands in for the other. The cases and what the app should show for each are listed in `data/simulation/v1/manifest.json`. No clinician has reviewed them.
 
-Today's Visit, at `/simulation/visit`, is a prototype for documenting a simulated patient's orthopedic concerns in the order staff room a patient. Answers can be tapped, chosen from the keyboard or typed as shorthand, and an HPI preview, written from the recorded answers alone, follows along and can be reworded. A denial that does not fit the chart is pointed out for staff to ask again, and never resolved by the app. Answers stay in the browser tab. It makes no diagnosis and gives no recommendation.
+Today's Visit, at `/simulation/visit`, is a prototype for documenting a simulated patient's orthopedic concerns in the order staff room a patient. Answers can be tapped, chosen from the keyboard or typed as shorthand, and an HPI preview, written from the recorded answers alone, follows along and can be reworded. A denial that does not fit the chart is pointed out for staff to ask again, and never resolved by the app. Answers stay in the browser tab. It makes no diagnosis and gives no recommendation. A front desk page, at `/simulation/front-desk`, takes five plain-language answers first. They reach the visit as unverified, and count only once rooming has verified them. Rooming never has to wait for them.
 
 Every view shares one chart loader, `fetchChart` in `lib/fhir/service.ts`. All fetching happens in server components through unauthenticated, read-only `GET` requests.
 
@@ -71,7 +71,7 @@ npm run dev
 
 Run `npm test` for the regression tests, which use synthetic records only. They include every simulated chart, and failed, empty, incomplete and malformed answers from both sources.
 
-`npm run test:e2e` checks patient switching, loading, failures, details, search, the timeline, the simulation, whole visits and automated accessibility rules in a real browser, against a production build and a stand-in FHIR server. It needs `npx playwright install chromium` once.
+`npm run test:e2e` checks patient switching, loading, failures, details, search, the timeline, the simulation, whole visits and automated accessibility rules in a real browser, against a production build and a stand-in FHIR server. It needs `npx playwright install chromium` once. `LIVE_URL=<site> npm run test:live` runs the simulation's journeys against a deployed site and checks that the sandbox and the simulation share nothing. The "Live site" workflow does the same from GitHub, started by hand.
 
 Optional environment variables: `FHIR_BASE_URL`, `FHIR_PATIENT_ID` (the patient shown first) and `FHIR_TIMEOUT_MS` (default 10000).
 

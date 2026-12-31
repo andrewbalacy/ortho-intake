@@ -1,5 +1,6 @@
 import { isOption, isQuestion } from "./questions";
 import { REGIONS } from "./regions";
+import { isCheck } from "./desk";
 import type { Visit } from "./types";
 import { SIMULATED_TODAY } from "@/lib/simulation/today";
 import { emptyVisit } from "./visit";
@@ -53,7 +54,9 @@ const isWhen = (x: unknown) =>
   isRecord(x) &&
   (x.kind === "date"
     ? typeof x.date === "string" && /^\d{4}(-\d{2}){0,2}$/.test(x.date) && Number(x.date.slice(5, 7) || 1) <= 12 && Boolean(validDate(x.date, SIMULATED_TODAY))
-    : x.kind === "ago" && ["day", "week", "month", "year"].includes(x.unit as string) && isMaybe(x.count, (n) => Number.isInteger(n) && (n as number) > 0));
+    : x.kind === "span"
+      ? ["past-week", "over-week", "long-term"].includes(x.span as string)
+      : x.kind === "ago" && ["day", "week", "month", "year"].includes(x.unit as string) && isMaybe(x.count, (n) => Number.isInteger(n) && (n as number) > 0));
 const isAnswer = (question: unknown, x: unknown) => {
   if (typeof question !== "string" || !isQuestion(question) || !isRecord(x)) return false;
   const from = (list: unknown, q = question) => Array.isArray(list) && list.every((id) => isOption(q, id));
@@ -87,6 +90,7 @@ export function isVisit(x: unknown): x is Visit {
     new Set(ids).size === ids.length &&
     isMaybe(x.primary, (p) => ids.includes(p)) &&
     isMaybe(x.hpi, (h) => isRecord(h) && typeof h.text === "string" && Array.isArray(h.from) && h.from.every(isText)) &&
+    isMaybe(x.desk, isCheck) &&
     isMaybe(x.informant, (i) => ["patient", "parent", "other"].includes(i as string)) &&
     concerns.every(
       (c) =>
@@ -107,7 +111,7 @@ export function isVisit(x: unknown): x is Visit {
 function write(visit: Visit) {
   visits.set(visit.patientId, visit);
   try {
-    if (visit.concerns.length || visit.informant) sessionStorage.setItem(KEY + visit.patientId, JSON.stringify(visit));
+    if (visit.concerns.length || visit.informant || visit.desk) sessionStorage.setItem(KEY + visit.patientId, JSON.stringify(visit));
     else sessionStorage.removeItem(KEY + visit.patientId);
   } catch {
     // See above.

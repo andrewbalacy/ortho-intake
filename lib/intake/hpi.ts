@@ -33,6 +33,7 @@ function complaintOf(c: Concern, hurts: boolean): string {
 
 const on = (when: When): string => {
   if (when.kind === "ago") return describeWhen(when).replace(/, (number not given)$/, " ($1)");
+  if (when.kind === "span") return describeWhen(when);
   return `${when.date.length === 10 ? "on" : "in"} ${describeWhen(when)}`;
 };
 

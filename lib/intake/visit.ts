@@ -254,6 +254,9 @@ const pick = (answers: Concern["answers"], group: Group) =>
 const omit = (answers: Concern["answers"], group: Group) =>
   Object.fromEntries(Object.entries(answers).filter(([id]) => GROUP_OF[id] !== group));
 
+export const hasAnswers = (visit: Visit, concern: Concern, group: Group): boolean =>
+  Object.keys(pick(ownerOf(visit, concern, group).answers, group)).length > 0;
+
 // ---- Sharing. Only ever the result of someone saying that two concerns are related.
 
 export function share(visit: Visit, id: string, withId: string, groups: Group[]): Visit {

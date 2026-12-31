@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Logo from "@/components/layout/Logo";
 import ModeToggle from "@/components/layout/ModeToggle";
 import { useShell } from "@/components/layout/ShellContext";
+import RoleSwitch from "@/components/layout/RoleSwitch";
 import SyntheticLabel from "@/components/layout/SyntheticLabel";
 import { useSource } from "@/components/layout/useSource";
 import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
@@ -95,6 +96,7 @@ export default function PatientBar() {
               ))}
             </SelectButton>
             <SyntheticLabel />
+            {view === "/visit" && <RoleSwitch />}
           </div>
         </div>
         <SelectButton selection={{ kind: "allergies" }} className={`allergy-status is-${kind}`}>
