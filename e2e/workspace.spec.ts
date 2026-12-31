@@ -75,8 +75,10 @@ test.describe("details on a desktop", () => {
 test("supporting context opens one drawer at a time, with its counts always in view", async ({ page }) => {
   await page.goto("/?patient=p-ben");
   const drawer = (name: RegExp) => page.getByRole("main").getByRole("button", { name });
-  await expect(drawer(/^Other active conditions 1$/)).toHaveAttribute("aria-expanded", "false");
-  await drawer(/^Other active conditions/).click();
+  // The stub's conditions have no clinical status, so they are never counted as active.
+  await expect(drawer(/^Other active conditions 0$/)).toBeVisible();
+  await expect(drawer(/^No recorded status 1$/)).toHaveAttribute("aria-expanded", "false");
+  await drawer(/^No recorded status/).click();
   await expect(page.getByRole("button", { name: /^Prediabetes/ })).toBeVisible();
   await drawer(/^Data status/).click();
   await expect(page.getByRole("button", { name: /^Prediabetes/ })).toBeHidden();

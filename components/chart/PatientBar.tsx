@@ -24,6 +24,7 @@ export default function PatientBar() {
   const { patient, allergies } = chart.intake;
   const kind = allergyKind(allergies);
   const { title, detail } = describeAllergies(allergies);
+  const denial = allergies.status === "documented" ? allergies.denial : undefined;
 
   const header = useRef<HTMLElement>(null);
   const [away, setAway] = useState(false);
@@ -52,7 +53,10 @@ export default function PatientBar() {
           </span>
           <span className={`strip-allergy is-${kind}`}>
             <StatusGlyph kind={kind} />
-            {kind === "documented" ? `Allergies: ${title}` : title}
+            <span>
+              {kind === "documented" ? `Allergies: ${title}` : title}
+              {denial && <small>{denial.scope === "all" ? "Records conflict" : "Records may conflict"}</small>}
+            </span>
           </span>
           <SyntheticLabel />
         </div>

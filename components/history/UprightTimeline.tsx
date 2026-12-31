@@ -4,7 +4,7 @@ import { useState } from "react";
 import { VisitRow } from "@/components/overview/parts";
 import SelectButton from "@/components/chart/SelectButton";
 import { CategoryIcon, StatusGlyph } from "@/components/ui/Icon";
-import { limitNote, record, type Chart } from "@/lib/chart/chart";
+import { limitNote, record, withdrawnNote, type Chart } from "@/lib/chart/chart";
 import type { Filters } from "@/lib/chart/filters";
 import { eventDate } from "@/lib/chart/resources";
 import { describeYear, recordsIn, type Timeline } from "@/lib/chart/timeline";
@@ -112,7 +112,8 @@ export default function UprightTimeline({ chart, timeline: t, filters, onFilters
       <Undated chart={chart} filters={filters} />
       <p className="fine">
         Only years with retrieved records are listed. A missing year does not mean no care took
-        place. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}
+        place. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}{" "}
+        {withdrawnNote(chart)}
       </p>
     </section>
   );
