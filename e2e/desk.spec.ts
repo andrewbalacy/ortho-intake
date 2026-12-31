@@ -331,6 +331,21 @@ test("what differs from rooming's own answer is listed, and leads to the questio
   await expect(line).toHaveCount(0);
 });
 
+test("same incident, answered from another line, is marked as asked in rooming", async ({ page }) => {
+  await start(page);
+  await register(page, ["Wrist>Right", "Knee>Left", "Continue", "Unsure", "Fall", "Yesterday", "No", "No", "Complete pre-intake"]);
+  await toVisit(page);
+  await correct(page, /Fall on ice, for which problem/);
+  await summary(page).getByRole("group", { name: "Same incident" }).getByRole("button", { name: "Same incident" }).click();
+  const line = (text: RegExp) => summary(page).locator(".registration-facts > li").filter({ hasText: text });
+  await expect(line(/From the same incident/)).toHaveAttribute("data-status", "asked");
+  await expect(line(/^Fall/)).toHaveAttribute("data-status", "unverified");
+  await verify(page);
+  await summary(page).getByRole("button", { name: "Show registration" }).click();
+  await expect(line(/From the same incident/)).toHaveAttribute("data-status", "asked");
+  await expect(line(/^Fall/)).toHaveCount(0); // verified as registered, so not listed as changed
+});
+
 test("a key that is held down answers one question, not all of them", async ({ page }) => {
   await start(page);
   await register(page, ["Knee>Left", "Continue"]);

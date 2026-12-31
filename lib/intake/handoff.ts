@@ -21,7 +21,7 @@ export function checkedFacts(check: DeskCheck, entry: DeskEntry): CheckedFact[] 
   return factsOf(check.answers).map((f) => {
     const status = f.open ? "open" : f.key.startsWith("added:") ? "asked" : (check.marks[f.key] ?? "unverified");
     const old = before.find((b) => b.key === f.key);
-    const changed = status === "corrected" || (status === "open" && old && !old.open && old.text !== f.text);
+    const changed = status === "corrected" || (status === "open" && old && !/: (unsure|not asked)$/.test(old.text) && old.text !== f.text);
     return { ...f, status, ...(changed ? { wrote: old?.text ?? "nothing about this" } : {}) };
   });
 }

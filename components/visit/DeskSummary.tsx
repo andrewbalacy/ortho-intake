@@ -64,7 +64,7 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
     if (!stay) setEditing(undefined);
   };
   const editor = (key: string) => (
-    <Editor line={key} answers={answers} registered={entry.answers} onSet={(a, stay, merge) => set(key, a, stay, merge)} onClose={() => setEditing(undefined)} />
+    <Editor line={key} answers={answers} registered={entry.answers} onSet={(a, stay, merge) => set(key, a, stay, merge)} onRelate={(a) => set("same", a)} onClose={() => setEditing(undefined)} />
   );
 
   const context = [
@@ -250,7 +250,7 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
           </div>
         </>
       )}
-      {state === "checking" && Object.keys(check.marks).length > 0 && (
+      {state === "checking" && visit.desk && (
         <details>
           <summary>Original registration</summary>
           <Original entry={entry} />
@@ -320,12 +320,14 @@ function Editor({
   answers: a,
   registered,
   onSet,
+  onRelate,
   onClose,
 }: {
   line: string;
   answers: DeskAnswers;
   registered: DeskAnswers;
   onSet: (a: DeskAnswers, stay?: boolean, merge?: string) => void;
+  onRelate: (a: DeskAnswers) => void; // answers "same incident", whichever line it was opened from
   onClose: () => void;
 }) {
   const [kind, scope] = line.split(":");
@@ -337,7 +339,7 @@ function Editor({
       label="Same incident"
       choices={[{ id: "yes", label: "Same incident" }, { id: "no", label: "Separate problems" }, unsure]}
       value={a.same}
-      onChoose={(v) => onSet(setSame(a, v))}
+      onChoose={(v) => onRelate(setSame(a, v))}
     />
   );
   const body = () => {

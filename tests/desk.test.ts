@@ -360,6 +360,14 @@ describe("what must not go wrong on the way into the visit", () => {
     expect(keys(v)).toEqual(expect.arrayContaining(["same", "what:all", "when:all"]));
   });
 
+  it("shows what the front desk had beside a changed line that is still unclear", () => {
+    const entry = entryOf(answers([["wrist", "right"], ["knee", "left"]], "fall", "yesterday"));
+    const v = correct(visit(), entry, "what:all", setEvent(entry.answers, "all", { what: "twist" }));
+    expect(checkedFacts(checkOf(v, entry), entry).find((f) => f.key === "what:all")).toMatchObject({
+      status: "open", text: "Twist, for which problem not recorded", wrote: "Fall, for which problem not recorded",
+    });
+  });
+
   it("lets a line be corrected to unsure, and keeps what the front desk had", () => {
     const entry = entryOf(ELEANOR);
     const v = correct(visit(), entry, "what:all", setEvent(ELEANOR, "all", { what: "unsure" }));
