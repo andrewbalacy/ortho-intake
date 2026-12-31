@@ -1,8 +1,8 @@
 # OrthoIntake | Development Roadmap
 
-Version: 1.0, public edition | December 30, 2026 (CT)  
+Version: 1.1, public edition | December 31, 2026 (CT)  
 Owner: Andrew Balacy  
-Status: Proposed gated implementation plan  
+Status: Gated implementation plan. Section 13 has the current status  
 Related: [Product requirements](PRODUCT_REQUIREMENTS.md) · [Clinical workflow](CLINICAL_WORKFLOW.md)
 
 ## 1. Agent operating instructions
@@ -15,7 +15,7 @@ Use small reviewable PRs, independent review where available, testable acceptanc
 
 Repository: https://github.com/andrewbalacy/ortho-intake
 
-The Lifeline Evolution release (PRs 4 to 12, commit `2108763`) is the baseline. Testing on a real phone and with a screen reader is outstanding.
+The Lifeline Evolution release (PRs 4 to 12, commit `2108763`) is the design baseline. Data corrections 7 to 9 and 11 to 15 followed on December 30, 2026, and the simulation on December 31. Testing on a real phone and with a screen reader is outstanding.
 
 Release gates:
 - Review dependency order, diff scope, data integrity and regression coverage.
@@ -27,28 +27,28 @@ Release gates:
 
 Freeze approved visual direction after release. No wholesale UI redesign or logo change. Iterate only where needed for workflow functionality, accessibility and defects.
 
-## 3. Proposed assignment map
+## 3. Assignment map
 
-Maintain earlier proposed numbering where feasible; reconcile with repository history before use. PR numbers are independent of assignment IDs.
+PR numbers are independent of assignment IDs. The order changed on December 31, 2026: the front desk step was built early, and 006 is now voice documentation. Chart review, which had been 006, keeps its scope but has no number or date.
 
-| Assignment | Scope | Dependencies | Gate |
-| --- | --- | --- | --- |
-| 001–002 | Existing FHIR and Lifeline Evolution foundation | Existing work | Verify approved release |
-| 003 | Controlled orthopedic simulation cohort | Stable data adapter | Fixture proposal, validation and review |
-| 004 | Universal intake / encounter engine | 003 | Knee reference flow, identity isolation, fast capture |
-| 005 | Interactive anatomy and symptom mapping | 004 | Original accessible map, multi-marker, text alternative |
-| 006 | Unified chart review | 003–004 | Source-aware sections and neutral uncertainty |
-| 007 | Digital PVS and provider handoff | 004–006 | Deterministic drafts, independent review, no writeback |
-| 007M (proposed subphase) | Mobile rooming | 004–007 | Fast touch capture and context-safe drafts |
-| 007A (research subphase) | Synthetic ambient documentation | 007, 007M | Separately authorized extraction evaluation |
-| 008 | Front desk screening and handoff | 003–004, preferably 007 | Fictional routing/escalation only; authorized policies for actual use |
-| Future | Operational coordination and authorized EHR interoperability | Validated core, separate approvals | Discovery and governance first |
+| Assignment | Scope | Status on December 31, 2026 |
+| --- | --- | --- |
+| 001–002 | FHIR foundation and the Lifeline Evolution interface | Released |
+| 003 | Controlled orthopedic simulation cohort | Released |
+| 004 | Today's Visit: rapid orthopedic intake | Built. Release approved, PR 27 |
+| 004B | Rooming refinement: history preview, chart discrepancies, Rooming Mode, resets | Built. Release approved, PR 28 |
+| Front desk (was 008) | Plain-language pre-intake, reviewed by the medical assistant | Built. Release approved, PR 29 |
+| 005 | Body map for symptoms | In review, PR 30. Its merge needs separate approval |
+| 006 | Voice documentation | Proposal only. Not authorized to build |
+| 007 | Digital summary and provider handoff | Not started |
+| Not numbered (was 006) | Unified chart review | Not started |
+| Future | Operational coordination and authorized EHR interoperability | Discovery and governance first |
 
-The roadmap keeps the original phase order while adding a mobile and ambient research track based on the second interview. No two phases need to be combined simply because they share infrastructure.
+All encounter features work only with the simulated patients. The external sandbox stays read-only and separate.
 
 ## 4. Assignment 003 | Controlled orthopedic simulation cohort
 
-Recommended next engineering assignment, after the baseline release is verified and the owner approves scope. Prepare a plan before code.
+Released on December 31, 2026. The scope below is kept as the record of what was approved.
 
 ### Goals
 
@@ -98,6 +98,8 @@ Deliver a proposed file architecture, mapping decisions, exact case matrix, scop
 
 ## 5. Assignment 004 | Configuration-driven intake engine
 
+Built as Today's Visit (004) and refined in 004B. The scope below is the original plan.
+
 Start with a knee scenario as a reference, not a knee-only architecture.
 
 - Define encounter, complaint, shared event, response and provenance models. Distinguish original retrieved fields, user-reported answers, explicit negatives, unknowns, not asked, declined and independent confirmation.
@@ -109,6 +111,8 @@ Start with a knee scenario as a reference, not a knee-only architecture.
 
 ## 6. Assignment 005 | Anatomical mapping
 
+Authorized on December 31, 2026 for the knee, shoulder, lumbar spine, and hand and wrist. The map is optional, and patient-reported symptoms stay apart from examination findings.
+
 Create original, appropriately licensed or commissioned anatomical assets and document their provenance. Begin with a reviewed knee visual; evaluate additional views and regions incrementally.
 
 - Architectural support for coordinate markers, area selection, symptom type and optional user-confirmed anatomical label.
@@ -117,7 +121,7 @@ Create original, appropriately licensed or commissioned anatomical assets and do
 - Map selection and structured form remain synchronized; never replace typed location without user confirmation.
 - Acceptance: marker round-trip and edit fidelity, multiple/overlapping symptoms, left/right orientation, viewport resize, touch and keyboard alternative, source-linked output. No automatic diagnosis or implied clinical validation.
 
-## 7. Assignment 006 | Unified chart review
+## 7. Unified chart review (formerly 006, not numbered)
 
 First establish which synthetic and external resources can legitimately support medications, tobacco status, problems and allergies. Evaluate new resource adapters with separate scope and source provenance.
 
@@ -134,13 +138,17 @@ First establish which synthetic and external resources can legitimately support 
 - Enable explicit review and edits; preserve manual changes, clearly indicate regeneration behavior and unresolved issues. Use selected historical facts only when appropriate and labeled.
 - Acceptance: field-to-draft traceability, exact laterality/identity, patient report vs chart fact separation, no fabricated negatives or findings, partial data and manual edit preservation. Demonstrate handoff without real chart changes, automatic signing, orders or billing.
 
-### 007M | Mobile rooming
+### Mobile rooming (formerly 007M)
+
+Rooming Mode in 004B covers the first part of this. Transfer between devices is not built.
 
 Design with portable conversation capture as the use case. Reuse shared intake state and design system, not a second independent product. Test real phone/touch accessibility with fictional data when available. Establish context-safe draft handling, resume behavior and clear patient identification. Consider simulated transfer between mobile and desktop only with an approved architecture; never promise cross-device synchronization that is not implemented. No actual patient data, external recording or clinical personal-device deployment.
 
 Acceptance: complete synthetic routine flow on a mobile viewport and real phone if available; interruptions, switching patient, accidental actions, draft retention and clear identity; compare timing with desktop. Manual entry remains fully usable.
 
-### 007A | Ambient documentation research
+### Assignment 006 | Voice documentation (formerly 007A)
+
+A proposal only. No voice feature is authorized.
 
 Separate proposal and approval; not required for core release. Start with written fictional dialogues; optional generated/synthetic audio only if separately approved and within cost limits. Evaluate whether extraction can assist rather than replace deterministic capture.
 
@@ -149,7 +157,9 @@ Separate proposal and approval; not required for core release. Start with writte
 - Measure exact-field accuracy, unsupported statements, omissions, attribution errors, correction effort and privacy boundaries against expected fixture values.
 - Fail closed on uncertain extraction; do not infer diagnoses or examinations. No real recordings, live patient capture, clinical model deployment or third-party PHI transmission. No external paid service without separate authorization.
 
-## 9. Assignment 008 | Front desk screening
+## 9. Front desk pre-intake (formerly 008)
+
+Built as a short, plain-language pre-intake that a medical assistant verifies. It asks no clinical questions and makes no routing decision. The scope below is the original plan.
 
 Prototype administrative capture and clinician-review handoff with fictional encounters only. Record primary and additional concerns, new/ongoing status, shared injury if reported, prior evaluation, established-provider status and unanswered fields. Never equate out-of-scope with deny/discharge, infer urgency or automatically reroute. Scope rules, responsibility, escalation and real-world policy configuration require authorized clinical review and site-specific versioned policies before any use; until then no real decision logic.
 
@@ -184,8 +194,14 @@ Maintain a discovery decision log, reproducible synthetic scenarios, usability t
 
 ## 13. Current status
 
-Assignment 003 was approved on December 30, 2026. All 24 simulated patients are written, and their charts pass the official HL7 FHIR R4 validator without errors. It was released on December 31, 2026, at `/simulation`. No clinician has reviewed the cases.
+As of December 31, 2026:
 
-Assignment 004 was approved to build on a separate branch the same day. Releasing it, or starting any later assignment, is not authorized.
+- **Released:** the Lifeline Evolution interface, data corrections 1 to 15, and the simulation at `/simulation`. The charts of all 24 simulated patients pass the official HL7 FHIR R4 validator without errors.
+- **Approved for release:** 004, 004B and the front desk pre-intake, in PRs 27, 28 and 29, merged in that order once their checks pass.
+- **Needs separate approval to merge:** 005, the body map.
+- **Proposal only:** 006, voice documentation.
+- **Not done:** no clinician has reviewed the simulated cases, no staff have tested the intake, and no screen reader test has been done. Task times are estimates, not measurements.
+
+OrthoIntake is a prototype with fictional data. It is not for clinical use.
 
 Brick by brick.

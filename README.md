@@ -77,7 +77,8 @@ No API keys or environment variables are required — the app talks directly to 
 
 ## What's next
 
-- A small cohort of invented orthopedic patients, kept apart from the live sandbox, to test the interface against records with known answers
+- A rapid intake for the simulated patients, with a short front desk step before it
+- An optional body map for pointing out where symptoms are
 
 The [product requirements](docs/product/PRODUCT_REQUIREMENTS.md), [clinical workflow](docs/product/CLINICAL_WORKFLOW.md) and [development roadmap](docs/product/DEVELOPMENT_ROADMAP.md) describe where the prototype is heading. OrthoIntake will not triage, judge acuity or decide who is seen.
 
