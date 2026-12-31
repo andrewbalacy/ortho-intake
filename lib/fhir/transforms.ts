@@ -1,4 +1,4 @@
-import { recordedDeath } from "./age";
+import { calculateAge, recordedDeath } from "./age";
 import type {
   FHIRPatient,
   FHIRCondition,
@@ -19,22 +19,6 @@ function extractName(patient: FHIRPatient): string {
   const given = name.given?.join(" ") ?? "";
   const family = name.family ?? "";
   return [given, family].filter(Boolean).join(" ");
-}
-
-function calculateAge(birthDate?: string): number {
-  if (!birthDate) return 0;
-  const birth = new Date(birthDate);
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const m = today.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
-  return age;
-}
-
-function formatDOB(birthDate?: string): string {
-  if (!birthDate) return "—";
-  const [y, m, d] = birthDate.split("-");
-  return `${m}/${d}/${y}`;
 }
 
 function formatSex(gender?: string): string {
@@ -95,7 +79,6 @@ export function transformPatient(
     name: extractName(patient),
     age: calculateAge(patient.birthDate),
     death: recordedDeath(patient),
-    dob: formatDOB(patient.birthDate),
     birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
     mrn: extractMRN(patient),

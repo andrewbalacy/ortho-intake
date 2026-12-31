@@ -5,12 +5,18 @@ export interface Death {
   age?: number; // only when both dates are complete
 }
 
+// Whole years. The two differ when the recorded birth date has no day or month and the
+// birthday may or may not have passed.
+export interface Age {
+  min: number;
+  max: number;
+}
+
 export interface Patient {
   fhirId: string; // FHIR resource ID — used for URL navigation
   name: string;
-  dob: string;
   birthDate?: string; // as recorded, which may be a year or a year and month
-  age: number; // today
+  age?: Age; // today. None without a usable birth date
   death?: Death; // only when the source records one
   sex: string;
   mrn: string;
@@ -24,7 +30,7 @@ export interface PatientSummary {
   id: string;  // FHIR resource ID
   name: string;
   birthDate?: string;
-  age: number; // today
+  age?: Age; // today
   death?: Death; // only when the source records one
   sex: string;
   mrn: string;

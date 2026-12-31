@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CategoryIcon, Icon } from "@/components/ui/Icon";
+import { ageText } from "@/lib/fhir/age";
 import type { PatientSummary } from "@/types/patient";
 import { useShell } from "./ShellContext";
 import { viewHref } from "./views";
@@ -75,7 +76,7 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
                 >
                   <span className="directory-name">{p.name}</span>
                   <span className="directory-meta">
-                    {p.death ? "Deceased" : p.birthDate ? `${p.age}, ${p.sex}` : p.sex}
+                    {p.death ? "Deceased" : p.age ? `${ageText(p.age)}, ${p.sex}` : p.sex}
                   </span>
                   {p.relevanceScore === null ? (
                     <span className="term-tag is-unavailable">Conditions unknown</span>
