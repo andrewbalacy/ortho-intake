@@ -9,6 +9,7 @@ import { CATEGORY_OF, CategoryIcon, Icon, StatusGlyph, VisitIcon } from "@/compo
 import StateMessage from "@/components/ui/StateMessage";
 import type { Finding } from "@/lib/chart/briefing";
 import {
+  conditionGapLabel,
   conditionKind,
   limitNote,
   record,
@@ -92,11 +93,14 @@ export function OrthopedicFindings({ chart, findings }: { chart: Chart; findings
     );
   if (findings.length === 0)
     return (
-      <StateMessage kind="unknown" title="No orthopedic terms found">
-        {chart.records.Condition.length > 0
-          ? `Checked the names of ${plural(chart.records.Condition.length, "retrieved condition")}. This does not rule one out.`
-          : "The request worked and returned no condition records."}
-      </StateMessage>
+      <>
+        <StateMessage kind="unknown" title="No orthopedic terms found">
+          {chart.records.Condition.length > 0
+            ? `Checked the names of ${plural(chart.records.Condition.length, "retrieved condition")}. This does not rule one out.`
+            : "The request worked and returned no condition records."}
+        </StateMessage>
+        <LimitNote chart={chart} type="Condition" />
+      </>
     );
   const past = findings.filter((f) => f.group === "other");
   const current = findings.filter((f) => f.group !== "other");
@@ -112,6 +116,7 @@ export function OrthopedicFindings({ chart, findings }: { chart: Chart; findings
       <p className="fine">
         Matched by condition name. Not recorded as the reason for today’s visit.
       </p>
+      <LimitNote chart={chart} type="Condition" />
     </>
   );
 }
@@ -195,8 +200,14 @@ export function EarlierVisits({
 }
 
 // Shown wherever a cut-off list could change how a finding reads.
-export function LimitNote({ chart }: { chart: Chart }) {
-  const note = limitNote(chart, "Encounter");
+export function LimitNote({
+  chart,
+  type = "Encounter",
+}: {
+  chart: Chart;
+  type?: "Condition" | "Encounter";
+}) {
+  const note = limitNote(chart, type);
   return (
     note && (
       <p className="limit-note">
@@ -261,10 +272,13 @@ export function dataSummary(chart: Chart) {
   const failed = RESOURCE_TYPES.filter((t) => retrievalOf(chart, t) === "failed");
   const empty = RESOURCE_TYPES.filter((t) => retrievalOf(chart, t) === "empty");
   const limited = chart.limits.Encounter !== undefined;
-  const kind = failed.length ? "failed" : limited || empty.length ? "unknown" : "retrieved";
+  const gap = conditionGapLabel(chart);
+  const kind = failed.length ? "failed" : gap || limited || empty.length ? "unknown" : "retrieved";
   const title = failed.length
     ? `${failed.length} of 4 requests failed`
-    : limited
+    : gap
+      ? `4 requests worked, conditions ${gap}${limited ? ", encounters cut at the limit" : ""}`
+      : limited
       ? "4 requests worked, encounters cut at the limit"
       : empty.length
         ? `4 requests worked, ${empty.length} came back empty`

@@ -205,7 +205,7 @@ export default function Timeline({
       <p className="fine">
         Only documented dates are plotted. An empty year means no retrieved records, not that no
         care took place. An active status is as of retrieval and does not show a condition was
-        continuous. {limitNote(chart, "Encounter")}
+        continuous. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}
         {undatedEncounters.length > 0 &&
           ` ${plural(undatedEncounters.length, "encounter")} without a date cannot be placed here.`}
       </p>

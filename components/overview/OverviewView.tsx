@@ -177,6 +177,9 @@ function Overview() {
           <section id="drawer" className="card drawer" aria-label={shown.title}>
             <h2>{shown.title}</h2>
             {shown.body}
+            {(shown.id === "active" || shown.id === "past") && (
+              <LimitNote chart={chart} type="Condition" />
+            )}
           </section>
         )}
       </section>

@@ -76,7 +76,7 @@ Chart Overview is arranged by what staff need, not by resource type.
 2. **One press away:** other active conditions, historical conditions, earlier encounters. A closed drawer still shows its count.
 3. **On demand:** request results, field sources, source JSON.
 
-A failed request or a list cut at the request limit is stated beside the finding it affects, in layer 1, as well as in the data status. `lib/chart/briefing.ts` does the grouping and leaves no record out.
+A failed request or a list cut at the request limit is stated beside the finding it affects, in layer 1, as well as in the data status. For conditions the notice separates a list the server says is incomplete (a next page, or a total above what arrived) from one that only may be (a full page without a total, or a server message among the records). `lib/chart/briefing.ts` does the grouping and leaves no record out.
 
 ### Layout choices are kept, patient data is not
 

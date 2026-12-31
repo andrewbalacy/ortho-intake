@@ -417,7 +417,9 @@ function encounterSupport(chart: Chart, index: number): Supporting {
         !records.Condition
           ? "Conditions unavailable"
           : linked.length === 0
-            ? "None linked to this encounter"
+            ? chart.gap
+              ? "None of the retrieved conditions is linked to this encounter"
+              : "None linked to this encounter"
             : linked.map((i) => (
                 <SelectButton key={i} selection={record("Condition", i)} className="is-link">
                   {conditionName(records.Condition![i])}
@@ -531,7 +533,8 @@ function SourceDetails({ type }: { type: ResourceType }) {
       <Limits
         items={[
           kind === "failed" && FAILED,
-          kind === "unknown" && "An empty result is missing information, not a negative finding.",
+          retrievalOf(chart, type) === "empty" &&
+            "An empty result is missing information, not a negative finding.",
           limitNote(chart, type),
           "OrthoIntake does not request medications, procedures or imaging.",
         ]}

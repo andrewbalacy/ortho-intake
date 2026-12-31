@@ -6,7 +6,7 @@ import { swatchClass } from "@/lib/chart/visitClass";
 import { viewHref } from "@/components/layout/views";
 import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import { buildBriefing } from "@/lib/chart/briefing";
-import type { Chart } from "@/lib/chart/chart";
+import { conditionGapLabel, type Chart } from "@/lib/chart/chart";
 import { buildTimeline, recordsIn } from "@/lib/chart/timeline";
 import { datePosition, plural } from "@/lib/dates";
 
@@ -16,6 +16,7 @@ import { datePosition, plural } from "@/lib/dates";
 export default function LifelineStrip({ chart }: { chart: Chart }) {
   const t = useMemo(() => buildTimeline(chart, { range: "all", end: null, year: null }), [chart]);
   const { Encounter, Condition } = chart.records;
+  const gap = conditionGapLabel(chart);
   if (!t) return null;
   const pins = buildBriefing(chart).orthopedic.filter((f) => f.condition.onsetDateTime);
   const at = (position: number) => ((position - t.from) / t.span) * 100;
@@ -35,6 +36,7 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
             {(!Encounter || !Condition) && <StatusGlyph kind="failed" />}
             {Encounter ? plural(Encounter.length, "encounter") : "Encounters unavailable"},{" "}
             {Condition ? plural(Condition.length, "condition") : "conditions unavailable"}
+            {gap && ` (${gap})`}
           </small>
           {pins.length > 0 && (
             <small>
