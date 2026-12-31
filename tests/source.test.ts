@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ageText } from "@/lib/fhir/age";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
 import { sandbox, type FhirSource } from "@/lib/fhir/source";
 
@@ -72,10 +73,10 @@ describe("reading from a source", () => {
       const { source } = invented(asOf);
       const { patients } = await fetchPatientList(source);
       const { intake } = await fetchChart("p-1", source);
-      expect(patients[0].age).toBe(intake.patient.age);
-      return intake.patient.age;
+      expect(patients[0].age).toEqual(intake.patient.age);
+      return ageText(intake.patient.age!);
     };
-    expect(await age("2026-12-29")).toBe(66);
-    expect(await age("2026-12-30")).toBe(67);
+    expect(await age("2026-12-29")).toBe("66");
+    expect(await age("2026-12-30")).toBe("67");
   });
 });

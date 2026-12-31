@@ -1,18 +1,19 @@
-import { conditionName, hasPeriod, isListedCondition } from "@/lib/fhir/transforms";
+import { conditionName, hasPeriod, isWithdrawn, statusGroup, type StatusGroup } from "@/lib/fhir/transforms";
 import type { FHIRCondition } from "@/lib/fhir/types";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import type { Chart } from "./chart";
 import { statusOf } from "./resources";
 
 // Chart Overview in the order staff use it. Everything here is a position in the chart's
-// record lists: records are grouped by what they say, and none is left out.
+// record lists: records are grouped by what they say. Only conditions recorded as refuted or
+// entered in error are left out.
 
 export interface Finding {
   index: number;
   condition: FHIRCondition;
   name: string;
   orthopedic: boolean; // a word match on the name, never a reason for the visit
-  group: "active" | "unrecorded" | "other"; // by recorded clinical status
+  group: StatusGroup; // by recorded clinical status
 }
 
 export interface Briefing {
@@ -30,15 +31,15 @@ export function buildBriefing({ records }: Chart): Briefing {
   const findings = (records.Condition ?? [])
     .map((condition, index): Finding => {
       const name = conditionName(condition);
-      const recorded = condition.clinicalStatus?.coding?.[0]?.code;
       return {
         index,
         condition,
         name,
         orthopedic: hasSpecialtyTerm(name),
-        group: !recorded ? "unrecorded" : isListedCondition(condition) ? "active" : "other",
+        group: statusGroup(condition),
       };
     })
+    .filter((f) => !isWithdrawn(f.condition))
     .sort(
       (a, b) =>
         ORDER[a.group] - ORDER[b.group] || latest(b.condition).localeCompare(latest(a.condition)),

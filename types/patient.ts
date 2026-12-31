@@ -1,14 +1,22 @@
+import type { ListGap } from "./chart";
+
 export interface Death {
   date?: string; // as recorded
   age?: number; // only when both dates are complete
 }
 
+// Whole years. The two differ when the recorded birth date has no day or month and the
+// birthday may or may not have passed.
+export interface Age {
+  min: number;
+  max: number;
+}
+
 export interface Patient {
   fhirId: string; // FHIR resource ID — used for URL navigation
   name: string;
-  dob: string;
   birthDate?: string; // as recorded, which may be a year or a year and month
-  age: number; // today
+  age?: Age; // today. None without a usable birth date
   death?: Death; // only when the source records one
   sex: string;
   mrn: string;
@@ -22,7 +30,7 @@ export interface PatientSummary {
   id: string;  // FHIR resource ID
   name: string;
   birthDate?: string;
-  age: number; // today
+  age?: Age; // today
   death?: Death; // only when the source records one
   sex: string;
   mrn: string;
@@ -33,13 +41,25 @@ export interface Allergy {
   substance: string;
 }
 
+// A recorded statement that no allergies are known, of any kind or in one category.
+export interface AllergyDenial {
+  scope: "all" | "partial";
+  statement: string;
+}
+
 // Missing records are never reported as a negative finding: "no-information" and
 // "unavailable" are distinct from an explicitly documented "none-known".
 export type AllergyStatus =
-  | { status: "documented"; allergies: Allergy[]; incomplete: boolean }
+  | {
+      status: "documented";
+      allergies: Allergy[];
+      incomplete: boolean;
+      denial?: AllergyDenial; // a current record that denies what the others document
+    }
   | { status: "none-known"; scope: "all" | "partial"; statement: string }
-  | { status: "no-information" }
-  | { status: "unavailable" };
+  // past: resolved or inactive. withdrawn: refuted or entered in error.
+  | { status: "no-information"; past: number; withdrawn: number }
+  | { status: "unavailable"; gap?: ListGap }; // gap: the request worked, but the list may be cut off
 
 export interface Condition {
   name: string;

@@ -1,4 +1,4 @@
-import { conditionName, isListedCondition } from "@/lib/fhir/transforms";
+import { conditionName, isWithdrawn, statusGroup, type StatusGroup } from "@/lib/fhir/transforms";
 import type { FHIRCondition } from "@/lib/fhir/types";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import type { Chart } from "./chart";
@@ -8,7 +8,7 @@ import type { Timeline } from "./timeline";
 // What Patient History leaves off screen on request. Filters hide records and never count
 // them as missing: the view says how many are hidden.
 
-export type ConditionFilter = "all" | "active" | "other" | "orthopedic";
+export type ConditionFilter = "all" | "orthopedic" | StatusGroup;
 
 export interface Filters {
   hiddenClasses: string[]; // encounter class codes
@@ -18,15 +18,14 @@ export interface Filters {
 export const NO_FILTERS: Filters = { hiddenClasses: [], conditions: "all" };
 
 export const matches = (condition: FHIRCondition, filter: ConditionFilter): boolean => {
+  if (isWithdrawn(condition)) return false;
   switch (filter) {
     case "all":
       return true;
-    case "active":
-      return isListedCondition(condition);
-    case "other":
-      return !isListedCondition(condition);
     case "orthopedic":
       return hasSpecialtyTerm(conditionName(condition));
+    default:
+      return statusGroup(condition) === filter;
   }
 };
 

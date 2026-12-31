@@ -26,7 +26,7 @@
       },
       "expected": {
         "name": "Marcus Delgado",
-        "age": 34,
+        "age": "34",
         "allergies": "no-information",
         "conditions": [],
         "orthopedic": [],
@@ -60,7 +60,7 @@
       },
       "expected": {
         "name": "Priya Raman",
-        "age": 58,
+        "age": "58",
         "allergies": "no-information",
         "conditions": [
           "Osteoarthritis of right knee"
@@ -98,7 +98,7 @@
       },
       "expected": {
         "name": "Eleanor Bennett",
-        "age": 67,
+        "age": "67",
         "allergies": "documented",
         "conditions": [
           "Osteoarthritis of left knee",
