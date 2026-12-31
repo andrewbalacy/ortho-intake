@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildChart } from "@/lib/chart/chart";
 import { fieldsOf, summaryOf } from "@/lib/chart/resources";
 import { fetchChart } from "@/lib/fhir/service";
-import { renderExplorer, renderHistory, renderOverview, section } from "./render";
+import { renderDetails, renderExplorer, renderHistory, renderOverview, section } from "./render";
 
 // All records below are invented for these tests.
 const record = (text: string, clinical?: string, verification?: string) => ({
@@ -58,6 +58,9 @@ describe.each(CASES)("a chart with only %s", (_, records, counts) => {
     }
     expect(ask).toContain("Allergies No current record, status unknown");
     expect(ask).not.toContain("Nothing recorded");
+    const details = renderDetails(data, { kind: "allergies" });
+    expect(details).toContain("No current record");
+    expect(details).toContain("They do not say that the patient has no allergies.");
   });
 });
 
