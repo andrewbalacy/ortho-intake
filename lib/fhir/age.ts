@@ -1,6 +1,21 @@
 import { formatDate } from "@/lib/dates";
-import type { Death } from "@/types/patient";
+import type { Age, Death } from "@/types/patient";
 import type { FHIRPatient } from "./types";
+
+// The age on a day, from as much of the birth date as is recorded. Reads the text, so a
+// missing month or day is never filled in and time zones cannot shift the date.
+export function calculateAge(birthDate?: string, today: Date = new Date()): Age | undefined {
+  const match = /^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$/.exec(birthDate ?? "");
+  if (!match) return undefined;
+  const [, year, month, day] = match;
+  const now = (today.getMonth() + 1) * 100 + today.getDate();
+  // Born on this month and day at the latest or earliest.
+  const age = (m: string, d: string) =>
+    today.getFullYear() - +year - (now < +m * 100 + +d ? 1 : 0);
+  const min = age(month ?? "12", day ?? "31");
+  const max = age(month ?? "01", day ?? "01");
+  return max < 0 ? undefined : { min: Math.max(0, min), max };
+}
 
 // undefined unless the source records a death. The date is optional in FHIR.
 export function recordedDeath(patient: FHIRPatient): Death | undefined {
@@ -17,10 +32,13 @@ function ageOn(birthDate: string | undefined, date: string): number | undefined 
   return +end[1] - +birth[1] - (end[2] < birth[2] ? 1 : 0);
 }
 
+export const ageText = ({ min, max }: Age): string => (min === max ? `${min}` : `${min} or ${max}`);
+
 // A present-day age is never given for a patient with a recorded death.
-export function describeAge(p: { birthDate?: string; age: number; death?: Death }): string {
+export function describeAge(p: { birthDate?: string; age?: Age; death?: Death }): string {
   if (p.death) return p.death.age === undefined ? "Age at death unknown" : `${p.death.age} at death`;
-  return p.birthDate ? `${p.age} years` : "Age not recorded";
+  if (!p.birthDate) return "Age not recorded";
+  return p.age ? `${ageText(p.age)} years` : "Age unknown";
 }
 
 export const describeDeath = ({ date }: Death): string =>

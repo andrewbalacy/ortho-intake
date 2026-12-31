@@ -319,6 +319,7 @@ interface Supporting {
 }
 
 function supporting(chart: Chart, type: ResourceType, index: number): Supporting {
+  const { age } = chart.intake.patient;
   switch (type) {
     case "Patient":
       return {
@@ -326,7 +327,11 @@ function supporting(chart: Chart, type: ResourceType, index: number): Supporting
         limits: [
           chart.intake.patient.death
             ? "The source records a death. Age is calculated from the birth date to the date of death, when both are complete."
-            : "Age is calculated from the birth date, not recorded.",
+            : !age
+              ? "Age is unknown, because the record has no usable birth date."
+              : age.min === age.max
+                ? "Age is calculated from the birth date, not recorded."
+                : "The recorded birth date is incomplete, so the age is one of two values. Confirm the full date with the patient.",
           chart.intake.patient.mrn.startsWith("SYN-") && "The MRN is shortened for display.",
         ],
       };
