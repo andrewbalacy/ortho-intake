@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { fetchChart } from "@/lib/fhir/service";
-import { renderIntake, section } from "./render";
+import { renderOverview, textOf } from "./render";
 
 // All records below are invented for these tests.
 function stubServer(encounterCount: number) {
@@ -21,17 +21,18 @@ afterEach(() => vi.unstubAllGlobals());
 
 const render = async (count: number) => {
   stubServer(count);
-  return renderIntake(await fetchChart("synthetic-1"));
+  return renderOverview(await fetchChart("synthetic-1"));
 };
 
-it("counts every retrieved encounter, not only the five listed", async () => {
-  const html = await render(12);
-  expect(section(html, "briefing")).toContain("11 other encounters retrieved.");
-  expect(section(html, "encounters")).toContain("5 of 12 retrieved");
-  expect(section(html, "sources")).toContain("Encounter 12 retrieved");
+it("counts every retrieved encounter, not only those listed", async () => {
+  const text = textOf(await render(12));
+  expect(text).toContain("12 encounters");
+  expect(text).toContain("Earlier encounters 11");
 });
 
 it("counts short histories exactly", async () => {
-  expect(section(await render(2), "briefing")).toContain("1 other encounter retrieved.");
-  expect(section(await render(1), "briefing")).not.toContain("other encounter");
+  expect(textOf(await render(2))).toContain("Earlier encounters 1");
+  const one = textOf(await render(1));
+  expect(one).toContain("1 encounter,");
+  expect(one).toContain("Earlier encounters 0");
 });

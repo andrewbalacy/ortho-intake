@@ -13,7 +13,7 @@ export interface TimelineView {
   year: number | null; // year in focus; null for the latest with records
 }
 
-export const DEFAULT_VIEW: TimelineView = { range: 10, end: null, year: null };
+export const DEFAULT_VIEW: TimelineView = { range: "all", end: null, year: null };
 export const RANGES = [5, 10, 20];
 
 // Positions in the chart's record lists.
@@ -113,7 +113,11 @@ export function shiftRange(t: Timeline, view: TimelineView, direction: 1 | -1): 
 }
 
 // Keeps the year in focus on screen when the range changes.
-export function setRange(t: Timeline, view: TimelineView, range: TimelineView["range"]): TimelineView {
+export function setRange(
+  t: Timeline,
+  view: TimelineView,
+  range: TimelineView["range"],
+): TimelineView {
   if (range === "all") return { ...view, range, end: null };
   const visibleByDefault = view.year === null || view.year > t.last - range;
   return {
@@ -141,15 +145,13 @@ export interface ConditionRows {
 }
 
 export function conditionRows({ records }: Chart, t: Timeline): ConditionRows {
-  const rows = (records.Condition ?? []).map(
-    (condition, index): ConditionRow => ({
-      index,
-      condition,
-      active: isListedCondition(condition),
-      onset: yearOf(condition.onsetDateTime),
-      end: yearOf(condition.abatementDateTime),
-    }),
-  );
+  const rows = (records.Condition ?? []).map((condition, index): ConditionRow => ({
+    index,
+    condition,
+    active: isListedCondition(condition),
+    onset: yearOf(condition.onsetDateTime),
+    end: yearOf(condition.abatementDateTime),
+  }));
   const inRange = (year?: number) => year !== undefined && year >= t.from && year <= t.to;
   const undated = rows.filter((r) => r.onset === undefined && r.end === undefined);
   const dated = rows.filter((r) => !undated.includes(r));

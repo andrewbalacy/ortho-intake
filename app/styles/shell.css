@@ -1,72 +1,220 @@
-/* The frame around every view: patients on the left, views on top (or at the bottom on
-   phones), the patient bar, and the overlays. */
+/* The frame around every view: navigation, the patient directory, the patient bar and the
+   overlays. Panels that are closed take no room. */
 
-@media (width >= 1300px) {
+@media (width >= 760px) {
   .shell {
     display: grid;
-    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-columns: var(--nav) minmax(0, 1fr);
+  }
+}
+@media (width >= 1180px) {
+  [data-directory="open"] .shell[data-directory-here="true"] {
+    grid-template-columns: var(--nav) var(--directory) minmax(0, 1fr);
   }
 }
 
-/* Patients */
+/* Navigation */
 
 .sidebar {
   position: sticky;
   top: 0;
+  z-index: 30;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   height: 100dvh;
-  padding: 18px 12px 12px 16px;
-}
-@media (width < 1300px) {
-  .sidebar {
-    display: none;
-  }
+  padding: var(--space-16) var(--space-12);
+  border-right: 1px solid var(--edge);
+  background: var(--side);
 }
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 38px;
-  font-size: 17.5px;
-  font-weight: 600;
+  gap: var(--space-8);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--corner);
+  font: 600 18px/24px var(--sans);
   letter-spacing: -0.02em;
 }
-.sidebar .logo {
-  padding-left: 6px;
-}
 .mark {
-  width: 30px;
-  height: 30px;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.nav-side {
+  margin-top: var(--space-16);
+}
+.nav-side ul,
+.sidebar-foot {
+  display: grid;
+  gap: 2px;
+}
+/* The patient list is a panel, not a view, so a line sets it apart. */
+.nav-side li:first-child {
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--edge);
+}
+.sidebar-foot {
+  margin-top: auto;
+}
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--space-16);
+  border-radius: 24px;
+  color: var(--muted);
+  font: 500 var(--type-body) var(--sans);
+  white-space: nowrap;
+}
+.nav-item .nav-label {
+  flex: 1;
+}
+.nav-item .icon {
+  color: inherit;
+}
+.nav-item:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.nav-item[aria-current],
+.directory-toggle[aria-expanded="true"] {
+  color: var(--ink);
+}
+/* The active view is a filled shape with heavier type, so it does not rest on hue alone. */
+.nav-item[aria-current] {
+  background: var(--fill);
+  box-shadow: none;
+  font-weight: 600;
+  color: var(--on-fill);
+}
+.directory-toggle[aria-expanded="true"] .icon:first-child {
+  color: var(--cat);
+}
+.nav-short,
+.nav-bottom,
+.tip {
+  display: none;
+}
+[data-mode="dark"] .mode-toggle .icon:nth-child(1),
+[data-mode="light"] .mode-toggle .icon:nth-child(2) {
+  display: none;
+}
+
+@media (width >= 760px) {
+  [data-nav="collapsed"] {
+    .nav-label,
+    .sidebar .logo span,
+    .directory-toggle .icon:nth-of-type(2) {
+      display: none;
+    }
+    .nav-item {
+      gap: 0;
+    }
+    /* An open directory is marked while its label is hidden. */
+    .directory-toggle[aria-expanded="true"] {
+      background: var(--hover);
+    }
+    .tip {
+      position: absolute;
+      left: calc(100% + 12px);
+      z-index: 40;
+      padding: var(--space-4) var(--space-8);
+      border-radius: var(--corner-small);
+      background: var(--ink);
+      color: var(--canvas);
+      font: 500 var(--type-meta) var(--sans);
+      pointer-events: none;
+    }
+    .sidebar:not([data-tips="off"]) .nav-item:is(:hover, :focus-visible) .tip {
+      display: block;
+    }
+  }
+  .sidebar {
+    top: 12px;
+    height: calc(100dvh - 24px);
+    margin: 12px 0 12px 12px;
+    border: 0;
+    border-radius: 26px;
+  }
+  [data-nav="collapsed"] .sidebar {
+    align-items: center;
+  }
+  [data-nav="collapsed"] .sidebar .nav-item {
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+  }
+}
+
+/* The navigation keeps its deep teal ground in light mode, so it carries its own colors. */
+[data-mode="light"] :is(.sidebar, .nav-bottom) {
+  --ink: #ffffff;
+  --muted: #b9ddd0;
+  --hover: #1a5d5f;
+  --edge: #2b6769;
+  --fill: #b9f4d5;
+  --on-fill: #06292a;
+  --focus: #ffffff;
+  --cat-patients: #b9f4d5;
+  color: #fff;
+}
+[data-mode="light"] .sidebar .tip {
+  background: #07292a;
+  color: #fff;
+}
+
+/* Patient directory */
+
+.directory-panel {
+  display: none;
+}
+@media (width >= 1180px) {
+  [data-directory="open"] .directory-panel {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    height: 100dvh;
+    padding: 28px var(--space-12) 0;
+  }
+}
+.panel-head h2 {
+  padding-left: var(--space-8);
 }
 .directory {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-8);
   min-height: 0;
 }
 .search {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-8);
   flex: none;
   height: 44px;
-  padding: 0 13px;
-  border: 1px solid var(--edge);
+  padding: 0 var(--space-12);
+  border: 1px solid transparent;
   border-radius: 22px;
-  background: var(--card);
+  background: var(--field);
 }
 .search:focus-within {
   outline: 2px solid var(--focus);
+  outline-offset: -1px;
 }
 .search input {
   flex: 1;
   height: 100%;
   background: none;
   outline: 0;
-  font-size: 16px; /* smaller text makes iOS zoom in */
+  font: var(--type-body) var(--sans);
   appearance: none;
 }
 .search input::placeholder {
@@ -77,28 +225,28 @@
   color: var(--muted);
 }
 .search kbd {
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
+  padding: 0 5px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
   color: var(--muted);
-  font: 500 13px var(--font-host-grotesk);
+  font: 500 var(--type-meta) var(--sans);
 }
 .directory-list {
   flex: 1;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: var(--line) transparent;
+  padding-bottom: var(--space-12);
+  scrollbar-color: var(--edge) transparent;
   scrollbar-width: thin;
 }
 .directory a {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: 0 10px;
-  min-height: 44px;
-  padding: 7px 12px;
-  border-radius: 12px;
-  line-height: 1.35;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 var(--space-8);
+  min-height: 56px;
+  padding: var(--space-8) var(--space-12);
+  border-radius: 16px;
 }
 .directory a:not([aria-current]):hover {
   background: var(--hover);
@@ -107,119 +255,49 @@
   outline-offset: -2px;
 }
 .directory [aria-current] {
-  background: var(--action);
-  color: var(--on-action);
+  background: var(--fill);
+  box-shadow: none;
+  color: var(--on-fill);
 }
-.directory [aria-current] * {
+.directory [aria-current] :is(.directory-meta, .term-tag, .icon) {
   color: inherit;
 }
 .directory-name {
   grid-column: 1 / -1;
-  font-weight: 500;
+  font: 500 var(--type-body) var(--sans);
+}
+.directory [aria-current] .directory-name {
+  font-weight: 600;
 }
 .directory-meta {
   color: var(--muted);
-  font-size: 13px;
-}
-.directory .term-tag {
-  text-align: right;
+  font: var(--type-meta) var(--sans);
+  font-variant-numeric: tabular-nums;
 }
 .directory-note {
-  padding: 4px 12px;
+  padding: var(--space-4) var(--space-8);
   color: var(--muted);
 }
 
-/* Header and views */
+/* Phone navigation and notices */
 
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 60px;
-  padding: 14px 20px 0;
-}
-.topbar .nav {
-  margin-right: auto;
-}
-.nav a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.nav a:not([aria-current]):hover {
-  background: var(--hover);
-}
-.nav [aria-current] {
-  background: var(--action);
-  color: var(--on-action);
-}
-.nav-top {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--edge);
-  border-radius: 23px;
-  background: var(--card);
-}
-.nav-top a {
-  height: 38px;
-  padding: 0 15px;
-  border-radius: 19px;
-  font-size: 14.5px;
-}
-.nav-bottom {
-  display: none;
-}
 .synthetic-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
   flex: none;
-  padding: 4px 11px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
+  padding: 1px 6px;
+  border: 1px solid var(--edge);
+  border-radius: var(--corner-small);
   color: var(--muted);
-  font-size: 13px;
+  font: 500 var(--type-meta) var(--sans);
+}
+.synthetic-label .icon {
+  width: 12px;
+  height: 12px;
 }
 .synthetic-strip {
   display: none;
-}
-[data-mode="dark"] .mode-toggle .icon:last-child,
-[data-mode="light"] .mode-toggle .icon:first-child {
-  display: none;
-}
-@media (width >= 1300px) {
-  .topbar .logo {
-    display: none;
-  }
-  /* The details panel runs the full height of the window, beside the header. */
-  .shell-body:has([data-dock="open"]) .topbar {
-    margin-right: 336px;
-  }
-  .shell-body:has([data-dock="closed"]) .topbar {
-    margin-right: 48px;
-  }
-}
-@media (760px <= width < 1300px) {
-  .topbar {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding-inline: 28px;
-  }
-  .topbar .nav {
-    margin: 0 auto;
-  }
-  .nav-top .icon {
-    display: none;
-  }
-}
-@media (760px <= width < 940px) {
-  .topbar .synthetic-label {
-    font-size: 12.5px;
-    padding-inline: 8px;
-  }
-  .topbar .logo span {
-    display: none;
-  }
 }
 @media (width < 760px) {
   .shell-body {
@@ -227,13 +305,7 @@
     flex-direction: column;
     min-height: 100dvh;
   }
-  .topbar {
-    justify-content: space-between;
-    padding: 10px 14px 0;
-  }
-  /* The patient bar has its own logo and mode switch. */
-  .shell-body:has(.patient-bar) .topbar,
-  .nav-top,
+  .sidebar,
   .synthetic-label {
     display: none;
   }
@@ -243,307 +315,123 @@
     z-index: 16;
     display: block;
     height: 24px;
-    background: var(--canvas);
+    background: var(--field);
     color: var(--muted);
-    font-size: 12.5px;
-    line-height: 24px;
+    font: 500 13px/24px var(--sans);
     text-align: center;
   }
   .nav-bottom {
     position: sticky;
     bottom: 0;
     z-index: 20;
-    display: flex;
-    gap: 4px;
+    display: block;
     margin-top: auto;
-    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line);
-    background: var(--card);
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--edge);
+    background: var(--side);
   }
-  .nav-bottom a {
-    flex: 1;
+  .nav-bottom ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .nav-bottom .nav-item {
     flex-direction: column;
     justify-content: center;
     gap: 2px;
-    height: 50px;
+    height: 54px;
+    padding: 0;
     border-radius: 14px;
-    font-size: 12.5px;
+    font: 500 var(--type-meta) var(--sans);
+    font-size: clamp(12.5px, 3.7vw, 14px);
+    text-align: center;
   }
-  .nav-bottom .icon {
+  .nav-bottom .nav-item .icon {
     width: 20px;
     height: 20px;
+  }
+  .nav-bottom .nav-label {
+    flex: none;
+  }
+  .nav-bottom .nav-label:has(+ .nav-short) {
+    display: none;
+  }
+  .nav-short {
+    display: block;
   }
 }
 
 /* Page */
 
 .page-main {
-  padding: 0 20px 24px;
+  container: main / inline-size;
+  width: 100%;
+  max-width: 2880px; /* only an ultrawide window with every panel closed reaches this */
+  margin: 0 auto;
+  padding: 0 var(--gutter) var(--space-32);
 }
-@media (width >= 1300px) {
-  .page[data-dock] {
+@media (width >= 1180px) {
+  .page[data-details-open] {
     display: grid;
     align-items: start;
+    /* The panel gives way before the workspace gets too narrow to read. */
+    grid-template-columns:
+      minmax(0, 1fr)
+      max(320px, min(var(--details-width), 100vw - var(--nav) - 480px));
   }
-  .page[data-dock="open"] {
-    grid-template-columns: minmax(0, 1fr) 336px;
-  }
-  .page[data-dock="closed"] {
-    grid-template-columns: minmax(0, 1fr) 48px;
-  }
-}
-@media (760px <= width < 1300px) {
-  .page-main {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 0 28px 28px;
+  [data-directory="open"] .page[data-details-open] {
+    grid-template-columns:
+      minmax(0, 1fr)
+      max(320px, min(var(--details-width), 100vw - var(--nav) - var(--directory) - 480px));
   }
 }
 @media (width < 760px) {
   .page-main {
-    padding: 0 14px 20px;
+    padding-bottom: var(--space-16);
   }
 }
 .footer {
-  margin-top: 16px;
+  margin-top: var(--space-16);
   color: var(--muted);
-  font-size: 13px;
-}
-
-/* Patient bar: name, demographics and allergy status, always on screen */
-
-.patient-bar {
-  position: sticky;
-  top: 0;
-  z-index: 15;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin: 0 -20px;
-  padding: 14px 20px 12px;
-  background: var(--canvas);
-}
-.patient-bar h1 {
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
-.patient-switch {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  letter-spacing: inherit;
-}
-.patient-switch .icon {
-  width: 22px;
-  height: 22px;
-  color: var(--muted);
-}
-.patient-facts {
-  flex-wrap: wrap;
-  gap: 0 16px;
-  width: auto;
-  min-height: 28px;
-  margin: 2px -8px 0;
-  padding: 3px 8px;
-  color: var(--muted);
-  font-size: 14.5px;
-  font-weight: 400;
-}
-.patient-facts > span {
-  flex: none;
-}
-.patient-death {
-  width: fit-content;
-  margin-top: 5px;
-  padding: 1px 11px;
-  border-radius: 12px;
-  background: var(--ink);
-  color: var(--canvas);
-  font-size: 13px;
-  font-weight: 500;
-}
-.patient-facts[aria-pressed="true"] {
-  color: var(--ink);
-}
-.allergy-status {
-  flex: none;
-  gap: 12px;
-  width: auto;
-  max-width: min(440px, 60%);
-  margin: 0;
-  padding: 9px 12px 9px 16px;
-  border-radius: 16px;
-}
-button.allergy-status {
-  --fill: var(--allergy-unknown);
-  --text: var(--on-allergy-unknown);
-}
-button.allergy-status.is-documented,
-button.allergy-status.is-negative {
-  --fill: var(--allergy-documented);
-  --text: var(--on-allergy-documented);
-}
-button.allergy-status.is-failed {
-  --fill: var(--allergy-failed);
-  --text: var(--on-allergy-failed);
-}
-button.allergy-status,
-button.allergy-status:hover,
-button.allergy-status[aria-pressed="true"] {
-  background: var(--fill);
-  color: var(--text);
-}
-button.allergy-status:hover {
-  filter: brightness(1.05);
-}
-button.allergy-status[aria-pressed="true"] {
-  box-shadow: none;
-  outline: 2px solid color-mix(in srgb, var(--ink) 55%, transparent);
-  outline-offset: 2px;
-}
-button.allergy-status:focus-visible {
-  outline: 2px solid var(--focus);
-}
-button.allergy-status :is(small, .glyph, .icon) {
-  color: inherit;
-}
-.allergy-status b {
-  display: block;
-  font-size: 16px;
-}
-.allergy-status small {
-  font-size: 13.5px;
-}
-@media (760px <= width < 1300px) {
-  .patient-bar {
-    margin: 0 -28px;
-    padding-inline: 28px;
-  }
-  .patient-facts {
-    gap: 0 12px;
-    font-size: 14px;
-  }
-}
-@media (width < 760px) {
-  .patient-bar {
-    top: 24px;
-    display: grid;
-    grid-template-columns: 34px 1fr 44px;
-    gap: 0 10px;
-    margin: 0 -14px;
-    padding: 2px 14px 10px;
-  }
-  .patient-bar .mark {
-    width: 34px;
-    height: 34px;
-  }
-  .patient-bar .logo {
-    height: 44px;
-  }
-  .patient-id {
-    display: contents;
-  }
-  .patient-bar h1 {
-    align-self: center;
-    font-size: 19px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-  .patient-mode {
-    grid-area: 1 / 3;
-  }
-  .patient-switch {
-    gap: 4px;
-    min-height: 44px;
-  }
-  .patient-switch .icon {
-    width: 18px;
-    height: 18px;
-  }
-  .patient-facts {
-    grid-column: 1 / -1;
-    gap: 0 10px;
-    margin: 2px -6px 0;
-    padding: 4px 6px;
-    font-size: 13px;
-  }
-  .patient-death {
-    grid-column: 1 / -1;
-    font-size: 12.5px;
-  }
-  .allergy-status {
-    grid-column: 1 / -1;
-    gap: 9px;
-    max-width: none;
-    margin-top: 4px;
-    padding: 7px 9px 7px 12px;
-    border-radius: 14px;
-  }
-  .allergy-status b {
-    font-size: 15px;
-  }
-  .allergy-status small {
-    font-size: 13px;
-  }
-  html {
-    scroll-padding-top: 170px;
-    scroll-padding-bottom: 80px;
-  }
-}
-@media (height <= 520px) {
-  .patient-bar,
-  .synthetic-strip {
-    position: static;
-  }
-  html {
-    scroll-padding-top: 0;
-  }
+  font: var(--type-meta) var(--sans);
 }
 
 /* Loading and errors */
 
 .skeleton {
   display: grid;
-  gap: 14px;
+  gap: var(--space-12);
 }
 .skeleton p {
-  font-size: 20px;
-  font-weight: 600;
+  font: 600 var(--type-heading) var(--sans);
 }
 .notice {
-  max-width: 560px;
+  max-width: 520px;
   margin: 0 auto;
-  padding: 12vh 24px;
+  padding: 12vh var(--space-24);
   text-align: center;
 }
 .notice .glyph {
-  width: 32px;
-  height: 32px;
-  margin: 0 auto;
+  width: 28px;
+  height: 28px;
+  margin: var(--space-16) auto 0;
 }
 .notice h1 {
-  margin: 10px 0;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  margin: var(--space-8) 0;
+  font: 600 var(--type-title) var(--sans);
+  letter-spacing: -0.02em;
 }
 .notice p {
   color: var(--muted);
 }
 .notice .mono {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 .notice-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  margin-top: 18px;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
 }
 
 /* Overlays */
@@ -552,31 +440,37 @@ button.allergy-status :is(small, .glyph, .icon) {
   max-width: none;
   max-height: none;
   overflow: hidden;
+  border: 1px solid var(--edge);
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 20px 70px #0007;
+  box-shadow: var(--shadow);
 }
 .modal[open] {
   display: flex;
   flex-direction: column;
 }
 .modal::backdrop {
-  background: #0009;
+  background: #0008;
 }
 .picker {
-  width: min(480px, calc(100vw - 24px));
-  height: min(680px, calc(100dvh - 90px));
-  margin: 60px auto auto;
-  padding: 12px 10px;
-  border-radius: 22px;
+  gap: var(--space-8);
+  width: min(400px, calc(100vw - 24px));
+  height: min(640px, calc(100dvh - 72px));
+  margin: 36px auto auto;
+  padding: var(--space-12) var(--space-12) 0;
+  border-radius: var(--corner-large);
 }
-.picker .search {
-  margin-right: 54px;
-  background: var(--field);
+@media (760px <= width < 1180px) {
+  .picker {
+    width: 320px;
+    height: 100dvh;
+    margin: 0 auto 0 var(--nav);
+    border-width: 0 1px 0 0;
+    border-radius: 0;
+  }
 }
-.picker-close {
-  position: absolute;
-  top: 12px;
-  right: 10px;
-  background: var(--field);
+@media (width < 760px), (pointer: coarse) {
+  .search input {
+    font-size: 16px; /* smaller text makes iOS zoom in */
+  }
 }

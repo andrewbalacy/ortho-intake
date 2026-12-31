@@ -2,7 +2,8 @@
 @import "./styles/tokens.css";
 @import "./styles/base.css" layer(components);
 @import "./styles/shell.css" layer(components);
-@import "./styles/chart.css" layer(components);
+@import "./styles/patient.css" layer(components);
+@import "./styles/overview.css" layer(components);
 @import "./styles/inspector.css" layer(components);
 @import "./styles/history.css" layer(components);
 @import "./styles/explorer.css" layer(components);

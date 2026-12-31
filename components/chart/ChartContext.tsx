@@ -6,8 +6,7 @@ import type { Chart, Selection } from "@/lib/chart/chart";
 export interface ChartState {
   chart: Chart;
   selection: Selection | null;
-  select: (selection: Selection) => void;
-  deselect: () => void;
+  select: (selection: Selection, from: React.MouseEvent<HTMLElement>) => void;
   docked: boolean; // the details panel sits beside the content
   canGoBack: boolean;
   back: () => void;

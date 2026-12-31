@@ -1,68 +1,121 @@
 .about {
-  max-width: 1040px;
-  padding-top: 22px;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding-top: 40px;
 }
 .about h1 {
-  font-size: 40px;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  font: 600 var(--type-display) var(--sans);
+  letter-spacing: -0.035em;
 }
 .about-lead {
   max-width: 58ch;
-  margin-top: 10px;
+  margin: var(--space-12) 0 var(--space-16);
   color: var(--muted);
-  font-size: 18px;
+  font: 19px/29px var(--sans);
 }
 .about-limits {
   display: flex;
-  gap: 12px;
-  max-width: 760px;
-  margin-top: 20px;
-  padding: 14px 18px;
-  border-radius: 16px;
-  background: var(--allergy-unknown);
-  color: var(--on-allergy-unknown);
+  gap: var(--space-12);
+  max-width: 720px;
+  margin-top: var(--space-16);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--edge);
+  border-radius: var(--corner-large);
+  background: var(--card);
 }
 .about-limits .icon {
   margin-top: 2px;
 }
 .about section {
-  margin-top: 34px;
+  margin-top: 40px;
 }
 .about h2 {
-  margin-bottom: 12px;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  margin-bottom: var(--space-12);
+  font: 600 22px/28px var(--sans);
+  letter-spacing: -0.01em;
 }
+/* Three stages joined by arrows: across on wide screens, down on narrow ones */
 .flow {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 44px;
 }
-.flow li {
-  padding: 14px 16px;
+.flow > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
   border: 1px solid var(--edge);
-  border-radius: 16px;
+  border-radius: var(--corner-large);
   background: var(--card);
+  box-shadow: var(--raise);
 }
-.flow :is(b, span) {
-  display: block;
+.flow > li + li::before,
+.flow > li + li::after {
+  content: "";
+  position: absolute;
+  top: 40px;
 }
-.flow span,
+.flow > li + li::before {
+  left: -40px;
+  width: 30px;
+  height: 2px;
+  background: var(--action);
+}
+.flow > li + li::after {
+  top: 36px;
+  left: -19px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--action);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+}
+.flow-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: fit-content;
+  margin-bottom: var(--space-12);
+  padding: 6px 14px 6px 10px;
+  border-radius: 20px;
+  background: var(--selected);
+  font: 600 var(--type-support) var(--sans);
+}
+.flow h3 {
+  font: 600 18px/25px var(--sans);
+  letter-spacing: -0.015em;
+}
+.flow h3 + p {
+  margin-top: 2px;
+  color: var(--muted);
+}
+.flow ul {
+  flex: 1;
+  margin: var(--space-12) 0;
+}
+.flow ul li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.flow small,
 .contributions dd,
 .about-columns p {
   color: var(--muted);
 }
 .contributions > div {
   display: grid;
-  grid-template-columns: 170px 1fr 1fr;
-  gap: 4px 24px;
-  padding: 12px 0;
+  grid-template-columns: 220px 1fr 1fr;
+  gap: var(--space-4) var(--space-24);
+  padding: var(--space-12) 0;
   border-top: 1px solid var(--line);
 }
 .contributions dt {
+  display: flex;
+  gap: 10px;
   font-weight: 600;
 }
 .contributions small {
@@ -71,27 +124,28 @@
 .about-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px;
+  gap: var(--space-32);
 }
-@media (width < 1300px) {
+@container main (width < 860px) {
   .flow {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flow > li + li::before {
+    top: -40px;
+    left: 40px;
+    width: 2px;
+    height: 30px;
+  }
+  .flow > li + li::after {
+    top: -21px;
+    left: 36.5px;
+    rotate: 135deg;
   }
 }
-@media (width < 760px) {
-  .about {
-    padding-top: 14px;
-  }
-  .about h1 {
-    font-size: 28px;
-  }
-  .about-lead {
-    font-size: 16px;
-  }
-  .flow,
+@container main (width < 600px) {
   .about-columns,
   .contributions > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: var(--space-8);
   }
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef } from "react";
-import { useChart } from "@/components/chart/ChartContext";
-import { Swatch, swatchClass } from "@/components/chart/ClassSwatch";
+import { swatchClass } from "@/lib/chart/visitClass";
 import SelectButton from "@/components/chart/SelectButton";
 import { useShell } from "@/components/layout/ShellContext";
-import { Icon } from "@/components/ui/Icon";
+import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
-import { limitNote, record, type Chart } from "@/lib/chart/chart";
+import { matches, type Filters } from "@/lib/chart/filters";
+import { limitNote, record, type Chart, type StatusKind } from "@/lib/chart/chart";
 import {
   clamp,
   conditionRows,
@@ -22,25 +22,37 @@ import {
   type TimelineView,
 } from "@/lib/chart/timeline";
 import { eventDate, NOT_RECORDED } from "@/lib/chart/resources";
-import { datePosition, plural } from "@/lib/dates";
+import { datePosition, plural, yearOf } from "@/lib/dates";
 import { conditionName } from "@/lib/fhir/transforms";
+import { hasSpecialtyTerm } from "@/lib/relevance";
+import { ClassFilter, ConditionFilterBar } from "./FilterBar";
 
 interface Props {
   chart: Chart;
   timeline: TimelineModel | null;
   view: TimelineView;
   onView: (view: TimelineView) => void;
+  filters: Filters;
+  onFilters: (filters: Filters) => void;
   yearPanel: React.ReactNode;
 }
 
-export default function Timeline({ chart, timeline: t, view, onView, yearPanel }: Props) {
+export default function Timeline({
+  chart,
+  timeline: t,
+  view,
+  onView,
+  filters,
+  onFilters,
+  yearPanel,
+}: Props) {
   const { Encounter, Condition } = chart.records;
 
   if (!t) {
     const failed = !Encounter || !Condition;
     return (
       <section className="card">
-        <h2 className="history-title">Available record history</h2>
+        <h2>Available record history</h2>
         <StateMessage
           kind={failed ? "failed" : "unknown"}
           title={failed ? "Record history is unavailable" : "No dated records"}
@@ -53,7 +65,9 @@ export default function Timeline({ chart, timeline: t, view, onView, yearPanel }
     );
   }
 
-  const rows = conditionRows(chart, t);
+  const every = conditionRows(chart, t);
+  const seen = (r: ConditionRow) => matches(r.condition, filters.conditions);
+  const rows = { ...every, active: every.active.filter(seen), other: every.other.filter(seen) };
   const earlier = t.recordedYears
     .filter((y) => y < t.from)
     .reduce((sum, y) => sum + recordsIn(t, y).encounters.length, 0);
@@ -66,7 +80,7 @@ export default function Timeline({ chart, timeline: t, view, onView, yearPanel }
 
   return (
     <section
-      className="card history"
+      className="history"
       style={
         {
           "--span": t.span,
@@ -76,7 +90,7 @@ export default function Timeline({ chart, timeline: t, view, onView, yearPanel }
     >
       <div className="history-head">
         <div>
-          <h2 className="history-title">Available record history</h2>
+          <h2>Available record history</h2>
           <p className="muted">
             {t.showsAll
               ? `All retrieved records, ${t.first} to ${t.last}`
@@ -106,74 +120,73 @@ export default function Timeline({ chart, timeline: t, view, onView, yearPanel }
         )}
       </div>
 
-      <div className={`plot ${t.showsAll ? "" : "can-shift"}`}>
-        <Grid timeline={t} />
-        <div className="axis">
-          {!t.showsAll && (
-            <>
-              <button
-                type="button"
-                aria-label="Show earlier years"
-                disabled={t.from <= t.first}
-                onClick={() => onView(shiftRange(t, view, -1))}
-              >
-                <Icon name="prev" />
-              </button>
-              <button
-                type="button"
-                aria-label="Show later years"
-                disabled={t.to >= t.last}
-                onClick={() => onView(shiftRange(t, view, 1))}
-              >
-                <Icon name="next" />
-              </button>
-            </>
-          )}
-          <AxisLabels timeline={t} />
-        </div>
-        <EncounterLane chart={chart} timeline={t} view={view} onView={onView} />
-      </div>
-
-      <section className="year-inline" aria-label="Year details">
-        {yearPanel}
-      </section>
-
-      <div className="plot is-conditions">
-        <Grid timeline={t} />
-        <div className="axis">
-          <AxisLabels timeline={t} />
-        </div>
-        {Condition ? (
-          <>
-            <ConditionGroup title="Status active" rows={rows.active} timeline={t} />
-            <ConditionGroup title="Other statuses" rows={rows.other} timeline={t} />
-            {rows.active.length + rows.other.length === 0 && (
-              <p className="muted">No conditions have a recorded date in these years.</p>
+      <div className="history-body">
+        <div className={`plot ${t.showsAll ? "" : "can-shift"}`}>
+          <ClassFilter chart={chart} filters={filters} onFilters={onFilters} />
+          <Grid timeline={t} />
+          <div className="axis">
+            <b className="axis-title">
+              <CategoryIcon of="encounters" />
+              Encounters
+            </b>
+            {!t.showsAll && (
+              <span className="axis-steps">
+                <button
+                  type="button"
+                  aria-label="Show earlier years"
+                  disabled={t.from <= t.first}
+                  onClick={() => onView(shiftRange(t, view, -1))}
+                >
+                  <Icon name="prev" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Show later years"
+                  disabled={t.to >= t.last}
+                  onClick={() => onView(shiftRange(t, view, 1))}
+                >
+                  <Icon name="next" />
+                </button>
+              </span>
             )}
-          </>
-        ) : (
-          <StateMessage kind="failed" title="Conditions could not be loaded">
-            Their absence here says nothing about the chart.
-          </StateMessage>
-        )}
-      </div>
-
-      {rows.undated.length > 0 && (
-        <div className="undated">
-          <h3>
-            No date recorded <span>{rows.undated.length}</span>
-          </h3>
-          <ul className="rows">
-            {rows.undated.map(({ index, condition }) => (
-              <li key={index}>
-                <SelectButton selection={record("Condition", index)}>
-                  <span>{conditionName(condition)}</span>
-                </SelectButton>
-              </li>
-            ))}
-          </ul>
+            <AxisLabels timeline={t} />
+          </div>
+          <EncounterLane chart={chart} timeline={t} view={view} onView={onView} />
         </div>
-      )}
+
+        <section className="year-slot" aria-label="Year details">
+          {yearPanel}
+        </section>
+
+        <div className="plot is-conditions">
+          <ConditionFilterBar chart={chart} filters={filters} onFilters={onFilters} />
+          <Grid timeline={t} />
+          <div className="axis">
+            <b className="axis-title">
+              <CategoryIcon of="conditions" />
+              Conditions
+            </b>
+            <AxisLabels timeline={t} />
+          </div>
+          {Condition ? (
+            <>
+              <ConditionGroup title="Status active" kind="active" rows={rows.active} timeline={t} />
+              <ConditionGroup title="Not active" kind="inactive" rows={rows.other} timeline={t} />
+              {rows.active.length + rows.other.length === 0 && (
+                <p className="muted plot-empty">
+                  No condition {filters.conditions === "all" ? "" : "matching this filter "}has a
+                  recorded date in these years.
+                </p>
+              )}
+            </>
+          ) : (
+            <StateMessage kind="failed" title="Conditions could not be loaded">
+              Their absence here says nothing about the chart.
+            </StateMessage>
+          )}
+          <Undated chart={chart} filters={filters} />
+        </div>
+      </div>
 
       {!t.showsAll && outside.length > 0 && (
         <p className="muted history-more">
@@ -249,7 +262,7 @@ function AxisLabels({ timeline: t }: { timeline: TimelineModel }) {
       {labelledYears(t).map(({ year, className }) => (
         <span
           key={year}
-          className={className}
+          className={`${className} ${year === t.year ? "is-year" : ""}`}
           style={{ left: `clamp(12px, ${xOf(t, year + 0.5)}%, calc(100% - 12px))` }}
         >
           {year}
@@ -261,22 +274,20 @@ function AxisLabels({ timeline: t }: { timeline: TimelineModel }) {
 
 // ---- Encounters: one block each, stacked by year. The lane is a slider over the years.
 
-const LANE_HEIGHT = 120;
+const LANE_HEIGHT = 148;
 
 function EncounterLane({
   chart,
   timeline: t,
   view,
   onView,
-}: Omit<Props, "yearPanel" | "timeline"> & { timeline: TimelineModel }) {
+}: Pick<Props, "chart" | "view" | "onView"> & { timeline: TimelineModel }) {
   const { announce } = useShell();
-  const { deselect } = useChart();
   const dragging = useRef(false);
   const encounters = chart.records.Encounter;
-  const most = Math.max(4, ...[...t.years.values()].map((y) => y.encounters.length));
-  const height = Math.max(2, Math.min(18, Math.floor(LANE_HEIGHT / most) - 2));
+  const most = Math.max(1, ...[...t.years.values()].map((y) => y.encounters.length));
+  const height = Math.max(2, Math.min(26, Math.floor(LANE_HEIGHT / most) - 2));
   const go = (year: number) => {
-    deselect(); // the panel follows the year
     if (year !== t.year) onView(goToYear(t, view, year));
   };
   const yearAt = (e: React.PointerEvent) => {
@@ -293,7 +304,13 @@ function EncounterLane({
       PageDown: -5,
       PageUp: 5,
     }[e.key];
-    const year = step ? t.year + step : e.key === "Home" ? t.first : e.key === "End" ? t.last : null;
+    const year = step
+      ? t.year + step
+      : e.key === "Home"
+        ? t.first
+        : e.key === "End"
+          ? t.last
+          : null;
     if (year === null) return;
     e.preventDefault();
     go(year);
@@ -307,15 +324,19 @@ function EncounterLane({
 
   return (
     <div className="encounter-lane">
-      <div className="plot-label">
-        <b>Encounters</b>
-        <small>{encounters ? "One block for each" : "Unavailable"}</small>
-      </div>
-      {!encounters && (
-        <StateMessage kind="failed" title="Encounters could not be loaded" />
-      )}
+      <p className="plot-label">
+        <small>
+          {encounters ? "One block for each. Drag or use the arrow keys." : "Unavailable"}
+        </small>
+      </p>
+      {!encounters && <StateMessage kind="failed" title="Encounters could not be loaded" />}
       <div
-        className={`lane ${encounters ? "" : "is-empty"}`}
+        className="lane"
+        style={{
+          height: encounters
+            ? `calc(${Math.max(76, most * (height + 2) + 16)}px * var(--grow, 1))`
+            : 44,
+        }}
         role="slider"
         tabIndex={0}
         aria-label="Year"
@@ -344,7 +365,7 @@ function EncounterLane({
                   .encounters.map((i) => swatchClass(encounters[i]))
                   .sort()
                   .map((pattern, i) => (
-                    <i key={i} className={`swatch is-${pattern}`} style={{ height }} />
+                    <i key={i} className={`block is-${pattern}`} style={{ height: `calc(${height}px * var(--grow, 1))` }} />
                   ))}
               </div>
             ))}
@@ -357,10 +378,12 @@ function EncounterLane({
 
 function ConditionGroup({
   title,
+  kind,
   rows,
   timeline,
 }: {
   title: string;
+  kind: StatusKind;
   rows: ConditionRow[];
   timeline: TimelineModel;
 }) {
@@ -368,14 +391,23 @@ function ConditionGroup({
   return (
     <>
       <h3>
+        <StatusGlyph kind={kind} />
         {title} <span>{rows.length}</span>
       </h3>
       <ul className="condition-rows">
         {rows.map((row) => (
           <li key={row.index}>
-            <SelectButton selection={record("Condition", row.index)} className="condition-row">
-              <span className="plot-label">
-                <b>{conditionName(row.condition)}</b>
+            <SelectButton
+              selection={record("Condition", row.index)}
+              className={`condition-row ${hasSpecialtyTerm(conditionName(row.condition)) ? "is-ortho" : ""}`}
+            >
+              <span className="plot-label" {...labelPlace(row, timeline)}>
+                <b>
+                  {hasSpecialtyTerm(conditionName(row.condition)) && (
+                    <CategoryIcon of="orthopedics" />
+                  )}
+                  {conditionName(row.condition)}
+                </b>
                 <small>{span(row)}</small>
               </span>
               <Track row={row} timeline={timeline} />
@@ -392,6 +424,16 @@ function span({ condition }: ConditionRow): string {
   const end = eventDate(condition, "abatement");
   if (onset === NOT_RECORDED) return `Ended ${end}, no onset date`;
   return end === NOT_RECORDED ? `Onset ${onset}, no end date` : `${onset} to ${end}`;
+}
+
+// On the line, a label starts at its onset, or ends at its last mark when it is past the
+// middle, so it never runs off the edge.
+function labelPlace(row: ConditionRow, t: TimelineModel) {
+  const { onsetDateTime, abatementDateTime } = row.condition;
+  const at = clamp(xOf(t, datePosition((onsetDateTime ?? abatementDateTime)!)), 0, 100);
+  if (at <= 50) return { style: { marginLeft: `${at}%` } };
+  const end = abatementDateTime ? clamp(xOf(t, datePosition(abatementDateTime)), 0, 100) : at;
+  return { style: { marginRight: `calc(${100 - end}% - 14px)` }, "data-side": "end" };
 }
 
 // Marks are 11px wide and are kept inside the track at both ends.
@@ -428,20 +470,36 @@ function Track({ row, timeline: t }: { row: ConditionRow; timeline: TimelineMode
   );
 }
 
+export function Undated({ chart, filters }: { chart: Chart; filters: Filters }) {
+  const undated = (chart.records.Condition ?? []).flatMap((condition, index) =>
+    !yearOf(condition.onsetDateTime) &&
+    !yearOf(condition.abatementDateTime) &&
+    matches(condition, filters.conditions)
+      ? [{ condition, index }]
+      : [],
+  );
+  if (undated.length === 0) return null;
+  return (
+    <div className="undated">
+      <h3>
+        No date recorded <span>{undated.length}</span>
+      </h3>
+      <ul className="rows">
+        {undated.map(({ index, condition }) => (
+          <li key={index}>
+            <SelectButton selection={record("Condition", index)}>
+              <span>{conditionName(condition)}</span>
+            </SelectButton>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Key() {
   return (
     <ul className="key" aria-label="Key">
-      {[
-        ["ambulatory", "Ambulatory"],
-        ["inpatient", "Inpatient"],
-        ["emergency", "Emergency"],
-        ["other", "Other class"],
-      ].map(([pattern, name]) => (
-        <li key={pattern}>
-          <Swatch pattern={pattern} />
-          {name}
-        </li>
-      ))}
       <li>
         <i className="mark-onset" aria-hidden="true" />
         Recorded onset
@@ -452,7 +510,11 @@ function Key() {
       </li>
       <li>
         <i className="track-open" aria-hidden="true" />
-        No end recorded
+        No end recorded, duration unknown
+      </li>
+      <li>
+        <CategoryIcon of="orthopedics" />
+        Orthopedic term
       </li>
     </ul>
   );

@@ -18,10 +18,16 @@ const patient = (page: Page, name: string) => page.locator("aside").getByRole("l
 const selected = (page: Page) => page.locator('aside a[aria-current="true"]');
 const loading = (page: Page) => page.getByRole("status", { name: /loading/i });
 
-test.beforeEach(() => control());
+// These tests switch patients from the directory, which stays open once someone opens it.
+test.beforeEach(async ({ page }) => {
+  await control();
+  await page.addInitScript(() =>
+    localStorage.setItem("orthointake-layout", JSON.stringify({ directory: "open" })),
+  );
+});
 
 for (const { view, path } of [
-  { view: "Patient Intake", path: "/" },
+  { view: "Chart Overview", path: "/" },
   { view: "Patient History", path: "/history" },
   { view: "FHIR Explorer", path: "/fhir-explorer" },
 ]) {
@@ -138,8 +144,8 @@ test("moving between views keeps the selected patient", async ({ page }) => {
   await expect(record(page, "Cam Fields")).toBeVisible();
   await page.getByRole("navigation").getByRole("link", { name: "About" }).click();
   await expect(record(page, "About OrthoIntake")).toBeVisible();
-  await expect(selected(page)).toContainText("Cam Fields");
-  await page.getByRole("navigation").getByRole("link", { name: "Patient Intake" }).click();
+  await expect(selected(page)).toBeHidden(); // About is not about a patient
+  await page.getByRole("navigation").getByRole("link", { name: "Chart Overview" }).click();
   await expect(page).toHaveURL(/\/\?patient=p-cam/);
   await expect(record(page, "Cam Fields")).toBeVisible();
 });

@@ -1,16 +1,20 @@
 /* Type, controls and surfaces shared by every view.
 
-   Widths: phone below 760px, tablet from 760px, desktop from 1300px. The last one is also
-   DOCKED in components/ui/useMedia.ts. */
+   The frame follows the window: phone below 760px, tablet from 760px, wide from 1180px. The
+   last one is also DOCKED in components/ui/useMedia.ts and isWide in lib/layout.ts. The
+   content follows the room it is given (the "main" container), so opening a side panel
+   rearranges cards the same way a smaller window would. */
 
 html {
+  --sans: var(--font-host-grotesk), system-ui, sans-serif;
+  --mono: var(--font-geist-mono), ui-monospace, monospace;
   /* Keeps focused controls clear of the sticky patient bar. */
-  scroll-padding-top: 130px;
+  scroll-padding-top: 72px;
 }
 body {
   background: var(--canvas);
   color: var(--ink);
-  font: 15px/1.45 var(--font-host-grotesk), system-ui, sans-serif;
+  font: var(--type-body) var(--sans);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
@@ -21,7 +25,7 @@ b {
   font-weight: 600;
 }
 small {
-  font-size: 13px;
+  font: var(--type-meta) var(--sans);
 }
 button {
   text-align: start;
@@ -41,25 +45,24 @@ summary::-webkit-details-marker {
   outline-offset: 2px;
 }
 
-@media (width < 760px) {
-  .nav-long {
-    display: none;
-  }
-}
 @media (width >= 760px) {
-  .phone-only,
-  .nav-short {
+  .phone-only {
     display: none;
   }
 }
-@media (width >= 1300px) {
+@media (width < 760px) {
+  .not-phone {
+    display: none;
+  }
+}
+@media (width >= 1180px) {
   .narrow-only {
     display: none !important;
   }
 }
-@media (width < 1300px) {
+@media (width < 1180px) {
   .wide-only {
-    display: none;
+    display: none !important;
   }
 }
 
@@ -67,47 +70,77 @@ summary::-webkit-details-marker {
   color: var(--muted);
 }
 .fine {
-  font-size: 13px;
   color: var(--muted);
+  font: var(--type-meta) var(--sans);
 }
 .mono {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 12.5px;
+  font: var(--type-meta) var(--mono);
   overflow-wrap: anywhere;
 }
+
+/* Icons: 18px in controls and rows, 15px for status symbols */
 
 .icon {
   width: 18px;
   height: 18px;
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 1.75;
 }
 .glyph {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 2.25;
+  color: var(--status-quiet);
 }
-.glyph.is-documented,
-.glyph.is-negative {
-  color: var(--documented);
+.glyph:is(.is-documented, .is-negative, .is-active) {
+  color: var(--status-active);
 }
 .glyph.is-unknown {
-  color: var(--unknown);
+  color: var(--status-unknown);
 }
 .glyph.is-failed {
-  color: var(--failed);
+  color: var(--status-failed);
 }
 .glyph.is-retrieved {
-  color: var(--retrieved);
+  color: var(--status-retrieved);
+}
+
+.is-brand {
+  --cat: var(--cat-brand);
+}
+.is-patients {
+  --cat: var(--cat-patients);
+}
+.is-conditions {
+  --cat: var(--cat-conditions);
+}
+.is-orthopedics {
+  --cat: var(--cat-orthopedics);
+}
+.is-allergies {
+  --cat: var(--cat-allergies);
+}
+.is-encounters {
+  --cat: var(--cat-encounters);
+}
+.is-history {
+  --cat: var(--cat-history);
+}
+.is-fhir {
+  --cat: var(--cat-fhir);
+}
+.icon:is([class*="is-"]) {
+  color: var(--cat);
+}
+.tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none !important;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cat) 14%, transparent);
 }
 
 /* Controls */
@@ -116,110 +149,118 @@ summary::-webkit-details-marker {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 19px;
-  background: var(--field);
-  font-size: 14px;
-  font-weight: 500;
+  gap: var(--space-8);
+  min-height: var(--control);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--card);
+  font: 500 var(--type-support) var(--sans);
 }
 .button:hover {
   background: var(--hover);
 }
 .button.is-primary {
   width: 100%;
-  min-height: 44px;
-  margin-top: 20px;
+  min-height: 36px;
+  margin-top: var(--space-24);
   border: 0;
-  border-radius: 22px;
   background: var(--action);
   color: var(--on-action);
 }
 .button.is-primary:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
 }
 .text-button {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 36px;
-  color: var(--documented);
-  font-size: 14px;
-  font-weight: 500;
+  gap: var(--space-4);
+  min-height: var(--control);
+  color: var(--action);
+  font: 500 var(--type-support) var(--sans);
+}
+.text-button:hover {
   text-decoration: underline;
-  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-.round {
+.icon-button {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--edge);
-  border-radius: 50%;
-  background: var(--card);
-}
-.round:not(:disabled):hover {
-  background: var(--hover);
-}
-.round:disabled {
+  width: var(--control);
+  height: var(--control);
+  border-radius: 999px;
   color: var(--muted);
-  opacity: 0.45;
+}
+.icon-button:not(:disabled):hover,
+.icon-button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--ink);
+}
+.icon-button:disabled {
+  opacity: 0.4;
 }
 .segments {
   display: flex;
-  padding: 3px;
-  border-radius: 20px;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
   background: var(--field);
 }
 .segments button {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 18px;
-  font-size: 14px;
-  font-weight: 500;
+  height: 28px;
+  padding: 0 var(--space-12);
+  border-radius: 999px;
+  color: var(--muted);
+  font: 500 var(--type-support) var(--sans);
   white-space: nowrap;
 }
+.segments button:hover {
+  color: var(--ink);
+}
 .segments [aria-pressed="true"] {
-  background: var(--action);
-  color: var(--on-action);
+  background: var(--fill);
+  box-shadow: none;
+  color: var(--on-fill);
 }
 
 /* Surfaces */
 
 .card {
-  padding: 16px 18px;
+  padding: 20px;
   border: 1px solid var(--edge);
-  border-radius: 20px;
+  border-radius: var(--corner-large);
   background: var(--card);
+  box-shadow: var(--raise);
 }
-.card h2 {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+.card h2,
+.panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font: 600 var(--type-heading) var(--sans);
 }
 .card-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 6px;
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-8);
 }
 .card-head p {
   color: var(--muted);
-  font-size: 13.5px;
+  font: var(--type-meta) var(--sans);
+  font-variant-numeric: tabular-nums;
 }
 .card-head p b {
   color: var(--ink);
 }
-@media (width < 760px) {
-  .card {
-    padding: 14px 16px;
-    border-radius: 18px;
-  }
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control);
 }
 
 /* A finding that opens its details */
@@ -227,27 +268,30 @@ summary::-webkit-details-marker {
 .row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: calc(100% + 16px);
-  min-height: 44px;
-  margin: 0 -8px;
-  padding: 6px 8px;
-  border-radius: 10px;
-  font-weight: 500;
-  line-height: 1.3;
+  gap: var(--space-12);
+  width: calc(100% + 24px);
+  min-height: var(--row);
+  margin: 0 -12px;
+  padding: var(--space-8) var(--space-12);
+  border-radius: 14px;
+  font: 500 var(--type-finding) var(--sans);
 }
 .row > span {
   flex: 1;
 }
 .row small {
   color: var(--muted);
-  font-weight: 400;
 }
 .row > small {
   flex: none;
+  font-variant-numeric: tabular-nums;
 }
 .row > span > small {
   display: block;
+}
+.row > span > small .glyph {
+  display: inline-block;
+  margin: -2px 2px 0 0;
 }
 button.row:not([aria-pressed="true"]):hover {
   background: var(--hover);
@@ -265,80 +309,102 @@ button.row:not([aria-pressed="true"]):hover {
 .row.is-link {
   display: inline;
   width: auto;
-  min-height: 32px;
+  min-height: 24px;
   margin: 0;
   padding: 0;
-  border-radius: 4px;
+  border-radius: 2px;
+  font: inherit;
   text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration-color: var(--muted);
   text-underline-offset: 3px;
 }
 .row.is-link:hover {
   background: none;
-  color: var(--documented);
+  color: var(--action);
 }
 .term-tag {
-  display: inline-block;
-  color: var(--orthopedic-ink);
-  font-size: 12.5px;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--cat-orthopedics);
+  font: 500 var(--type-meta) var(--sans);
   white-space: nowrap;
 }
+.term-tag .icon {
+  width: 13px;
+  height: 13px;
+}
 .term-tag.is-unavailable {
-  color: var(--failed);
+  color: var(--status-failed);
 }
 .rows .term-tag {
-  margin-left: 8px;
+  margin-left: var(--space-8);
+  vertical-align: middle;
 }
 
 .state {
   display: flex;
-  gap: 10px;
-  padding: 10px 0;
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
 }
 .state .glyph {
-  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
 }
 .state-title {
   font-weight: 600;
 }
 .state-detail {
   color: var(--muted);
-  font-size: 14px;
+  font: var(--type-support) var(--sans);
 }
 .state .button {
-  margin-top: 8px;
+  margin-top: var(--space-8);
 }
 
-/* Encounter classes: solid, outlined, striped and dashed */
+/* Encounter classes: an icon and a hue each, and a pattern where they are drawn as blocks,
+   solid, outlined, striped and dashed. The class is always written as well. */
 
-.swatch {
-  display: inline-block;
-  flex: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
+.is-ambulatory {
+  --visit: var(--visit-ambulatory);
 }
-.swatch.is-ambulatory {
-  background: var(--ambulatory);
+.is-inpatient {
+  --visit: var(--visit-inpatient);
 }
-.swatch.is-inpatient {
-  border: 2px solid var(--inpatient);
+.is-emergency {
+  --visit: var(--visit-emergency);
 }
-.swatch.is-emergency {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--emergency) 0 2.5px,
-    transparent 2.5px 4.5px
-  );
-  box-shadow: inset 0 0 0 1px var(--emergency);
+:is(.is-other, .is-virtual, .is-home) {
+  --visit: var(--visit-other);
 }
-.swatch.is-other {
-  border: 1.5px dashed var(--muted);
+.icon.visit {
+  color: var(--visit);
+}
+.visit-tile {
+  background: color-mix(in srgb, var(--visit) 14%, transparent);
+}
+.block {
+  display: block;
+  border-radius: 4px;
+  background: var(--visit);
+}
+.block.is-inpatient {
+  border: 2.5px solid var(--visit);
+  background: none;
+}
+.block.is-emergency {
+  background: repeating-linear-gradient(135deg, var(--visit) 0 3px, transparent 3px 5px);
+  box-shadow: inset 0 0 0 1px var(--visit);
+}
+.block:is(.is-other, .is-virtual, .is-home) {
+  border: 1.5px dashed var(--visit);
+  background: none;
 }
 
 .bone {
-  background: var(--card);
+  border-radius: var(--corner);
+  background: var(--hover);
   animation: pulse 1.4s infinite alternate;
 }
 @keyframes pulse {
@@ -353,4 +419,26 @@ button.row:not([aria-pressed="true"]):hover {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Fingers need more room than a mouse. */
+@media (width < 760px), (pointer: coarse) {
+  :root {
+    --control: 44px;
+    --row: 52px;
+  }
+  .segments button {
+    height: 36px;
+  }
+}
+
+.limit-note {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  color: var(--muted);
+  font: var(--type-support) var(--sans);
+}
+.limit-note .glyph {
+  margin-top: 3px;
 }

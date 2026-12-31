@@ -97,7 +97,21 @@ export function defaultSelection({ records }: Chart): Selection {
 
 // ---- Allergy status, as one of the shapes the interface draws
 
-export type StatusKind = "documented" | "negative" | "unknown" | "failed" | "retrieved";
+export type StatusKind =
+  | "documented"
+  | "negative"
+  | "unknown"
+  | "failed"
+  | "retrieved"
+  | "not-requested"
+  | "active"
+  | "inactive";
+
+// The recorded clinical status of a condition. Anything unrecorded stays unknown.
+export function conditionKind(condition: FHIRCondition): StatusKind {
+  if (!condition.clinicalStatus?.coding?.[0]?.code) return "unknown";
+  return isListedCondition(condition) ? "active" : "inactive";
+}
 
 export function allergyKind(status: ReturnType<typeof interpretAllergies>): StatusKind {
   switch (status.status) {

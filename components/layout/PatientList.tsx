@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Icon } from "@/components/ui/Icon";
+import { CategoryIcon, Icon } from "@/components/ui/Icon";
 import type { PatientSummary } from "@/types/patient";
 import { useShell } from "./ShellContext";
 import { viewHref } from "./views";
@@ -23,7 +23,7 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
   const matches = patients.filter((p) =>
     [p.name, p.mrn, p.id].some((text) => text.toLowerCase().includes(term)),
   );
-  // About shows no patient, so choosing one there opens the intake.
+  // About shows no patient, so choosing one there opens Chart Overview.
   const view = pathname === "/about" ? "/" : pathname;
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
@@ -80,7 +80,12 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
                   {p.relevanceScore === null ? (
                     <span className="term-tag is-unavailable">Conditions unknown</span>
                   ) : (
-                    p.relevanceScore > 0 && <span className="term-tag">Orthopedic term</span>
+                    p.relevanceScore > 0 && (
+                      <span className="term-tag">
+                        <CategoryIcon of="orthopedics" />
+                        Orthopedic term
+                      </span>
+                    )
                   )}
                 </Link>
               </li>

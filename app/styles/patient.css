@@ -1,0 +1,229 @@
+/* Whose chart this is: at full size on top, then as one line once that scrolls away. */
+
+.patient-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16) var(--space-32);
+  padding: var(--space-24) 0 20px;
+}
+.patient-id {
+  flex: 1 1 320px;
+}
+.patient-bar h1 {
+  font: 600 var(--type-title) var(--sans);
+  letter-spacing: -0.04em;
+  font-weight: 500;
+}
+.patient-bar.is-full h1 {
+  font: 500 clamp(40px, 5.4cqi, 60px) / 1.06 var(--sans);
+  letter-spacing: -0.05em;
+}
+.patient-switch {
+  margin-left: -8px;
+  padding: 0 8px;
+  border-radius: var(--corner);
+  letter-spacing: inherit;
+}
+.patient-switch:hover {
+  background: var(--hover);
+}
+.patient-switch .icon {
+  display: inline-block;
+  margin-left: 10px;
+  vertical-align: 0.08em;
+  color: var(--muted);
+  width: 22px;
+  height: 22px;
+}
+.patient-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-16);
+  margin-top: var(--space-4);
+}
+.patient-facts {
+  flex-wrap: wrap;
+  gap: 0 20px;
+  width: fit-content;
+  min-height: 28px;
+  margin: 0 -8px;
+  padding: 2px 8px;
+  color: var(--muted);
+  font: 400 16px/24px var(--sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+}
+.patient-facts > span {
+  flex: none;
+}
+.patient-facts[aria-pressed="true"] {
+  color: var(--ink);
+}
+.patient-death {
+  margin-top: var(--space-4);
+  padding: 2px 10px;
+  border-radius: var(--corner-small);
+  background: var(--ink);
+  color: var(--canvas);
+  font: 600 var(--type-support) var(--sans);
+}
+.allergy-status {
+  flex: 0 1 440px;
+  width: auto;
+  min-height: 72px;
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--allergy-edge);
+  border-radius: 20px;
+  background: var(--allergy);
+  color: var(--allergy-ink);
+}
+.allergy-status b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 18px/24px var(--sans);
+  letter-spacing: -0.02em;
+  font-size: 20px;
+}
+.allergy-status .tile {
+  background: color-mix(in srgb, var(--allergy-ink) 10%, transparent);
+}
+.allergy-status :is(.icon, .glyph),
+.row.allergy-status small {
+  color: inherit;
+}
+.allergy-status small {
+  font: var(--type-support) var(--sans);
+  text-wrap: pretty;
+}
+button.row.allergy-status:hover {
+  background: color-mix(in srgb, var(--allergy) 88%, var(--allergy-ink));
+}
+button.row.allergy-status[aria-pressed="true"] {
+  background: var(--allergy);
+  box-shadow: inset 0 0 0 2px var(--allergy-ink);
+}
+.allergy-status.is-failed {
+  --allergy: #fbe3df;
+  --allergy-edge: #e7a79e;
+  --allergy-ink: #5b130c;
+}
+.allergy-status.is-negative {
+  --allergy: var(--field);
+  --allergy-edge: var(--edge);
+  --allergy-ink: var(--ink);
+}
+
+.patient-strip {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  height: 0;
+  pointer-events: none;
+}
+.patient-strip > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  height: 52px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--edge);
+  background: var(--canvas);
+  font: var(--type-body) var(--sans);
+  opacity: 0;
+  translate: 0 -8px;
+  visibility: hidden;
+  transition: 0.15s;
+}
+.patient-strip[data-shown="true"] > div {
+  opacity: 1;
+  translate: 0;
+  visibility: visible;
+}
+.patient-strip b {
+  font: 600 18px/24px var(--sans);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.patient-strip span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.patient-strip .strip-allergy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+@container main (width < 760px) {
+  .patient-bar {
+    flex-wrap: wrap;
+  }
+  .allergy-status {
+    flex: 1 1 100%;
+  }
+}
+@media (width < 760px) {
+  .patient-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-8);
+    padding: var(--space-8) 0 var(--space-16);
+  }
+  .patient-bar .logo {
+    padding: 0;
+  }
+  .patient-mode {
+    justify-self: end;
+  }
+  .patient-id,
+  .allergy-status {
+    grid-column: 1 / -1;
+  }
+  .patient-strip {
+    top: 24px;
+  }
+  .patient-strip span:not(.strip-allergy) {
+    display: none;
+  }
+  html {
+    scroll-padding-top: 92px;
+    scroll-padding-bottom: 76px;
+  }
+}
+@media (height <= 520px) {
+  .patient-strip,
+  .synthetic-strip {
+    display: none;
+  }
+}
+@container main (width >= 2100px) {
+  .patient-bar {
+    padding: 36px 0 28px;
+  }
+  .patient-bar.is-full h1 {
+    font-size: 68px;
+  }
+}
+/* With panels open, the facts keep to one line before the allergy status takes more room. */
+@container main (760px <= width < 980px) {
+  .patient-bar {
+    column-gap: var(--space-24);
+  }
+  .patient-facts {
+    column-gap: 14px;
+    font-size: 16px;
+  }
+  .allergy-status {
+    flex-basis: 370px;
+  }
+}

@@ -12,6 +12,7 @@ import {
   recordsIn,
   setRange,
   shiftRange,
+  type TimelineView,
 } from "@/lib/chart/timeline";
 import { buildChartContext, transformConditions, transformEncounters, transformPatient } from "@/lib/fhir/transforms";
 import { interpretAllergies } from "@/lib/fhir/allergies";
@@ -148,7 +149,12 @@ describe("timeline", () => {
       condition("No date", "active"),
     ],
   });
-  const t = buildTimeline(chart, DEFAULT_VIEW)!;
+  const TEN: TimelineView = { ...DEFAULT_VIEW, range: 10 };
+  const t = buildTimeline(chart, TEN)!;
+
+  it("opens on every retrieved year", () => {
+    expect(buildTimeline(chart, DEFAULT_VIEW)).toMatchObject({ from: 1999, to: 2021, showsAll: true });
+  });
 
   it("covers documented dates only", () => {
     expect([t.first, t.last, t.from, t.to]).toEqual([1999, 2021, 2012, 2021]);
@@ -172,11 +178,11 @@ describe("timeline", () => {
   });
 
   it("moves within the recorded years", () => {
-    expect(goToYear(t, DEFAULT_VIEW, 1900)).toMatchObject({ year: 1999, end: 2008 });
-    expect(goToYear(t, DEFAULT_VIEW, 2015)).toMatchObject({ year: 2015, end: null });
-    expect(shiftRange(t, DEFAULT_VIEW, 1).end).toBe(2021);
-    expect(shiftRange(t, DEFAULT_VIEW, -1).end).toBe(2016);
-    expect(buildTimeline(chart, setRange(t, DEFAULT_VIEW, "all"))).toMatchObject({ from: 1999, to: 2021, showsAll: true });
+    expect(goToYear(t, TEN, 1900)).toMatchObject({ year: 1999, end: 2008 });
+    expect(goToYear(t, TEN, 2015)).toMatchObject({ year: 2015, end: null });
+    expect(shiftRange(t, TEN, 1).end).toBe(2021);
+    expect(shiftRange(t, TEN, -1).end).toBe(2016);
+    expect(buildTimeline(chart, setRange(t, TEN, "all"))).toMatchObject({ from: 1999, to: 2021, showsAll: true });
   });
 
   it("has nothing to draw when every request failed", () => {

@@ -14,13 +14,13 @@ The intake flow is modeled on a real walk-in front desk — a waiting-room list,
 
 ## What it does
 
-- **Patient Intake** — a pre-intake briefing, what is left to confirm with the patient, active conditions with orthopedic terms first, recent encounters, and what each source request returned
-- **Patient History** — every retrieved encounter and condition on an interactive timeline. It plots documented dates only: no inferred activity between them, no invented end dates, and no claim to cover a whole life
+- **Chart Overview** — the span of the retrieved record on one line, then orthopedic findings, the last retrieved visit and what is left to confirm with the patient. Other conditions, earlier encounters and what each request returned open on demand, with their counts always in view
+- **Patient History** — every retrieved encounter and condition on an interactive timeline, with filters, which turns upright on phones. It plots documented dates only: no inferred activity between them, no invented end dates, and no claim to cover a whole life
 - **FHIR Explorer** — each raw resource next to the values OrthoIntake extracts from it. Choosing a value marks the line of source JSON it came from
 - **Details for any finding** — supporting information, source fields, retrieval status and limits, beside the record on a desktop and over it on a tablet or phone
 - **Orthopedic relevance** — marks patients and conditions whose names contain an orthopedic term. A weighted word match, not a clinical judgement
 
-Patient identity and allergy status stay on screen in every view. There is a light and a dark mode.
+Patient identity and allergy status stay on screen in every patient view. The navigation collapses, the patient directory and the details panel open and close on their own, and there is a light and a dark mode. Those layout choices are kept in the browser; patient data never is.
 
 The disclaimer is the same throughout: this organizes chart information, it does not make clinical decisions. ("Chart context only, not clinical guidance," "Verify at intake.")
 
@@ -51,7 +51,7 @@ Every view shares one chart loader, `fetchChart` in `lib/fhir/service.ts`. All f
 
 ## Stack
 
-Next.js 16, TypeScript, Tailwind CSS. Deployed on Vercel. Built with Claude Code.
+Next.js 16, TypeScript, Tailwind CSS, Lucide icons. Deployed on Vercel. Built with Claude Code.
 
 ## Local setup
 

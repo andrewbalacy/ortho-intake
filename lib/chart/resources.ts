@@ -94,9 +94,8 @@ function patientFields(patient: FHIRPatient, { intake, records }: Chart): Field[
   const official = patient.name?.findIndex((n) => n.use === "official") ?? -1;
   const n = Math.max(0, official);
   const name = patient.name?.[n];
-  const mr = patient.identifier?.findIndex((id) =>
-    id.type?.coding?.some((c) => c.code === "MR"),
-  ) ?? -1;
+  const mr =
+    patient.identifier?.findIndex((id) => id.type?.coding?.some((c) => c.code === "MR")) ?? -1;
   const id = mr >= 0 && patient.identifier?.[mr].value ? mr : 0;
   const latest = records.Encounter?.find(hasPeriod);
   const birth = patient.birthDate;
@@ -114,7 +113,13 @@ function patientFields(patient: FHIRPatient, { intake, records }: Chart): Field[
       label: "Age",
       value: birth || p.death ? describeAge(p) : NOT_RECORDED,
       paths: [...(birth ? ["birthDate"] : []), ...(p.death?.date ? ["deceasedDateTime"] : [])],
-      note: !birth ? undefined : !p.death ? "calculated today" : p.death.age === undefined ? "needs both full dates" : "calculated at death",
+      note: !birth
+        ? undefined
+        : !p.death
+          ? "calculated today"
+          : p.death.age === undefined
+            ? "needs both full dates"
+            : "calculated at death",
     },
     ...(p.death
       ? [
@@ -174,8 +179,8 @@ function conditionFields(c: FHIRCondition): Field[] {
           },
         ]),
     {
-      label: "Listed in intake",
-      value: listed ? "Yes" : "No",
+      label: "Overview group",
+      value: listed ? "Current" : "Not active",
       paths: [],
       note: `status is ${statusOf(c)}`,
     },
@@ -214,7 +219,7 @@ function encounterFields(e: FHIREncounter, _chart: Chart, index: number): Field[
     },
     { label: "Reason", value: reason ?? NOT_RECORDED, paths: reason ? ["reasonCode"] : [] },
     {
-      label: "Listed in intake",
+      label: "Listed in overview",
       value: recent ? "Yes" : "No",
       paths: [],
       note: `${recent ? "one of" : "not among"} the ${RECENT_ENCOUNTERS} most recent`,
@@ -233,7 +238,7 @@ function allergyFields(a: FHIRAllergyIntolerance): Field[] {
       paths: reactions.length ? ["reaction"] : [],
     },
     {
-      label: "Listed in intake",
+      label: "Listed in overview",
       value: isCurrentAllergy(a) ? "Yes" : "No",
       paths: [],
       note: `status is ${statusOf(a)}`,
@@ -256,13 +261,13 @@ const DEFINITIONS: {
   },
   Condition: {
     usage:
-      "Intake lists conditions whose clinical status is active or not recorded. All others are kept here and in Patient History.",
+      "Chart Overview shows every condition. Those with an active or unrecorded clinical status come first, and all others are grouped as not active.",
     name: conditionName,
     summary: statusOf,
     fields: conditionFields,
   },
   Encounter: {
-    usage: `Encounters are sorted by start date, or end date if there is no start. Intake lists the ${RECENT_ENCOUNTERS} most recent.`,
+    usage: `Encounters are sorted by start date, or end date if there is no start. Chart Overview lists the ${RECENT_ENCOUNTERS} most recent.`,
     name: encounterName,
     summary: (e) => {
       const date = encounterDate(e);
@@ -272,7 +277,7 @@ const DEFINITIONS: {
   },
   AllergyIntolerance: {
     usage:
-      "Intake lists current allergies. An empty result means unknown. Only a recorded statement counts as no known allergies.",
+      "Chart Overview lists current allergies. An empty result means unknown. Only a recorded statement counts as no known allergies.",
     name: allergyName,
     summary: statusOf,
     fields: allergyFields,
