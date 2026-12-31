@@ -417,7 +417,7 @@ function encounterSupport(chart: Chart, index: number): Supporting {
         !records.Condition
           ? "Conditions unavailable"
           : linked.length === 0
-            ? chart.gap
+            ? chart.gaps.Condition
               ? "None of the retrieved conditions is linked to this encounter"
               : "None linked to this encounter"
             : linked.map((i) => (
@@ -437,8 +437,8 @@ function encounterSupport(chart: Chart, index: number): Supporting {
   };
 }
 
-function allergySupport({ records }: Chart, index: number): Supporting {
-  const allergy = records.AllergyIntolerance![index];
+function allergySupport(chart: Chart, index: number): Supporting {
+  const allergy = chart.records.AllergyIntolerance![index];
   const reactions = reactionsOf(allergy);
   return {
     badge: <Chip kind="documented">Status: {statusOf(allergy)}</Chip>,
@@ -448,7 +448,11 @@ function allergySupport({ records }: Chart, index: number): Supporting {
       ["Verification", allergy.verificationStatus?.coding?.[0]?.code ?? NOT_RECORDED],
       ["Recorded", recordedOn(allergy.recordedDate)],
     ],
-    limits: ["Verify with the patient at intake.", !reactions.length && "No reaction is recorded."],
+    limits: [
+      "Verify with the patient at intake.",
+      !reactions.length && "No reaction is recorded.",
+      limitNote(chart, "AllergyIntolerance"),
+    ],
   };
 }
 
@@ -460,7 +464,7 @@ const ALLERGY_MEANING = {
   "no-information":
     "The request worked and returned no current allergy records. That is missing information, not a statement of no known allergies. Ask the patient.",
   unavailable:
-    "The records were not received in full, so allergy status is unknown. Ask the patient.",
+    "The response does not show that every allergy record was received, so allergy status is unknown. Ask the patient.",
 };
 const ALLERGY_LABEL = {
   documented: "Documented",
@@ -474,13 +478,14 @@ function AllergyDetails() {
   const { allergies } = chart.intake;
   const sources = chart.records.AllergyIntolerance ?? [];
   const meaning = ALLERGY_MEANING[allergies.status];
+  const withheld = allergies.status === "unavailable" && allergies.gap;
 
   return (
     <Details
       icon="allergies"
       kind="Allergies"
       title={describeAllergies(allergies).title}
-      badge={<Chip kind={allergyKind(allergies)}>{ALLERGY_LABEL[allergies.status]}</Chip>}
+      badge={<Chip kind={allergyKind(allergies)}>{withheld ? "Status unknown" : ALLERGY_LABEL[allergies.status]}</Chip>}
     >
       {meaning && (
         <Section title="What this means">
@@ -508,7 +513,8 @@ function AllergyDetails() {
             "Records are listed as received. OrthoIntake does not merge them or decide which is current.",
           allergies.status === "documented"
             ? "Verify with the patient at intake."
-            : "OrthoIntake shows no known allergies only when a record says so.",
+            : "OrthoIntake shows no known allergies only when a record says so and nothing in the response suggests that records are missing.",
+          limitNote(chart, "AllergyIntolerance"),
         ]}
       />
       <OpenInExplorer type="AllergyIntolerance" />

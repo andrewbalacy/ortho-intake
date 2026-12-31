@@ -60,7 +60,7 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
       selection: record("Condition", i),
     };
   },
-  ({ gap }) =>
+  ({ gaps: { Condition: gap } }) =>
     gap === undefined
       ? null
       : {

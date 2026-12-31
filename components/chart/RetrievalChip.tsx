@@ -1,5 +1,5 @@
 import { StatusGlyph } from "@/components/ui/Icon";
-import { conditionGapLabel, retrievalOf, type Chart, type ResourceType, type StatusKind } from "@/lib/chart/chart";
+import { gapLabel, retrievalOf, type Chart, type ResourceType, type StatusKind } from "@/lib/chart/chart";
 
 // Says what the request for a resource type returned.
 export function retrievalStatus(
@@ -9,7 +9,7 @@ export function retrievalStatus(
   const retrieval = retrievalOf(chart, type);
   if (retrieval === "failed") return { kind: "failed", text: "Request failed" };
   const count = `${chart.records[type]!.length} retrieved`;
-  const gap = type === "Condition" && conditionGapLabel(chart);
+  const gap = gapLabel(chart, type);
   if (gap) return { kind: "unknown", text: `${count}, ${gap}` };
   return { kind: retrieval === "empty" ? "unknown" : "retrieved", text: count };
 }

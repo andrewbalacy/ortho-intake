@@ -39,7 +39,8 @@ An empty allergy result, a failed request and a documented "no known allergies" 
 | "No known allergies" recorded in the chart | No known allergies, documented in chart |
 | No allergy records | Allergy status unknown, ask the patient |
 | Allergies recorded | The list, marked if it may be incomplete |
-| Request failed or returned part of the data | Unavailable, allergy status unknown |
+| Request failed | Unavailable, allergy status unknown |
+| The list is, or may be, incomplete and no allergy is recorded | Allergy status unknown, even if a record says "no known allergies" |
 
 The allergy rules live in `lib/fhir/allergies.ts`. Conditions and encounters follow the same principle: a failed request shows as unavailable, never as an empty chart.
 
