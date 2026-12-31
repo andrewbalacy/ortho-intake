@@ -8,7 +8,7 @@ import SelectButton from "@/components/chart/SelectButton";
 import { CategoryIcon, Icon, StatusGlyph, VisitIcon } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import { buildBriefing, describeStatuses } from "@/lib/chart/briefing";
-import { record, withdrawnNote } from "@/lib/chart/chart";
+import { record } from "@/lib/chart/chart";
 import { className, nameOf, summaryOf } from "@/lib/chart/resources";
 import { encounterReason } from "@/lib/fhir/transforms";
 import type { ChartData } from "@/types/chart";
@@ -195,9 +195,6 @@ function Overview() {
           <section id="drawer" className="card drawer" aria-label={shown.title}>
             <h2>{shown.title}</h2>
             {shown.body}
-            {shown.id === "past" && withdrawnNote(chart) && (
-              <p className="fine">{withdrawnNote(chart)}</p>
-            )}
             {["active", "unrecorded", "past"].includes(shown.id) && (
               <LimitNote chart={chart} type="Condition" />
             )}

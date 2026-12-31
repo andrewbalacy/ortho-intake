@@ -60,7 +60,7 @@ export default function Timeline({
         >
           {failed
             ? "Requests for conditions or encounters failed. This says nothing about the chart."
-            : "The requests worked and returned no condition or encounter with a date."}
+            : "The requests worked, and no condition or encounter to list here has a date."}
         </StateMessage>
         {note && <p className="muted">{note}</p>}
         {withdrawnNote(chart) && <p className="muted">{withdrawnNote(chart)}</p>}

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildChart, defaultSelection } from "@/lib/chart/chart";
+import { buildChart, defaultSelection, record } from "@/lib/chart/chart";
 import { openQuestions } from "@/lib/chart/checks";
 import { fieldsOf, summaryOf } from "@/lib/chart/resources";
 import { buildTimeline, conditionRows, DEFAULT_VIEW, openBefore } from "@/lib/chart/timeline";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
-import { renderExplorer, renderHistory, renderOverview, section, textOf } from "./render";
+import { renderDetails, renderExplorer, renderHistory, renderOverview, section, textOf } from "./render";
 
 // All records below are invented for these tests.
 const condition = (text: string, verification?: string, more: object = {}) => ({
@@ -59,7 +59,8 @@ describe.each(["refuted", "entered-in-error"])("a condition marked %s", (verific
     const history = textOf(renderHistory(data));
     expect(history).not.toContain("Fracture of ankle");
     expect(history).toMatch(/ All 1 Active 1 /);
-    expect(history).toContain(NOTE);
+    // Once for each layout the server sends, desktop and phone.
+    expect(history.split(NOTE)).toHaveLength(3);
     // The strip above the overview counts what it draws.
     expect(textOf(renderOverview(data))).toMatch(/0 encounters, 1 condition /);
   });
@@ -107,6 +108,25 @@ it.each([undefined, "confirmed", "unconfirmed", "provisional", "differential"])(
     expect(textOf(renderHistory(data))).not.toContain("left out here");
   },
 );
+
+it("is mentioned in Chart Overview beside other findings too", async () => {
+  const refuted = condition("Knee fracture", "refuted");
+  for (const other of ["Gout", "Osteoarthritis of hip"]) {
+    const { data } = await load(refuted, condition(other));
+    expect(section(renderOverview(data), "statement-ortho")).toContain(NOTE);
+  }
+});
+
+it("is labelled where an encounter links to it", async () => {
+  const { data } = await load(
+    condition("Knee fracture", "refuted", { encounter: { reference: "Encounter/e1" } }),
+  );
+  data.encounters.resources = [{ resourceType: "Encounter", id: "e1" }];
+  expect(renderDetails(data, record("Encounter", 0))).toContain("Knee fracture (refuted)");
+  const details = renderDetails(data, record("Condition", 0));
+  expect(details).toContain("Verification: refuted");
+  expect(details).toContain("Chart Overview and Patient History leave it out");
+});
 
 it("counts several records together", async () => {
   const { data } = await load(condition("A", "refuted"), condition("B", "entered-in-error"));
