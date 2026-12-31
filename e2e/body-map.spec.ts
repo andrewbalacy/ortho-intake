@@ -331,6 +331,20 @@ for (const [width, height] of [[844, 390], [640, 360]]) test(`a phone on its sid
   await expect(review(page)).toContainText("medial aspect of the left knee for pain");
 });
 
+for (const [width, height] of [[320, 568], [640, 360], [390, 844]])
+  test(`all names can be pressed on a screen of ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await start(page, "sim-s4", "Shoulder", "Left");
+    await openMap(page);
+    await tap(page, 178, 172);
+    await say(page, "Other name");
+    const boxes = await map(page).locator(".body-tray button").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return { name: b.textContent, x: r.x, y: r.y, right: r.right, bottom: r.bottom }; }));
+    for (const [i, a] of boxes.entries())
+      for (const b of boxes.slice(i + 1)) expect(a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.bottom - 1 && b.y < a.bottom - 1, `${a.name} over ${b.name}`).toBe(false);
+    const hidden = await map(page).locator(".body-name button").evaluateAll((all) => all.filter((b) => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }).map((b) => b.textContent));
+    expect(hidden).toEqual([]);
+  });
+
 // ---- Layout and accessibility
 
 for (const width of [320, 390])

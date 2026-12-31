@@ -200,7 +200,7 @@ export function writeHpi(visit: Visit): Sentence[][] {
       const spots = (a("spots")?.picks ?? []).filter((id) => id !== "no-pain" && !said("spots", id) && !(id === "one-spot" && shown.size && !unshown));
       const noPain = has(v, "spots", "no-pain");
       // Beside a marker on one of two knees, it is said that the buttons were about both.
-      const pain = c.side === "both" && marks.length ? (unshown && spots.includes("one-spot") ? `the ${unshown} ${regionOf(c.region).noun} pain` : `the pain in ${the(c)}`) : many ? `the ${nameOf(c)} pain` : "the pain";
+      const pain = c.side === "both" && marks.length ? `the pain in ${the(c)}` : many ? `the ${nameOf(c)} pain` : "the pain";
       const where = spots.includes("all-over") ? " is diffuse" : spots.some((id) => id !== "one-spot") ? ` is located at ${placesIn(v.words("spots").filter((_, i) => spots.includes(a("spots")!.picks[i])))}` : "";
       const symptoms = v.words("symptoms").filter((_, i) => !said("symptoms", v.any("symptoms")!.picks[i]));
       const limits = has(v, "limits", "no-limits") ? [] : v.words("limits");
@@ -209,7 +209,11 @@ export function writeHpi(visit: Visit): Sentence[][] {
       const used = [...(symptoms.length ? [v.key("symptoms")] : []), ...(hard ? [v.key("limits")] : [])];
       if (hurts(v) && spots.length) {
         const vague = spots.includes("one-spot");
-        if (!vague) say(`${pain}${where}${along && `, with ${along}`}`, v.key("spots"), ...used);
+        // What else was said is about both, and only the place on the other one is missing.
+        if (vague && unshown) {
+          if (along) say(`${many ? `for ${the(c)}, reports` : "reports"} ${along}`, ...used);
+          say(`the exact location of the pain on the ${unshown} side was not recorded`, v.key("spots"));
+        } else if (!vague) say(`${pain}${where}${along && `, with ${along}`}`, v.key("spots"), ...used);
         else if (along) say(`${pain} is associated with ${along}; exact location not recorded`, v.key("spots"), ...used);
         else say(`the exact location of ${pain} was not recorded`, v.key("spots"));
       } else if (along) say(`${many ? `for ${the(c)}, reports` : "reports"} ${along}`, ...used);

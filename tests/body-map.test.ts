@@ -367,7 +367,10 @@ describe("found by the independent review", () => {
   it("no exact spot holds only for the knee that was not shown", () => {
     const vague = press(both(), "spots", "one-spot");
     const one = point(vague, "knee-front", "inner", ["pain"], "left");
-    expect(text(one)).toContain("The exact location of the right knee pain was not recorded.");
+    expect(text(one)).toContain("The exact location of the pain on the right side was not recorded.");
+    expect(text(press(press(one, "symptoms", "swelling"), "limits", "walking"))).toContain(
+      "for pain. Reports swelling and difficulty walking. The exact location of the pain on the right side was not recorded.",
+    );
     expect(text(point(one, "knee-front", "outer", ["pain"], "right"))).not.toContain("not recorded");
   });
   it("asks again if the buttons name one leg and the map only the other", () => {

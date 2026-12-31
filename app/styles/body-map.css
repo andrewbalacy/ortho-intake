@@ -185,6 +185,8 @@
 /* Always as tall as with a marker in it, so that the drawing does not jump under the finger. */
 .body-tray {
   display: grid;
+  flex: none;
+  grid-auto-rows: max-content;
   align-content: start;
   gap: var(--space-8);
   min-height: 156px;
@@ -337,15 +339,15 @@
     font-size: 13px;
   }
 }
-@media (height < 640px) {
+@media (height <= 660px) {
   .body-map[open] {
     overflow: auto;
     scroll-padding-bottom: 72px; /* the buttons that stay at the bottom */
   }
   .body-map .body-stage {
     flex: none;
-    height: 33dvh;
-    min-height: 170px;
+    height: 30dvh;
+    min-height: 160px;
   }
   .body-drawing {
     touch-action: pan-y;
