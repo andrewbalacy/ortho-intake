@@ -67,6 +67,7 @@
   ],
   "outsideEvaluation": {
     "state": "denied",
+    "scope": "today's concerns",
     "by": "patient"
   },
   "treatments": [

@@ -41,8 +41,10 @@ const CONDITION_FETCH_COUNT = 50;
 // the source's first patient.
 async function resolvePatient(
   source: FhirSource,
-  patientId?: string,
+  patientId?: string | string[],
 ): Promise<FHIRPatient> {
+  // An address that names two patients names none.
+  if (Array.isArray(patientId)) notFound();
   const id = patientId || source.defaultPatientId();
   if (id) {
     // An ID that belongs to another source is unknown here, and is never sent.
@@ -136,7 +138,7 @@ function toGroup<T>(result: PromiseSettledResult<FHIRBundle<T>>): ResourceGroup<
 // Individual failures are tolerated and reported as unavailable, never as empty.
 // Every view uses this one loader, so they always agree.
 export async function fetchChart(
-  patientId?: string,
+  patientId?: string | string[],
   source: FhirSource = sandbox,
 ): Promise<ChartData> {
   const patient = await resolvePatient(source, patientId);

@@ -2,19 +2,16 @@ import { readdirSync, readFileSync } from "node:fs";
 import { indexStructureDefinitionBundle, validateResource } from "@medplum/core";
 import { readJson } from "@medplum/definitions";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { buildChart, record, standingConditions, type Selection } from "@/lib/chart/chart";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { ageText } from "@/lib/fhir/age";
+import { conditionName, isWithdrawn, statusGroup } from "@/lib/fhir/transforms";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
 import type { FHIRPatient } from "@/lib/fhir/types";
 import { simulation } from "@/lib/simulation/source";
 import { SIMULATED_TODAY } from "@/lib/simulation/today";
+import { renderDetails, renderHistory, renderOverview, section, textOf } from "./render";
 import { KINDS, STATES, visitProblems, type Visit } from "@/lib/simulation/visit";
-
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    throw new Error("not found");
-  },
-}));
 
 const ROOT = "data/simulation/v1";
 const read = (path: string) => JSON.parse(readFileSync(`${ROOT}/${path}`, "utf8"));
@@ -33,6 +30,7 @@ interface Case {
     orthopedic: string[];
     encounters: number;
     allergyConflict?: true;
+    leftOut?: string[]; // on file, but ruled out or entered in error
   };
 }
 type Resource = { resourceType: string; id: string; [key: string]: unknown };
@@ -113,11 +111,26 @@ describe.each(cases)("chart $id", (c) => {
   it("holds no contact details and nothing from the day of the visit or later", () => {
     for (const key of ["address", "telecom", "contact", "photo"])
       expect(valuesOf(chart, key)).toEqual([]);
-    const dates = ["birthDate", "onsetDateTime", "recordedDate", "start", "end"].flatMap((k) =>
+    const dates = ["birthDate", "onsetDateTime", "abatementDateTime", "recordedDate", "start", "end"].flatMap((k) =>
       valuesOf(chart, k),
     ) as string[];
     expect(dates.length).toBeGreaterThan(0);
     for (const date of dates) expect(date < SIMULATED_TODAY).toBe(true);
+  });
+
+  it("dates every condition in a possible order", () => {
+    // Compared to the precision both dates have, so 2019 is not after 2019-10-08.
+    const inOrder = (a?: unknown, b?: unknown) => {
+      if (!a || !b) return true;
+      const length = Math.min(String(a).length, String(b).length);
+      return String(a).slice(0, length) <= String(b).slice(0, length);
+    };
+    const born = resources[0].birthDate;
+    for (const r of resources.filter((r) => r.resourceType === "Condition")) {
+      expect(inOrder(born, r.onsetDateTime), `${r.id} starts before birth`).toBe(true);
+      expect(inOrder(r.onsetDateTime, r.recordedDate), `${r.id} is recorded before it starts`).toBe(true);
+      expect(inOrder(r.onsetDateTime, r.abatementDateTime), `${r.id} ends before it starts`).toBe(true);
+    }
   });
 
   it("reads as the manifest expects, whatever today is, without the network", async () => {
@@ -126,8 +139,10 @@ describe.each(cases)("chart $id", (c) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     for (const today of ["2026-12-30", "2041-07-04"]) {
       vi.setSystemTime(new Date(today));
-      const { intake, conditions, encounters } = await fetchChart(c.patientId, simulation);
-      const names = conditions.resources.map((r) => r.code!.text!);
+      const data = await fetchChart(c.patientId, simulation);
+      const { intake, conditions, encounters } = data;
+      const names = standingConditions(buildChart(data)).map(conditionName);
+      const leftOut = conditions.resources.filter(isWithdrawn).map(conditionName);
       const { expected } = c;
       expect(intake.patient.name).toBe(expected.name);
       expect(ageText(intake.patient.age!)).toBe(expected.age);
@@ -137,6 +152,7 @@ describe.each(cases)("chart $id", (c) => {
       expect(allergies.status === "documented" && Boolean(allergies.denial)).toBe(
         Boolean(expected.allergyConflict),
       );
+      expect(leftOut).toEqual(expected.leftOut ?? []);
       expect(names.sort()).toEqual([...expected.conditions].sort());
       expect(names.filter(hasSpecialtyTerm)).toEqual([...expected.orthopedic].sort());
       expect(encounters.resources).toHaveLength(expected.encounters);
@@ -146,6 +162,159 @@ describe.each(cases)("chart $id", (c) => {
     }
     expect(network).not.toHaveBeenCalled();
   });
+});
+
+// The one thing each case exists for. The files must keep it, and the application must show it.
+describe("what each case is for", () => {
+  const visitOf = (id: string): Visit => read(`visits/${id}.json`);
+  const answer = (id: string, question: string, concern = 0) =>
+    visitOf(id).concerns[concern].answers.find((a) => a.question === question)!;
+  const load = (id: string) => fetchChart(`sim-${id}`, simulation);
+  const overview = async (id: string) => textOf(renderOverview(await load(id)));
+  const condition = async (id: string, name: string) =>
+    (await load(id)).conditions.resources.find((r) => conditionName(r) === name)!;
+
+  const CASES: Record<string, () => void | Promise<void>> = {
+    k1: async () => {
+      expect(await overview("k1")).toContain("Allergy status unknown");
+      expect(await overview("k1")).not.toMatch(/no known allergies|no conditions/i);
+    },
+    k2: async () => {
+      expect(visitOf("k2").concerns[0].side).toBe("left");
+      expect(await overview("k2")).toContain("Osteoarthritis of right knee");
+    },
+    k3: () => {
+      const { inventory } = cases.find((c) => c.id === "k3")!;
+      expect([inventory.Condition, inventory.Encounter]).toEqual([28, 40]);
+      expect(visitOf("k3").concerns.map((c) => c.side)).toEqual(["both"]);
+    },
+    k4: async () => {
+      const osteoarthritis = await condition("k4", "Osteoarthritis of left knee");
+      expect([osteoarthritis.onsetDateTime, osteoarthritis.recordedDate]).toEqual(["2019", "2019-10-08"]);
+      const details = renderDetails(await load("k4"), record("AllergyIntolerance", 0));
+      expect(details).toContain("Sulfonamide antibiotic");
+      expect(details).toContain("Rash");
+    },
+    k5: async () => {
+      expect((await condition("k5", "History of left knee replacement")).onsetDateTime).toBe("2026-11-04");
+      expect(visitOf("k5").concerns[0].staffReview).toBe(true);
+    },
+    s1: async () => {
+      expect(visitOf("s1").concerns[0].region).toBe("shoulder");
+      expect(await overview("s1")).not.toMatch(/shoulder/i);
+    },
+    s2: async () => {
+      const { reportedResult, imaging } = visitOf("s2").outsideEvaluation;
+      expect(reportedResult).toBe("Results not explained yet");
+      expect(imaging).toMatchObject([
+        { modality: "MRI", taken: "answered", report: "not-available", images: "not-available" },
+      ]);
+      expect(JSON.stringify(read("charts/s2.json"))).not.toMatch(/MRI|shoulder/i);
+    },
+    s3: async () => {
+      const dislocation = await condition("s3", "Dislocation of right shoulder");
+      expect(dislocation.clinicalStatus!.coding![0].code).toBe("recurrence");
+      expect(statusGroup(dislocation)).toBe("active");
+    },
+    s4: () => {
+      const visit = visitOf("s4");
+      expect([visit.registration.by, visit.registration.side, visit.concerns[0].side]).toEqual([
+        "front-desk",
+        "left",
+        "right",
+      ]);
+    },
+    l1: async () => {
+      expect((await condition("l1", "Low back pain")).onsetDateTime).toBe("2021-05-10");
+      expect(answer("l1", "onset").value).toBe("2026-12-26");
+    },
+    l2: () => {
+      expect(answer("l2", "symptoms").value).toContain("both legs");
+      expect(visitOf("l2").concerns[0].staffReview).toBe(true);
+    },
+    l3: () => {
+      const { medications } = visitOf("l3");
+      expect(medications!.state).toBe("unsure");
+      expect(medications!.words).toBeTruthy();
+    },
+    n1: async () => {
+      expect(answer("n1", "onset").state).toBe("unsure");
+      for (const c of (await load("n1")).conditions.resources)
+        expect([c.onsetDateTime, c.recordedDate]).toEqual([undefined, undefined]);
+    },
+    w1: async () => {
+      const { by, reportedResult, records } = visitOf("w1").outsideEvaluation;
+      expect([by, records]).toEqual(["patient", "not-available"]);
+      expect(reportedResult).toContain("Told that nothing was broken");
+      expect(JSON.stringify(read("charts/w1.json"))).not.toMatch(/right wrist/i);
+    },
+    w2: async () => {
+      expect(await overview("w2")).toContain("Penicillin");
+      expect(await overview("w2")).toContain("Records conflict");
+    },
+    w3: () => {
+      const visit = visitOf("w3");
+      const asked = visit.concerns[0].answers.filter((a) => a.state !== "not-asked");
+      expect(new Set([visit.registration.by, ...asked.map((a) => a.by)])).toEqual(new Set(["parent"]));
+    },
+    w4: () => {
+      expect(answer("w4", "mechanism")).toEqual({
+        question: "mechanism",
+        state: "declined",
+        by: "patient",
+      });
+    },
+    f1: async () => {
+      const data = await load("f1");
+      expect((await condition("f1", "Fracture of right ankle")).verificationStatus!.coding![0].code).toBe("refuted");
+      for (const html of [renderOverview(data), renderHistory(data)])
+        expect(textOf(html)).not.toContain("Fracture of right ankle");
+      expect(section(renderOverview(data), "statement-ortho")).toContain("1 condition record marked refuted");
+    },
+    f2: async () => {
+      expect(await overview("f2")).toContain("No current allergy record");
+      expect(await overview("f2")).not.toMatch(/no known allergies/i);
+    },
+    h1: async () => {
+      expect((await load("h1")).patient.birthDate).toBe("1952");
+      expect(answer("h1", "onset").value).toBe("A few months");
+    },
+    h2: async () => {
+      const data = await load("h2");
+      const details: Selection = record("AllergyIntolerance", 0);
+      expect(renderDetails(data, details)).toMatch(/unconfirmed/i);
+      const sameDay = data.intake.recentEncounters!.slice(0, 2);
+      expect(sameDay.map((e) => e.type)).toEqual(["Follow-up visit", "Nurse visit"]);
+      expect(sameDay[0].date).toBe(sameDay[1].date);
+    },
+    e1: async () => {
+      const tendinitis = await condition("e1", "Tendinitis of right elbow");
+      expect(tendinitis.clinicalStatus).toBeUndefined();
+      expect(statusGroup(tendinitis)).toBe("unrecorded");
+      expect(visitOf("e1").concerns.map((c) => [c.region, c.event])).toEqual([
+        ["elbow", undefined],
+        ["foot", "stubbed-toe"],
+      ]);
+    },
+    c1: () => {
+      expect(visitOf("c1").concerns.map((c) => [c.region, c.event, c.staffReview])).toEqual([
+        ["ribs", "stool-fall", true],
+        ["knee", "stool-fall", undefined],
+      ]);
+    },
+    c2: () => {
+      expect(visitOf("c2").concerns.map((c) => [c.region, c.staffReview])).toEqual([
+        ["head", true],
+        ["wrist", undefined],
+      ]);
+    },
+  };
+
+  it("covers every case", () => {
+    expect(Object.keys(CASES).sort()).toEqual(cases.map((c) => c.id).sort());
+  });
+
+  it.each(cases)("$id: $purpose", (c) => CASES[c.id]());
 });
 
 describe("the cohort", () => {
@@ -212,6 +381,25 @@ describe("visits", () => {
     ]);
   });
 
+  it("notices an outside evaluation that is denied without saying for what", () => {
+    const visit: Visit = read("visits/k5.json");
+    delete visit.outsideEvaluation.imaging![0].scope;
+    expect(visitProblems(visit)).toEqual(["knee imaging is denied without saying for what"]);
+    const other: Visit = read("visits/k1.json");
+    delete other.outsideEvaluation.scope;
+    expect(visitProblems(other)).toEqual(["outside evaluation is denied without saying for what"]);
+  });
+
+  it("is read by no screen", () => {
+    const code = ["app", "components", "lib"].flatMap((dir) =>
+      readdirSync(dir, { recursive: true, encoding: "utf8" })
+        .filter((f) => /\.tsx?$/.test(f))
+        .map((f) => readFileSync(`${dir}/${f}`, "utf8")),
+    );
+    expect(code.length).toBeGreaterThan(50);
+    for (const text of code) expect(text).not.toMatch(/(from|import\(?|require\()\s*["'`][^"'`]*visits\//);
+  });
+
   it("holds Eleanor Bennett's approved presentation, and nothing inferred from it", () => {
     const visit: Visit = read("visits/k4.json");
     const [knee, wrist] = visit.concerns;
@@ -227,6 +415,8 @@ describe("visits", () => {
     expect(state(knee, "location").value).toBe("Inner side of the left knee");
     expect(state(knee, "symptoms").value).toBe("Pain and swelling");
     expect(state(knee, "function").value).toBe("Difficulty bearing weight");
+    expect(state(wrist, "location").value).toBe("Right wrist");
+    expect(state(wrist, "symptoms").value).toBe("Pain");
     expect(state(wrist, "function").value).toBe("Difficulty gripping");
     // The denial covers the legs. Nothing was asked about the arm, so nothing is denied there.
     expect(state(knee, "numbness-tingling")).toMatchObject({ state: "denied", scope: "both legs" });
@@ -237,9 +427,14 @@ describe("visits", () => {
       ["Tylenol", "Minimal relief"],
       ["Ibuprofen", "Minimal relief"],
     ]);
-    const { records, imaging, reportedResult } = visit.outsideEvaluation;
+    const { facility, records, imaging, reportedResult } = visit.outsideEvaluation;
+    expect(facility).toMatch(/urgent care/);
     expect(records).toBe("not-available");
-    expect(imaging!.every((i) => i.report === "not-available" && i.images === "not-available")).toBe(true);
+    const missing = { report: "not-available", images: "not-available" };
+    expect(imaging).toEqual([
+      { region: "knee", side: "left", taken: "answered", modality: "X-ray", ...missing },
+      { region: "wrist", side: "right", taken: "unsure", ...missing },
+    ]);
     expect(reportedResult).toBeUndefined();
     // Her old diagnosis stays in the chart.
     expect(JSON.stringify(visit)).not.toMatch(/arthritis/i);
@@ -255,8 +450,8 @@ describe("the simulation as a source", () => {
   });
 
   it("does not know sandbox patients or missing ones", async () => {
-    await expect(fetchChart("synthetic-1", simulation)).rejects.toThrow("not found");
-    await expect(fetchChart("sim-k99", simulation)).rejects.toThrow("not found");
+    await expect(fetchChart("synthetic-1", simulation)).rejects.toThrow("404");
+    await expect(fetchChart("sim-k99", simulation)).rejects.toThrow("404");
   });
 
   it("says when a page leaves records out", async () => {

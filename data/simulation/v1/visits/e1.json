@@ -7,7 +7,13 @@
     "reason": "Right elbow, and my left big toe while I'm here",
     "by": "patient"
   },
-  "events": [],
+  "events": [
+    {
+      "id": "stubbed-toe",
+      "description": "Stubbed the left big toe on a door",
+      "date": "2026-12-20"
+    }
+  ],
   "concerns": [
     {
       "id": "right-elbow",
@@ -70,6 +76,7 @@
       "primary": false,
       "region": "foot",
       "side": "left",
+      "event": "stubbed-toe",
       "answers": [
         {
           "question": "mechanism",
@@ -118,6 +125,7 @@
   ],
   "outsideEvaluation": {
     "state": "denied",
+    "scope": "today's concerns",
     "by": "patient"
   },
   "treatments": [

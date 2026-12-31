@@ -62,6 +62,14 @@ describe("reading from a source", () => {
     expect(network).not.toHaveBeenCalled();
   });
 
+  it("opens nobody when the address names two patients", async () => {
+    const network = vi.fn();
+    vi.stubGlobal("fetch", network);
+    for (const source of [sandbox, simulation])
+      await expect(fetchChart(["p-1", "sim-k4"], source)).rejects.toThrow("404");
+    expect(network).not.toHaveBeenCalled();
+  });
+
   it("counts ages to the source's own date, whatever today is", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2040-06-01"));

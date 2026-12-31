@@ -1623,7 +1623,7 @@
         },
         "reasonCode": [
           {
-            "text": "Diabetes follow-up"
+            "text": "Blood pressure check"
           }
         ]
       }
@@ -2703,7 +2703,7 @@
         },
         "type": [
           {
-            "text": "Office visit"
+            "text": "Virtual visit"
           }
         ],
         "subject": {
