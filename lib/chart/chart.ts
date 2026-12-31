@@ -69,6 +69,8 @@ function conditionGapNote({ gap, records }: Chart): string | undefined {
     return gap.total === undefined
       ? `${retrieved}. The server offers another page, so this list is incomplete.`
       : `${count} of ${plural(gap.total, "condition")} retrieved. The server reports more, so this list is incomplete.`;
+  if (gap.because === "total-mismatch")
+    return `${retrieved}, but the server reported a total of ${gap.total}. The two disagree, so this list may be incomplete.`;
   return gap.because === "full-page"
     ? `${retrieved}, the most one request returns. The server did not say whether others exist, so this list may be incomplete.`
     : `${retrieved}. The response also held something other than condition records, so this list may be incomplete.`;

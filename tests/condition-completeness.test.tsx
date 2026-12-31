@@ -1,16 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { retrievalStatus } from "@/components/chart/RetrievalChip";
+import { buildChart } from "@/lib/chart/chart";
 import { fetchChart } from "@/lib/fhir/service";
 import { renderExplorer, renderHistory, renderOverview, section, textOf } from "./render";
 
 // All records below are invented for these tests.
 interface Response {
   count: number;
-  total?: number;
+  total?: number | null;
   nextPage?: boolean;
   serverMessage?: boolean;
+  undated?: boolean;
 }
 
-function stubConditions({ count, total, nextPage, serverMessage }: Response) {
+function stubConditions({ count, total, nextPage, serverMessage, undated }: Response) {
   vi.stubGlobal("fetch", async (input: string) => {
     const path = new URL(input).pathname;
     if (path.startsWith("/Patient/"))
@@ -22,7 +25,7 @@ function stubConditions({ count, total, nextPage, serverMessage }: Response) {
         id: `condition-${i}`,
         code: { text: `Finding ${i}` },
         clinicalStatus: { coding: [{ code: "active" }] },
-        onsetDateTime: `${1960 + i}-01-01`,
+        onsetDateTime: undated ? undefined : `${1960 + i}-01-01`,
       },
     }));
     return Response.json({
@@ -95,7 +98,18 @@ describe("a condition list the server says is cut off", () => {
   });
 
   it("says so even when nothing arrived", async () => {
-    expect((await render({ count: 0, total: 4 })).findings).toContain("0 of 4 conditions retrieved.");
+    const { data, findings, history } = await render({ count: 0, total: 4 });
+    for (const view of [findings, history]) expect(view).toContain("0 of 4 conditions retrieved.");
+    expect(retrievalStatus(buildChart(data), "Condition")).toEqual({
+      kind: "unknown",
+      text: "0 retrieved, incomplete",
+    });
+  });
+
+  it("says so in Patient History even when no condition has a date", async () => {
+    const { history } = await render({ count: 2, total: 9, undated: true });
+    expect(history).toContain("No dated records");
+    expect(history).toContain("2 of 9 conditions retrieved.");
   });
 });
 
@@ -108,6 +122,20 @@ describe("a condition list that may be cut off", () => {
     expect(ask).toContain("Condition list May be incomplete. Others may exist");
     expect(overview).toContain("50 conditions (may be incomplete)");
     expect(overview).not.toContain("is incomplete");
+  });
+
+  it.each([0, 10])("does not trust a total of %i when 50 arrived", async (total) => {
+    const { data, findings, history } = await render({ count: 50, total });
+    expect(data.conditions.gap).toEqual({ certain: false, because: "total-mismatch", total });
+    for (const view of [findings, history])
+      expect(view).toContain(
+        `50 conditions retrieved, but the server reported a total of ${total}. The two disagree, so this list may be incomplete.`,
+      );
+  });
+
+  it("treats a null total as no total", async () => {
+    const { data } = await render({ count: 50, total: null });
+    expect(data.conditions.gap).toEqual({ certain: false, because: "full-page" });
   });
 
   it("does not count a server message as a condition", async () => {

@@ -12,7 +12,8 @@ import type { IntakeData } from "@/types/patient";
 // which is not the same as the patient's whole history.
 export type ListGap =
   | { certain: true; total?: number }
-  | { certain: false; because: "full-page" | "server-message" };
+  | { certain: false; because: "full-page" | "server-message" }
+  | { certain: false; because: "total-mismatch"; total: number };
 
 export interface ResourceGroup<T> {
   ok: boolean;

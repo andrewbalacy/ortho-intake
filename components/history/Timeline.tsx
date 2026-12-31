@@ -50,6 +50,7 @@ export default function Timeline({
 
   if (!t) {
     const failed = !Encounter || !Condition;
+    const note = limitNote(chart, "Condition");
     return (
       <section className="card">
         <h2>Available record history</h2>
@@ -61,6 +62,7 @@ export default function Timeline({
             ? "Requests for conditions or encounters failed. This says nothing about the chart."
             : "The requests worked and returned no condition or encounter with a date."}
         </StateMessage>
+        {note && <p className="muted">{note}</p>}
       </section>
     );
   }
