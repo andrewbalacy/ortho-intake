@@ -9,6 +9,7 @@ import RetryButton from "@/components/ui/RetryButton";
 import { StatusGlyph } from "@/components/ui/Icon";
 import {
   allergyKind,
+  limitNote,
   record,
   retrievalOf,
   type Chart,
@@ -317,7 +318,8 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
   };
 }
 
-function encounterSupport({ records }: Chart, index: number): Supporting {
+function encounterSupport(chart: Chart, index: number): Supporting {
+  const { records } = chart;
   const encounter = records.Encounter![index];
   const reason = encounterReason(encounter);
   const linked = (records.Condition ?? []).flatMap((c, i) =>
@@ -344,6 +346,7 @@ function encounterSupport({ records }: Chart, index: number): Supporting {
       ],
     ],
     limits: [
+      limitNote(chart, "Encounter"),
       !reason && "No reason is recorded for this encounter.",
       encounterDate(encounter)
         ? "Order comes from the start date, or the end date if there is no start."
@@ -443,6 +446,7 @@ function SourceDetails({ type }: { type: ResourceType }) {
         items={[
           kind === "failed" && FAILED,
           kind === "unknown" && "An empty result is missing information, not a negative finding.",
+          limitNote(chart, type),
           "OrthoIntake does not request medications, procedures or imaging.",
         ]}
       />

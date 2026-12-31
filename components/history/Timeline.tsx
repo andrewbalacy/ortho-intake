@@ -7,7 +7,7 @@ import SelectButton from "@/components/chart/SelectButton";
 import { useShell } from "@/components/layout/ShellContext";
 import { Icon } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
-import { record, type Chart } from "@/lib/chart/chart";
+import { limitNote, record, type Chart } from "@/lib/chart/chart";
 import {
   clamp,
   conditionRows,
@@ -192,7 +192,7 @@ export default function Timeline({ chart, timeline: t, view, onView, yearPanel }
       <p className="fine">
         Only documented dates are plotted. An empty year means no retrieved records, not that no
         care took place. An active status is as of retrieval and does not show a condition was
-        continuous.
+        continuous. {limitNote(chart, "Encounter")}
         {undatedEncounters.length > 0 &&
           ` ${plural(undatedEncounters.length, "encounter")} without a date cannot be placed here.`}
       </p>
