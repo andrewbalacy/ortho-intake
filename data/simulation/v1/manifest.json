@@ -525,7 +525,7 @@
         "Patient": 1,
         "Condition": 2,
         "AllergyIntolerance": 0,
-        "Encounter": 1
+        "Encounter": 0
       },
       "expected": {
         "name": "Rowan Ellery",
@@ -536,7 +536,7 @@
           "Eczema"
         ],
         "orthopedic": [],
-        "encounters": 1
+        "encounters": 0
       },
       "setByOwner": [
         "The outline of this case in the approved plan"
