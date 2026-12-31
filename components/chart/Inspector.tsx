@@ -25,6 +25,7 @@ import {
   type Selection,
 } from "@/lib/chart/chart";
 import {
+  allergyStatusOf,
   className as encounterClass,
   encounterDate,
   eventDate,
@@ -38,7 +39,7 @@ import {
 } from "@/lib/chart/resources";
 import { formatDate, plural } from "@/lib/dates";
 import { DETAILS_WIDTH, setLayout } from "@/lib/layout";
-import { describeAllergies } from "@/lib/fhir/allergies";
+import { describeAllergies, hasOnlyOldRecords, isCurrentAllergy } from "@/lib/fhir/allergies";
 import { conditionName, encounterReason, isListedCondition } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { useChart } from "./ChartContext";
@@ -441,7 +442,11 @@ function allergySupport(chart: Chart, index: number): Supporting {
   const allergy = chart.records.AllergyIntolerance![index];
   const reactions = reactionsOf(allergy);
   return {
-    badge: <Chip kind="documented">Status: {statusOf(allergy)}</Chip>,
+    badge: (
+      <Chip kind={isCurrentAllergy(allergy) ? "documented" : "inactive"}>
+        Status: {allergyStatusOf(allergy)}
+      </Chip>
+    ),
     facts: [
       ["Reaction", reactions.join(", ") || NOT_RECORDED],
       ["Criticality", allergy.criticality ?? NOT_RECORDED],
@@ -477,7 +482,10 @@ function AllergyDetails() {
   const { chart } = useChart();
   const { allergies } = chart.intake;
   const sources = chart.records.AllergyIntolerance ?? [];
-  const meaning = ALLERGY_MEANING[allergies.status];
+  const onlyOld = allergies.status === "no-information" && hasOnlyOldRecords(allergies);
+  const meaning = onlyOld
+    ? "The records on file are resolved, inactive, refuted or entered in error, so none is current. They do not say that the patient has no allergies. Ask the patient."
+    : ALLERGY_MEANING[allergies.status];
   const withheld = allergies.status === "unavailable" && allergies.gap;
 
   return (
@@ -485,7 +493,7 @@ function AllergyDetails() {
       icon="allergies"
       kind="Allergies"
       title={describeAllergies(allergies).title}
-      badge={<Chip kind={allergyKind(allergies)}>{withheld ? "Status unknown" : ALLERGY_LABEL[allergies.status]}</Chip>}
+      badge={<Chip kind={allergyKind(allergies)}>{withheld ? "Status unknown" : onlyOld ? "No current record" : ALLERGY_LABEL[allergies.status]}</Chip>}
     >
       {meaning && (
         <Section title="What this means">
@@ -499,7 +507,7 @@ function AllergyDetails() {
               <li key={i}>
                 <SelectButton selection={record("AllergyIntolerance", i)}>
                   <span>{nameOf("AllergyIntolerance", allergy)}</span>
-                  <small>{statusOf(allergy)}</small>
+                  <small>{allergyStatusOf(allergy)}</small>
                 </SelectButton>
               </li>
             ))}

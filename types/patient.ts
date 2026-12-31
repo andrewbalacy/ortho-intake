@@ -40,7 +40,8 @@ export interface Allergy {
 export type AllergyStatus =
   | { status: "documented"; allergies: Allergy[]; incomplete: boolean }
   | { status: "none-known"; scope: "all" | "partial"; statement: string }
-  | { status: "no-information" }
+  // past: resolved or inactive. withdrawn: refuted or entered in error.
+  | { status: "no-information"; past: number; withdrawn: number }
   | { status: "unavailable"; gap?: ListGap }; // gap: the request worked, but the list may be cut off
 
 export interface Condition {

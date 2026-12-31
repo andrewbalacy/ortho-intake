@@ -43,14 +43,15 @@ function readsLikeDenial(record: FHIRAllergyIntolerance): boolean {
   );
 }
 
+// A record that says the allergy was ruled out, or was entered by mistake.
+export function isWithdrawnAllergy(record: FHIRAllergyIntolerance): boolean {
+  const verification = record.verificationStatus?.coding?.[0]?.code;
+  return verification === "entered-in-error" || verification === "refuted";
+}
+
 export function isCurrentAllergy(record: FHIRAllergyIntolerance): boolean {
   const clinical = record.clinicalStatus?.coding?.[0]?.code;
-  const verification = record.verificationStatus?.coding?.[0]?.code;
-  return (
-    (!clinical || clinical === "active") &&
-    verification !== "entered-in-error" &&
-    verification !== "refuted"
-  );
+  return (!clinical || clinical === "active") && !isWithdrawnAllergy(record);
 }
 
 // Pass null when the request failed.
@@ -83,8 +84,22 @@ export function interpretAllergies(
       statement: allergenLabel(partial.code) ?? "No known allergies in one category",
     };
   }
-  return { status: "no-information" };
+  // Past and withdrawn records settle nothing about today, but the chart is not empty.
+  const withdrawn = records.filter(isWithdrawnAllergy).length;
+  return { status: "no-information", past: records.length - withdrawn, withdrawn };
 }
+
+interface OldRecords {
+  past: number;
+  withdrawn: number;
+}
+
+export const hasOnlyOldRecords = ({ past, withdrawn }: OldRecords): boolean => past + withdrawn > 0;
+
+const countOldRecords = ({ past, withdrawn }: OldRecords): string =>
+  [past && `${past} resolved or inactive`, withdrawn && `${withdrawn} refuted or entered in error`]
+    .filter(Boolean)
+    .join(", ");
 
 // One wording source for every view, so the patient bar, briefing, inspector and
 // explorer cannot disagree.
@@ -120,7 +135,9 @@ export function describeAllergies(a: AllergyStatus): { title: string; detail: st
     case "no-information":
       return {
         title: "Allergy status unknown",
-        detail: "No allergy information in chart. Ask the patient.",
+        detail: hasOnlyOldRecords(a)
+          ? `No current allergy record. On file: ${countOldRecords(a)}. Ask the patient.`
+          : "No allergy information in chart. Ask the patient.",
       };
     case "unavailable":
       if (a.gap)

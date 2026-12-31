@@ -27,6 +27,7 @@ import {
   summaryOf,
 } from "@/lib/chart/resources";
 import { plural } from "@/lib/dates";
+import { hasOnlyOldRecords } from "@/lib/fhir/allergies";
 import { encounterReason, RECENT_ENCOUNTERS } from "@/lib/fhir/transforms";
 
 // ---- Conditions
@@ -260,7 +261,9 @@ function allergyAsk(chart: Chart): string {
         ? "Confirm that none are known"
         : "Other allergies are not documented";
     case "no-information":
-      return "Nothing recorded, status unknown";
+      return hasOnlyOldRecords(allergies)
+        ? "No current record, status unknown"
+        : "Nothing recorded, status unknown";
     case "unavailable":
       if (allergies.gap && !allergies.gap.certain)
         return "The list may be incomplete, status unknown";
