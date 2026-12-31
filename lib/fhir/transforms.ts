@@ -1,3 +1,4 @@
+import { recordedDeath } from "./age";
 import type {
   FHIRPatient,
   FHIRCondition,
@@ -93,6 +94,7 @@ export function transformPatient(
     fhirId: patient.id,
     name: extractName(patient),
     age: calculateAge(patient.birthDate),
+    death: recordedDeath(patient),
     dob: formatDOB(patient.birthDate),
     birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
@@ -108,6 +110,7 @@ export function transformPatientSummary(patient: FHIRPatient): PatientSummary {
     id: patient.id,
     name: extractName(patient),
     age: calculateAge(patient.birthDate),
+    death: recordedDeath(patient),
     birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
     mrn: extractMRN(patient),

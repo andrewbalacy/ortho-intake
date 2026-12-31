@@ -7,7 +7,7 @@ import StateMessage from "@/components/ui/StateMessage";
 import { record, type Chart } from "@/lib/chart/chart";
 import { className, eventDate, nameOf, summaryOf } from "@/lib/chart/resources";
 import { describeYear, openBefore, recordsIn, type Timeline } from "@/lib/chart/timeline";
-import { plural } from "@/lib/dates";
+import { formatDate, plural, yearOf } from "@/lib/dates";
 import { conditionName } from "@/lib/fhir/transforms";
 
 interface Props {
@@ -22,6 +22,7 @@ export default function YearPanel({ chart, timeline, onYear }: Props) {
   const { encounters, onsets, ends } = recordsIn(timeline, year);
   const open = openBefore(chart, year);
   const { Encounter, Condition } = chart.records;
+  const death = chart.intake.patient.death?.date;
 
   const conditionRow = (event: "onset" | "abatement", prefix = "") =>
     function ConditionItem(i: number) {
@@ -91,6 +92,9 @@ export default function YearPanel({ chart, timeline, onYear }: Props) {
         <p className="muted">
           No retrieved records are dated {year}. That does not mean no care took place.
         </p>
+      )}
+      {yearOf(death) === year && (
+        <p className="muted">The Patient record gives a date of death of {formatDate(death!)}.</p>
       )}
 
       {open.length > 0 && (
