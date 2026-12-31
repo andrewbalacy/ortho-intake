@@ -62,7 +62,7 @@ function chartOf(
       conditions: listed,
       allergies: interpretAllergies(allergies === null ? null : bundle(allergies)),
       recentEncounters: recent,
-      chartContext: buildChartContext(listed, recent),
+      chartContext: buildChartContext(listed, recent, encounters?.length ?? 0),
     },
   });
 }

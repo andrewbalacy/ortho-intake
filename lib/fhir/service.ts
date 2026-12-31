@@ -123,6 +123,8 @@ export async function fetchChart(patientId?: string, conditionCount?: number): P
   const allergies = interpretAllergies(
     allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
   );
+  const encounterCount =
+    encountersResult.status === "fulfilled" ? (encountersResult.value.entry ?? []).length : 0;
   const recentEncounters =
     encountersResult.status === "fulfilled" ? transformEncounters(encountersResult.value) : null;
   const latestEncounter =
@@ -138,7 +140,7 @@ export async function fetchChart(patientId?: string, conditionCount?: number): P
       conditions,
       allergies,
       recentEncounters,
-      chartContext: buildChartContext(conditions, recentEncounters),
+      chartContext: buildChartContext(conditions, recentEncounters, encounterCount),
     },
   };
 }

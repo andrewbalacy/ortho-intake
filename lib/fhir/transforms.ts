@@ -4,7 +4,7 @@ import type {
   FHIREncounter,
   FHIRBundle,
 } from "./types";
-import { formatDate } from "@/lib/dates";
+import { formatDate, plural } from "@/lib/dates";
 import type { BriefingNote, Patient, PatientSummary, Condition, Encounter } from "@/types/patient";
 
 // ---------------------------------------------------------------------------
@@ -231,9 +231,11 @@ export function mostRecentRawEncounter(
 
 // Allergy status is not repeated here: the briefing lists it under "Confirm with
 // the patient", next to these notes, in the words of describeAllergies.
+// encounterCount is the number retrieved. `encounters` is only the recent few.
 export function buildChartContext(
   conditions: Condition[] | null,
   encounters: Encounter[] | null,
+  encounterCount: number,
 ): BriefingNote[] {
   const notes: BriefingNote[] = [];
 
@@ -242,7 +244,8 @@ export function buildChartContext(
   } else if (encounters.length === 0) {
     notes.push(["No encounters on file."]);
   } else {
-    const [latest, ...prior] = encounters;
+    const [latest] = encounters;
+    const others = encounterCount - 1;
     notes.push([
       "Most recent encounter: ",
       { value: latest.type },
@@ -251,11 +254,7 @@ export function buildChartContext(
       ...(latest.reason ? [", for ", { value: latest.reason }] : []),
       ".",
     ]);
-    if (prior.length > 0) {
-      notes.push([
-        `${prior.length} prior encounter${prior.length !== 1 ? "s" : ""} available in chart.`,
-      ]);
-    }
+    if (others > 0) notes.push([`${plural(others, "other encounter")} retrieved.`]);
   }
 
   if (!conditions) {
