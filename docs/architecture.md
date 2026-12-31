@@ -145,3 +145,29 @@ On phones the visit opens in Rooming Mode. The app's navigation, patient bar and
 A question without an answer is "not asked", and the preview says so. "Denies" appears only when someone recorded a no, with what it covers. An injury date and the start of symptoms are separate questions. Two concerns share an event or a treatment history only after someone says that they do. The answers are then stored once and linked, until someone chooses to answer separately. If the region or side of a concern is corrected, answers about the first place, such as surgery there, are set aside and the question is open again.
 
 The visit is kept in the browser tab's session storage, one entry for each patient, and is gone when the tab closes. Nothing is sent to a server.
+
+## Front desk pre-intake
+
+`/simulation/front-desk` asks five plain questions before rooming: where it hurts, what happened, when, whether it was evaluated elsewhere, and whether the patient is established with a provider here. Any of them can be unsure or skipped. The page asks nothing clinical, and the server sends it the patient's name and date of birth and none of the chart.
+
+- `lib/intake/desk.ts` holds the questions, the changes and the summary lines that both roles read.
+- `lib/intake/deskStore.ts` keeps one record for each patient in the browser tab, apart from the visit. Completing a pre-intake freezes it. It can be reopened until rooming verifies, corrects or discards it, and never after that.
+- `lib/intake/handoff.ts` is the only way from there into a visit. The visit holds a copy (`visit.desk`) that rooming corrects, with a mark on each line: verified, corrected or asked in rooming. Because the copy is part of the visit, undo and reset cover it. The entry itself is not reachable from there.
+
+Nothing the front desk wrote is an answer, in the preview or in the HPI until someone presses "Verify and begin rooming". That press fills the existing questions:
+
+| Front desk | Visit |
+| --- | --- |
+| Places and sides | Concerns. An unsure side stays a question |
+| What happened | Mechanism. "No known injury" is written as that, never as "denies injury" |
+| When | Injury date if there was an injury, otherwise symptom onset. "Within the past week" stays that rough |
+| Already evaluated | Outside evaluation and its date. Left open if there are separate problems and it is not clear which was meant |
+| Same incident | Shared event, and shared care if the evaluation question was answered |
+| After a surgery | Mechanism "After surgery", unless an injury was given |
+| Established provider, follow-up | Shown in the summary only. No question holds them, and the HPI does not mention them |
+
+An answer that rooming already has is not replaced. What was unsure or not asked stays open and is listed beside the folded summary. Rooming can begin without a pre-intake, before it is finished, or without verifying it.
+
+Notes from "Get clinical staff", complaints after surgery, places outside the usual list, and body parts that the written reason mentions but nobody recorded are listed for qualified staff. The list repeats what was written and suggests no urgency. Neither a discard nor a reset clears it.
+
+The Front Desk / Medical Assistant switch is for demonstration. [Roles](roles.md) lists what real ones would need.

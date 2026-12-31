@@ -78,6 +78,7 @@ function isEarlier(finding: Finding, began: string | undefined): boolean {
 function earliest(when: When): string | undefined {
   if (when.kind === "ago" && when.unit === "year" && !when.count) return undefined;
   if (when.kind === "date") return when.date;
+  if (when.kind === "span") return when.span === "past-week" ? daysBefore(SIMULATED_TODAY, 7) : undefined;
   const days = { day: 1, week: 7, month: 31, year: 366 }[when.unit];
   const without = { day: 14, week: 62, month: 366, year: 0 }[when.unit];
   return daysBefore(SIMULATED_TODAY, when.count ? Math.ceil(when.count * days * 1.5) : without);

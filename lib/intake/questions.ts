@@ -98,6 +98,17 @@ export const MECHANISMS: Option[] = [
   { id: "after-surgery", label: "After surgery", text: "Concern after surgery", say: ["postop", "post op", "s/p surgery"] },
 ];
 
+// Plain answers the front desk records that the rooming list has no choice for. They are shown
+// where they were given and not offered otherwise. "No known injury" is not a denied injury.
+const FROM_DESK: Record<string, Option[]> = {
+  mechanism: [
+    { id: "jammed", label: "Jammed", text: "Jammed it", hpi: "a jamming injury", injury: true },
+    { id: "other-injury", label: "Other injury", text: "Another kind of injury", hpi: "an injury (type not recorded)", injury: true },
+    { id: "no-known-injury", label: "No known injury", text: "Reports no known injury" },
+  ],
+  seen: [{ id: "seen-somewhere", label: "Seen, place not known", text: "an outside location (name not recorded)" }],
+};
+
 const TREATMENTS: Option[] = [
   { id: "ice", label: "Ice", say: ["icing", "iced"] },
   { id: "heat", label: "Heat", say: ["heating pad"] },
@@ -164,13 +175,14 @@ const GENERAL_SPOTS: Option[] = [
 ];
 
 const injuryOf = (a: Answer | undefined): Option | undefined =>
-  MECHANISMS.find((m) => m.injury && a?.picks.includes(m.id));
+  [...MECHANISMS, ...FROM_DESK.mechanism].find((m) => m.injury && a?.picks.includes(m.id));
 
 const isPlural = (noun: string) => noun === "feet" || (noun.endsWith("s") && noun !== "pelvis");
 const severalOf = (noun: string) =>
   isPlural(noun) || noun === "pelvis" ? noun : ({ "foot or ankle": "feet or ankles", foot: "feet", calf: "calves" }[noun] ?? `${noun}s`);
 
 export function titleOf(c: Pick<Concern, "region" | "side" | "area">): string {
+  if (c.side === "both" && c.area === "finger") return "Fingers of both hands"; // not "both fingers"
   const noun = c.area ?? regionOf(c.region).noun;
   const many = c.side === "both" ? severalOf(noun) : noun;
   const text = c.side ? `${sideWord(c.side)} ${many}` : noun;
@@ -186,6 +198,7 @@ export const placeOf = (c: Pick<Concern, "region" | "side" | "area">): string =>
 export function eitherOf(c: Pick<Concern, "region" | "side" | "area">): string {
   if (c.side !== "both") return placeOf(c);
   const noun = c.area ?? regionOf(c.region).noun;
+  if (noun === "finger") return "the fingers of either hand";
   return isPlural(noun) ? `the ${noun} on either side` : `either ${noun}`;
 }
 
@@ -531,6 +544,11 @@ for (const region of REGIONS)
   for (const side of ["left", "right", "both", undefined] as const)
     for (const q of allQuestionsFor({ id: "", region: region.id, side, answers: {}, shared: {}, notes: [] }))
       CHOICES.set(q.id, new Set([...(CHOICES.get(q.id) ?? []), ...q.options.map((o) => o.id)]));
+for (const [question, options] of Object.entries(FROM_DESK))
+  for (const o of options) {
+    LIBRARY.set(o.id, o);
+    CHOICES.get(question)!.add(o.id);
+  }
 // Whether an option belongs to a question, in any region and for any side.
 export const isOption = (question: string, id: string) => Boolean(CHOICES.get(question)?.has(id));
 export const isQuestion = (id: string) => QUESTIONS.has(id);

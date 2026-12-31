@@ -78,7 +78,8 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
                   <span className="directory-meta">
                     {p.death ? "Deceased" : p.age ? `${ageText(p.age)}, ${p.sex}` : p.sex}
                   </span>
-                  {p.relevanceScore === null ? (
+                  {/* The front desk needs to know who it is, not what is on file. */}
+                  {shown === "/front-desk" ? null : p.relevanceScore === null ? (
                     <span className="term-tag is-unavailable">Conditions unknown</span>
                   ) : (
                     p.relevanceScore > 0 && (

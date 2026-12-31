@@ -8,7 +8,10 @@ export type AnswerState = "answered" | "denied" | "unsure" | "declined";
 // A time as the patient gave it. "ago" is approximate, and a date may lack a day or month.
 export type When =
   | { kind: "date"; date: string }
-  | { kind: "ago"; unit: Unit; count?: number };
+  | { kind: "ago"; unit: Unit; count?: number }
+  | { kind: "span"; span: Span };
+// As roughly as the front desk asks. Never turned into a date or a number.
+export type Span = "past-week" | "over-week" | "long-term";
 export type Unit = "day" | "week" | "month" | "year";
 
 export interface Answer {
@@ -67,10 +70,57 @@ export interface Visit {
   informant?: Informant;
   next: number; // the next unused ID
   hpi?: { text: string; from: string[] }; // staff wording, and the generated sentences it was based on
+  desk?: DeskCheck; // what rooming made of the front desk's pre-intake
 }
 
 export interface Registration {
   reason: string;
   side?: "left" | "right";
   by: "patient" | "parent" | "front-desk";
+}
+
+// ---- The front desk's pre-intake. Plain answers to five questions, kept apart from the visit.
+// Nobody at the front desk decides anything clinical, and nothing here is a clinical answer
+// until it is verified with the patient during rooming.
+
+export type YesNo = "yes" | "no" | "unsure";
+export type Cause = "fall" | "twist" | "jam" | "impact" | "lift" | "vehicle" | "other" | "none" | "unsure";
+export type Began = "today" | "yesterday" | "week" | "longer" | "chronic" | "unsure";
+export type SeenAt = "urgent-care" | "emergency" | "clinic";
+
+export interface Complaint {
+  id: string;
+  part: string; // a row of the front desk's list
+  side?: Side | "unsure";
+  added?: true; // by the medical assistant, so the registered answers are not about it
+}
+
+// Whatever is missing was not asked.
+export interface DeskAnswers {
+  words?: string; // the reason for the visit as it was written down
+  complaints: Complaint[];
+  same?: YesNo; // whether one incident caused them all
+  events: Record<string, { what?: Cause; when?: Began }>; // "all", or one for each separate complaint
+  seen?: YesNo;
+  seenAt?: SeenAt;
+  seenWhen?: Began;
+  established?: YesNo;
+  provider?: string;
+  followup?: true;
+  surgery?: true;
+}
+
+// Finished by the front desk. Nothing changes it after that.
+export interface DeskEntry {
+  answers: DeskAnswers;
+  readBack?: Informant; // who agreed to it at the front desk
+  at: string; // when, as an ISO time
+}
+
+export type Mark = "verified" | "corrected" | "asked";
+export interface DeskCheck {
+  state: "checking" | "verified" | "discarded";
+  answers: DeskAnswers; // a copy, with what rooming corrected
+  marks: Record<string, Mark>; // by line of the summary
+  concerns: Record<string, string>; // the concern that each complaint became
 }

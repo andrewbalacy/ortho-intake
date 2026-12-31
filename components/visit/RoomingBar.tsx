@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useChart } from "@/components/chart/ChartContext";
 import Footer from "@/components/chart/Footer";
 import SelectButton from "@/components/chart/SelectButton";
+import RoleSwitch from "@/components/layout/RoleSwitch";
 import { useShell } from "@/components/layout/ShellContext";
 import { useSource } from "@/components/layout/useSource";
 import { Icon, StatusGlyph } from "@/components/ui/Icon";
@@ -106,6 +107,7 @@ export default function RoomingBar({ comparison }: { comparison: Comparison }) {
             </nav>
             <p className="fine">Today’s answers stay in this tab while you look at the chart.</p>
             <div className="rooming-options">
+              <RoleSwitch />
               <div className="segments" role="group" aria-label="Capture mode">
                 {(["quick", "guided"] as const).map((m) => (
                   <button key={m} type="button" aria-pressed={mode === m} onClick={() => setPrefs({ mode: m })}>

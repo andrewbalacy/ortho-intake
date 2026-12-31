@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { formatDate } from "@/lib/dates";
-import { daysBefore, validDate, weekday } from "@/lib/intake/when";
+import { daysBefore, describeWhen, validDate, weekday } from "@/lib/intake/when";
 import type { Unit, When } from "@/lib/intake/types";
 import { SIMULATED_TODAY } from "@/lib/simulation/today";
 import { isKeyboard, type Given } from "./QuestionRow";
@@ -50,6 +50,19 @@ export default function WhenChoices({ value, recent, onChange }: Props) {
 
   return (
     <div className="when">
+      {value?.kind === "span" && (
+        <div className="chips">
+          <button
+            type="button"
+            className="chip"
+            aria-pressed="true"
+            onClick={(e) => onChange(undefined, { final: false, keyboard: isKeyboard(e) })}
+          >
+            <Icon name="check" />
+            {describeWhen(value)[0].toUpperCase() + describeWhen(value).slice(1)}
+          </button>
+        </div>
+      )}
       {exact}
       <div className="unit-strip" data-options>
         {UNITS.map((u) => (

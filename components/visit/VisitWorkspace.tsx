@@ -1,11 +1,15 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useDesk } from "@/components/desk/useDesk";
 import { useShell } from "@/components/layout/ShellContext";
 import { Icon } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { useMedia } from "@/components/ui/useMedia";
 import { formatDate } from "@/lib/dates";
+import { staffItems } from "@/lib/intake/desk";
+import { hasStarted, markUsed } from "@/lib/intake/deskStore";
+import { discard, verify } from "@/lib/intake/handoff";
 import { buildPreview } from "@/lib/intake/preview";
 import { optionOf, PADS, STEPS, titleOf, type Question, type StepId } from "@/lib/intake/questions";
 import { recordOutcome } from "@/lib/intake/discrepancy";
@@ -36,6 +40,7 @@ import ChartCheck from "./ChartCheck";
 import ConcernEditor from "./ConcernEditor";
 import OnFile from "./OnFile";
 import PlacePicker, { type Place } from "./PlacePicker";
+import DeskSummary from "./DeskSummary";
 import QuestionRow, { focusQuestion, shownQuestions, type Given } from "./QuestionRow";
 import Relation from "./Relation";
 import ResetDialog from "./ResetDialog";
@@ -43,6 +48,7 @@ import Review from "./Review";
 import RoomingBar from "./RoomingBar";
 import SharedAnswers from "./SharedAnswers";
 import ShorthandLine from "./ShorthandLine";
+import StaffItems from "./StaffItems";
 import { useDiscrepancies } from "./useDiscrepancies";
 import { usePrefs, useVisit } from "./useVisit";
 
@@ -53,13 +59,21 @@ const padOf = (step: StepId) => PADS.find((p) => p.steps.includes(step))!;
 // step by step with suggested wording. Which one is on changes nothing that was recorded.
 export default function VisitWorkspace({
   patientId,
-  registration,
+  registration: written,
 }: {
   patientId: string;
   registration?: Registration;
 }) {
   const { announce } = useShell();
   const { visit, change, undoable, undo } = useVisit(patientId);
+  const { record: desk } = useDesk(patientId);
+  const { entry } = desk;
+  // A finished pre-intake takes the place of the one written sentence.
+  const words = entry?.answers.words;
+  const registration = useMemo<Registration | undefined>(
+    () => (entry ? (words ? { reason: words, by: "front-desk" } : undefined) : written),
+    [entry, words, written],
+  );
   const { mode, review, rooming: roomingPref } = usePrefs();
   const guided = mode === "guided";
   // On a phone the visit takes the whole screen: the app's own navigation steps aside, and
@@ -73,7 +87,8 @@ export default function VisitWorkspace({
   const [editing, setEditing] = useState(false);
   const [typing, setTyping] = useState(false); // the shorthand line, on narrow screens
   const [resetting, setResetting] = useState(false);
-  const [cleared, setCleared] = useState<{ what: string; visit: Visit; n: number; shorthand: string; drafts: Drafts }>(); // shown until the next change
+  const [unfolded, setUnfolded] = useState<boolean>(); // the registration, when someone chose
+  const [cleared, setCleared] = useState<{ what: string; done: string; visit: Visit; n: number; shorthand: string; drafts: Drafts }>(); // shown until the next change
   const [shorthand, setShorthand] = useState(() => readUnrecorded(patientId).shorthand); // typed and not recorded yet
   const [drafts, setDrafts] = useState<Drafts>(() => readUnrecorded(patientId).notes); // the same for "Anything else", by concern
   const [sheet, setSheet] = useState(false); // the review, on narrow screens
@@ -112,6 +127,13 @@ export default function VisitWorkspace({
   // The ID of a concern that was taken back is used again, and must not bring its text along.
   if (Object.keys(drafts).some((id) => !concernOf(visit, id)))
     setDrafts(Object.fromEntries(Object.entries(drafts).filter(([id]) => concernOf(visit, id))));
+
+  // It is in the way of nothing: until it is dealt with it stands open, but only before the
+  // first concern, and rooming can begin beside it, after it or without it.
+  const pending = Boolean(entry) && (!visit.desk || visit.desk.state === "checking");
+  const deskOpen = Boolean(entry) && (unfolded ?? (pending && !visit.concerns.length));
+  const deskFirst = deskOpen && pending && !visit.concerns.length;
+  const forStaff = useMemo(() => staffItems(desk.asks, entry), [desk.asks, entry]);
 
   // Goes to a question once the screen that holds it is there.
   useEffect(() => {
@@ -214,6 +236,24 @@ export default function VisitWorkspace({
     advance(after, id, null, keyboard);
   }
 
+  function checkDesk(change1: (v: Visit) => Visit, merge?: string) {
+    markUsed(patientId);
+    change(change1, merge);
+  }
+
+  function verifyDesk() {
+    markUsed(patientId);
+    const after = change((v) => verify(v, entry!));
+    setUnfolded(undefined);
+    setPicking(false);
+    setStep("what");
+    announce("Registration verified");
+    const id = after.primary;
+    if (!id) return;
+    setCurrentId(id);
+    advance(after, id, null, false);
+  }
+
   function relate(withId: string | null, groups: Group[], keyboard: boolean) {
     if (!current) return;
     const after = change((v) => (withId ? share(v, current.id, withId, groups) : markSeparate(v, current.id)));
@@ -226,9 +266,9 @@ export default function VisitWorkspace({
   }
 
   // Everything on the screen that is not part of the visit starts over with it.
-  function reset(what: string, change1: (v: Visit) => Visit) {
+  function reset(what: string, change1: (v: Visit) => Visit, done = "reset") {
     const after = change(change1);
-    setCleared({ what, visit: after, n: (cleared?.n ?? 0) + 1, shorthand, drafts });
+    setCleared({ what, done, visit: after, n: (cleared?.n ?? 0) + 1, shorthand, drafts });
     // Text of a concern that is still there has nothing to do with the reset.
     const kept = Object.entries(drafts).filter(([id]) => concernOf(after, id)?.answers && id !== current?.id);
     setDrafts(Object.fromEntries(kept));
@@ -241,17 +281,26 @@ export default function VisitWorkspace({
     setUntucked([]);
     setStep("what");
     target.current = null;
-    announce(`${what} reset. Undo brings it back.`);
+    setUnfolded(undefined);
+    announce(`${what} ${done}. Undo brings it back.`);
   }
 
   function undoLast() {
     const back = cleared?.visit === visit ? cleared : undefined;
     undo();
+    setUnfolded(undefined);
     announce(back ? `${back.what} is back` : "Last change undone");
     if (!back) return;
     setShorthand(shorthand || back.shorthand);
     setDrafts({ ...back.drafts, ...Object.fromEntries(Object.entries(drafts).filter(([, text]) => text)) });
     requestAnimationFrame(() => document.querySelector<HTMLElement>('.visit [aria-label="Reset"]')?.focus());
+  }
+
+  // Without a pre-intake the visit is ready as it is, so this only goes to its first question.
+  function beginRooming() {
+    const first = work.current!.querySelector<HTMLElement>(".pick button");
+    first?.closest(".pick")!.scrollIntoView({ block: "start" });
+    first?.focus({ preventScroll: true });
   }
 
   const isTucked = (q: Question) =>
@@ -347,7 +396,7 @@ export default function VisitWorkspace({
         className="icon-button"
         aria-label="Reset"
         aria-haspopup="dialog"
-        disabled={!visit.concerns.length && !visit.informant}
+        disabled={!visit.concerns.length && !visit.informant && !visit.desk}
         onClick={() => setResetting(true)}
       >
         <Icon name="reset" />
@@ -385,8 +434,30 @@ export default function VisitWorkspace({
   const left = preview.open + preview.concerns.filter((c) => c.noSide || c.unrelated).length;
 
   return (
-    <div className="visit" data-mode-is={mode} data-review={review} data-typing={typing} data-rooming={roomingPref}>
+    <div className="visit" data-mode-is={mode} data-review={review} data-typing={typing} data-rooming={roomingPref} data-desk-first={deskFirst || undefined}>
       <RoomingBar comparison={comparison} />
+      {(entry || forStaff.length > 0) && (
+        <div className="from-desk">
+          {forStaff.some((i) => !desk.reviewed[i.id]) && <StaffItems record={desk} items={forStaff} />}
+          {entry && (
+            <DeskSummary
+              visit={visit}
+              entry={entry}
+              open={deskOpen}
+              onOpen={setUnfolded}
+              onChange={checkDesk}
+              onVerify={verifyDesk}
+              onDiscard={() => {
+                markUsed(patientId);
+                reset("Registration", discard, "discarded");
+              }}
+              onUndo={deskFirst && undoable ? undoLast : undefined}
+              onAsk={open}
+            />
+          )}
+          {forStaff.length > 0 && forStaff.every((i) => desk.reviewed[i.id]) && <StaffItems record={desk} items={forStaff} />}
+        </div>
+      )}
       <section
         className="visit-stage"
         aria-labelledby="visit-title"
@@ -425,11 +496,13 @@ export default function VisitWorkspace({
           </div>
         </div>
 
-        {registration && (choosing || offers.length > 0) && (
+        {!entry && (choosing || (registration && offers.length > 0)) && (
           <div className="front-desk">
-            <p>
-              <small>Front desk wrote</small> “{registration.reason}”
-            </p>
+            {registration ? (
+              <p>
+                <small>Front desk wrote</small> “{registration.reason}”
+              </p>
+            ) : null}
             {all && (
               <button type="button" className="chip is-confirm" onClick={(e) => confirm(e.detail === 0)}>
                 <Icon name="check" />
@@ -447,6 +520,12 @@ export default function VisitWorkspace({
                 {titleOf(o)}
               </button>
             ))}
+            {!visit.concerns.length && (
+              <button type="button" className="chip begin-rooming" onClick={beginRooming}>
+                Begin rooming
+                <small>{hasStarted(desk) ? "Pre-intake not finished" : "No pre-intake"}</small>
+              </button>
+            )}
           </div>
         )}
 
@@ -471,14 +550,16 @@ export default function VisitWorkspace({
         {cleared?.visit === visit && (
           <div className="cleared">
             <Icon name="reset" />
-            <p>{cleared.what} was reset.</p>
+            <p>
+              {cleared.what} was {cleared.done}.
+            </p>
             <button type="button" className="button" autoFocus onClick={undoLast}>
               <Icon name="undo" />
-              Undo reset
+              Undo {cleared.done === "reset" ? "reset" : "discard"}
             </button>
           </div>
         )}
-        {choosing ? (
+        {deskFirst ? null : choosing ? (
           <section className="pick" aria-labelledby="pick-title">
             <h2 id="pick-title">{current ? "What else bothers them?" : "What bothers them most?"}</h2>
             <PlacePicker onPick={add} />

@@ -53,7 +53,7 @@ export default function ResetDialog({ visit, concern, onClose, onConcern, onVisi
           <p>
             Clears{" "}
             {join([
-              visit.concerns.length ? visit.concerns.map((c) => titleOf(c).toLowerCase()).join(", ") : "the source of the answers",
+              visit.concerns.length ? visit.concerns.map((c) => titleOf(c).toLowerCase()).join(", ") : visit.informant ? "the source of the answers" : "your corrections to the registration",
               ...list(countOf(visit)),
               ...(others ? ["shared injury information"] : []),
               "typed shorthand",
@@ -61,7 +61,10 @@ export default function ResetDialog({ visit, concern, onClose, onConcern, onVisi
             ])}
             .
           </p>
-          <p className="muted">The patient, allergies, chart and front desk’s words stay.</p>
+          <p className="muted">
+            The patient, allergies, chart and front desk’s words stay.
+            {visit.desk && " The registration comes back as not verified."}
+          </p>
           <button type="button" className="button" onClick={onVisit}>
             Reset entire visit
           </button>

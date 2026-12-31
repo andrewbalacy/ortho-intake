@@ -117,7 +117,7 @@ test("nothing the patient said during rooming reaches the browser", async ({ pag
   const files = readdirSync(`${DATA}/visits`);
   const charts = files.map((f) => readFileSync(`${DATA}/charts/${f}`, "utf8")).join("\n");
   // The intake's own wording is the same for everyone.
-  const wording = ["questions", "regions"].map((f) => readFileSync(`lib/intake/${f}.ts`, "utf8")).join("\n");
+  const wording = ["questions", "regions", "desk"].map((f) => readFileSync(`lib/intake/${f}.ts`, "utf8")).join("\n");
   // Every phrase long enough to be recognized, unless a chart says the same.
   const phrases = (node: unknown): string[] =>
     typeof node === "string" ? [node] : Object.values(node ?? {}).flatMap(phrases);
@@ -133,6 +133,7 @@ test("nothing the patient said during rooming reaches the browser", async ({ pag
   const views = [
     ...files.map((f) => `?patient=sim-${f.replace(".json", "")}`),
     ...VIEWS.map(({ path }) => `${path}?patient=sim-k4`),
+    "/front-desk?patient=sim-k4",
   ];
   for (const view of views) {
     await page.goto(`/simulation${view}`);
