@@ -27,7 +27,15 @@ export default function EncountersCard() {
   // Undated encounters sort last, so positions match the full list.
   const recent = records.Encounter.filter(hasPeriod).slice(0, RECENT_ENCOUNTERS);
   return (
-    <Card title="Recent encounters" className="encounters">
+    <Card
+      title="Recent encounters"
+      className="encounters"
+      aside={
+        <>
+          <b>{recent.length}</b> of {records.Encounter.length} retrieved
+        </>
+      }
+    >
       {recent.length === 0 ? (
         <StateMessage kind="unknown" title="No encounters on file">
           {records.Encounter.length > 0

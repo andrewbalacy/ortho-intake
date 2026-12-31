@@ -73,7 +73,6 @@ No API keys or environment variables are required — the app talks directly to 
 ## What's next
 
 - Acuity flagging to distinguish acute vs. chronic orthopedic conditions in the waiting-room list
-- Resolving a known discrepancy between the pre-intake briefing's encounter count and the summary card's count on some patients
 
 ## Disclaimer
 
