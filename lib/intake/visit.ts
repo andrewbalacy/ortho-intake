@@ -216,7 +216,7 @@ export function share(visit: Visit, id: string, withId: string, groups: Group[])
       const receives = gifts.filter((g) => shared[g] === from.id);
       const c =
         from.id === id
-          ? { ...from, answers: gifts.reduce((a, g) => omit(a, g), from.answers) }
+          ? { ...from, answers: gifts.reduce((a, g) => omit(a, g), from.answers), ...(gifts.length ? { gave: [...(from.gave ?? []), ...gifts] } : {}) }
           : receives.length
             ? { ...from, answers: receives.reduce((a, g) => ({ ...a, ...pick(giver.answers, g) }), from.answers) }
             : from;
@@ -230,18 +230,28 @@ export function share(visit: Visit, id: string, withId: string, groups: Group[])
 }
 
 export const markSeparate = (visit: Visit, id: string): Visit =>
-  edit(visit, id, (c) => ({ ...c, separate: true, shared: {} }));
+  edit(
+    (concernOf(visit, id)?.gave ?? []).reduce((v, g) => unshare(v, id, g), visit),
+    id,
+    (c) => ({ ...c, separate: true, shared: {} }),
+  );
 
 // Stops sharing one group. What the concern had of its own is in effect again. If it had
 // nothing, the shared answers stay as a starting point that can now differ.
 export function unshare(visit: Visit, id: string, group: Group): Visit {
   const concern = concernOf(visit, id);
   if (!concern?.shared[group]) return visit;
-  const held = pick(ownerOf(visit, concern, group).answers, group);
-  return edit(visit, id, (c) => {
+  const owner = ownerOf(visit, concern, group);
+  const held = pick(owner.answers, group);
+  // What was first said about this concern goes back to it, unless others count on it too.
+  const alone = !visit.concerns.some((c) => c.id !== id && c.shared[group] === owner.id);
+  const returned = concern.gave?.includes(group) && alone;
+  const next = returned ? edit(visit, owner.id, (c) => ({ ...c, answers: omit(c.answers, group) })) : visit;
+  return edit(next, id, (c) => {
     const shared = without(c.shared, group);
     const own = pick(c.answers, group);
-    return { ...c, shared, answers: { ...omit(c.answers, group), ...(Object.keys(own).length ? own : held) } };
+    const gave = c.gave?.filter((g) => g !== group);
+    return { ...c, shared, ...(c.gave ? { gave } : {}), answers: { ...omit(c.answers, group), ...(Object.keys(own).length ? own : held) } };
   });
 }
 

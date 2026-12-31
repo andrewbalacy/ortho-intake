@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildPreview } from "@/lib/intake/preview";
-import { allQuestionsFor, optionOf, questionsFor, STEPS } from "@/lib/intake/questions";
+import { allQuestionsFor, questionsFor, STEPS } from "@/lib/intake/questions";
 import { REGIONS } from "@/lib/intake/regions";
 import { isVisit } from "@/lib/intake/store";
 import { eventIn, readLine, regionsIn } from "@/lib/intake/shorthand";
@@ -600,9 +600,12 @@ it("keeps an answer that was set aside when the question is answered again", () 
 });
 
 it("moves the event to the concern it is shared with, if only the later one has it", () => {
-  const { visit } = type("l knee, r wrist, fell yesterday, same fall");
-  expect(texts(visit, 0)).toContain("Fell.");
-  expect(texts(visit, 1)).toContain("Fell.");
+  const first = type("l knee, r wrist", undefined).visit;
+  const shared = share(press(first, "mechanism", "fall", "c2"), "c2", "c1", ["event"]);
+  expect([texts(shared, 0), texts(shared, 1)]).toEqual([["Fell."], ["Fell."]]);
+  // And it goes back if that was a mistake.
+  const apart = unshare(shared, "c2", "event");
+  expect([texts(apart, 0), texts(apart, 1)]).toEqual([[], ["Fell."]]);
 });
 
 it("does not carry a response over to another treatment", () => {
@@ -697,6 +700,18 @@ describe("shorthand that is not fully understood", () => {
     ["l knee, pain in back of knee", []],
     ["l knee, toe touch weight bearing", []],
     ["r hip, back to work", []],
+    ["l knee, denies hip pain, back pain", []],
+    ["l knee, hasn't had swelling, bruising", []],
+    ["l knee, allergic to ibuprofen, tylenol", []],
+    ["l knee, told to rest, ice, brace", []],
+    ["l knee, considering injections, surgery", []],
+    ["l knee, ice good relief, massage, no relief", ["Tried ice, good relief."]],
+    ["r shoulder, r hand dominant", []],
+    ["l knee, denies weakness, numbness, difficulty walking", []],
+    ["l knee, fell, swelling, since yesterday", ["Fell.", "Symptoms started Dec 29, 2026.", "Reports swelling."]],
+    ["l knee, fell, x 3 days", ["Fell."]],
+    ["l knee, no swelling, yesterday", ["Denies swelling."]],
+    ["l knee, ice, nothing tried", ["Tried ice."]],
     // Still read, because they can mean one thing.
     ["l knee, denies swelling, reports bruising", ["Reports bruising, denies swelling."]],
     ["l knee, no injury, lateral, swelling", ["Denies injury.", "Pain: outer side.", "Reports swelling."]],
@@ -708,6 +723,19 @@ describe("shorthand that is not fully understood", () => {
     expect(texts(visit)).toEqual(said);
     // Every clause is either in the review or kept.
     if (!said.length) expect(kept).toHaveLength(line.split(", ").length - 1);
+  });
+
+  it("opens a knee beside a back", () => {
+    const { visit } = type("lbp, l knee pain, stiff");
+    expect(visit.concerns.map((c) => c.region)).toEqual(["lumbar", "knee"]);
+    expect(texts(visit, 0).join()).not.toMatch(/stiff/);
+  });
+
+  it("applies one event to every place named with it, and leaves the rest open", () => {
+    const { visit, kept } = type("l knee and r wrist, fell yesterday, swelling");
+    for (const i of [0, 1]) expect(texts(visit, i)).toEqual(["Fell.", "Injury date Dec 29, 2026."]);
+    expect(needsRelation(visit, visit.concerns[1])).toBe(true);
+    expect(kept.map((k) => k.text)).toEqual(["swelling"]);
   });
 
   it("asks which knee when both are open", () => {

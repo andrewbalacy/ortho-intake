@@ -93,6 +93,7 @@ export function isVisit(x: unknown): x is Visit {
         typeof c.id === "string" && /^c\d+$/.test(c.id) && unused(+c.id.slice(1)) &&
         isAnswers(c.answers) &&
         isMaybe(c.kept, (k) => Array.isArray(k) && k.every((a) => isRecord(a) && isAnswer(a.id, a.answer))) &&
+        isMaybe(c.gave, (g) => Array.isArray(g) && g.every((x) => x === "event" || x === "care")) &&
         isRecord(c.shared) &&
         Object.entries(c.shared).every(([g, id]) => (g === "event" || g === "care") && holds(id, g)) &&
         Array.isArray(c.notes) &&
