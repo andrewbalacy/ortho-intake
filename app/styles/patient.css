@@ -161,7 +161,16 @@ button.row.allergy-status[aria-pressed="true"] {
   overflow: hidden;
   color: var(--ink);
   font-weight: 600;
+}
+.patient-strip .strip-allergy > span {
+  overflow: hidden;
+  color: inherit;
   text-overflow: ellipsis;
+}
+/* A line of its own, so a long list of allergies cannot push it out of view. */
+.patient-strip .strip-allergy small {
+  display: block;
+  font: var(--type-meta) var(--sans);
 }
 
 @container main (width < 760px) {
@@ -192,7 +201,7 @@ button.row.allergy-status[aria-pressed="true"] {
   .patient-strip {
     top: 24px;
   }
-  .patient-strip span:not(.strip-allergy) {
+  .patient-strip div > span:not(.strip-allergy) {
     display: none;
   }
   html {
