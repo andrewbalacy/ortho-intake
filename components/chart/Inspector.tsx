@@ -514,6 +514,14 @@ function AllergyDetails() {
           <p>{meaning}</p>
         </Section>
       )}
+      {allergies.status === "documented" && allergies.denial && (
+        <Section title={allergies.denial.scope === "all" ? "Records conflict" : "Records may conflict"}>
+          <p>
+            {describeAllergies(allergies).detail} OrthoIntake shows the recorded allergies and does
+            not decide which record is right.
+          </p>
+        </Section>
+      )}
       {sources.length > 0 && (
         <Section title={plural(sources.length, "source record")}>
           <ul className="rows">

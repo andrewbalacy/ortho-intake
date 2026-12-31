@@ -39,6 +39,7 @@ An empty allergy result, a failed request and a documented "no known allergies" 
 | "No known allergies" recorded in the chart | No known allergies, documented in chart |
 | No allergy records | Allergy status unknown, ask the patient |
 | Allergies recorded | The list, marked if it may be incomplete |
+| Allergies and "no known allergies" both recorded | The list, with a note that the records conflict |
 | Request failed | Unavailable, allergy status unknown |
 | The list is, or may be, incomplete and no allergy is recorded | Allergy status unknown, even if a record says "no known allergies" |
 

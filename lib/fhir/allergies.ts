@@ -1,5 +1,5 @@
 import type { FHIRAllergyIntolerance, FHIRBundle, FHIRCodeableConcept } from "./types";
-import type { AllergyStatus } from "@/types/patient";
+import type { AllergyDenial, AllergyStatus } from "@/types/patient";
 import { isOfType, listGap } from "./completeness";
 
 // An empty result, a failed request and a documented "no known allergies" are three
@@ -78,6 +78,26 @@ export function isCurrentAllergy(record: FHIRAllergyIntolerance): boolean {
   );
 }
 
+// What the current records deny. The widest denial is the one to report.
+function denialIn(current: FHIRAllergyIntolerance[]): AllergyDenial | undefined {
+  if (current.some((r) => negationScope(r) === "all"))
+    return { scope: "all", statement: "No known allergies" };
+  const partial = current.find((r) => negationScope(r) === "partial");
+  return (
+    partial && {
+      scope: "partial",
+      statement: allergenLabel(partial.code) ?? "No known allergies in one category",
+    }
+  );
+}
+
+// A denial of every allergy contradicts a recorded one. A denial of one category may not, and
+// the records do not say which category an allergen belongs to.
+const describeDenial = ({ scope, statement }: AllergyDenial): string =>
+  scope === "all"
+    ? "Another record says that no allergies are known, so the records conflict."
+    : `Another record says “${statement}”, so the records may conflict.`;
+
 // Pass null when the request failed.
 export function interpretAllergies(
   bundle: FHIRBundle<FHIRAllergyIntolerance> | null,
@@ -94,19 +114,14 @@ export function interpretAllergies(
     .filter((r) => !negationScope(r) && !(gap && readsLikeDenial(r)))
     .map((r) => ({ substance: allergenLabel(r.code) ?? "Unknown allergen" }));
 
-  if (allergies.length > 0) return { status: "documented", allergies, incomplete: gap !== undefined };
+  const denial = denialIn(current);
+  // The allergies stand. A denial beside them is reported and never settles which is right.
+  if (allergies.length > 0)
+    return { status: "documented", allergies, incomplete: gap !== undefined, denial };
   // A record that denies allergies proves nothing while another may be missing.
   if (gap) return { status: "unavailable", gap };
-  if (current.some((r) => negationScope(r) === "all")) {
-    return { status: "none-known", scope: "all", statement: "No known allergies" };
-  }
-  const partial = current.find((r) => negationScope(r) === "partial");
-  if (partial) {
-    return {
-      status: "none-known",
-      scope: "partial",
-      statement: allergenLabel(partial.code) ?? "No known allergies in one category",
-    };
+  if (denial) {
+    return { status: "none-known", ...denial };
   }
   return { status: "no-information" };
 }
@@ -131,7 +146,7 @@ export function describeAllergies(a: AllergyStatus): { title: string; detail: st
         detail:
           repeated +
           (a.incomplete ? "The list may be incomplete. " : "") +
-          "Verify at intake.",
+          (a.denial ? `${describeDenial(a.denial)} Ask the patient.` : "Verify at intake."),
       };
     }
     case "none-known":
