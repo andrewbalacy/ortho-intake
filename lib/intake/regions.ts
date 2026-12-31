@@ -145,8 +145,8 @@ export const REGIONS: Region[] = [
     label: "Hand or fingers",
     noun: "hand",
     sided: true,
-    say: ["hand", "hands", "finger", "fingers", "thumb"],
-    areas: ["finger", "fingers", "thumb"],
+    say: ["hand", "hands", "finger", "fingers", "thumb", "index finger", "middle finger", "ring finger", "little finger", "small finger", "pinky"],
+    areas: ["finger", "fingers", "thumb", "index finger", "middle finger", "ring finger", "little finger", "small finger", "pinky"],
     limb: "hand",
     wording: "documented",
     spots: [
@@ -176,8 +176,8 @@ export const REGIONS: Region[] = [
     limb: "foot",
     wording: "draft",
     spots: [
-      { id: "ankle-outer", label: "Outer ankle", say: ["lateral", "outer", "outer side", "outside"] },
-      { id: "ankle-inner", label: "Inner ankle", say: ["medial", "inner", "inner side", "inside"] },
+      { id: "ankle-outer", label: "Outer side", text: "outer side of the foot or ankle", say: ["outer ankle", "lateral", "outer", "outer side", "outside"] },
+      { id: "ankle-inner", label: "Inner side", text: "inner side of the foot or ankle", say: ["inner ankle", "medial", "inner", "inner side", "inside"] },
       { id: "foot-heel", label: "Heel", say: [] },
       { id: "foot-bottom", label: "Bottom", say: ["sole", "plantar", "arch"], text: "bottom of the foot" },
       { id: "foot-top", label: "Top", say: ["dorsal"], text: "top of the foot" },

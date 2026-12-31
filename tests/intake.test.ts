@@ -700,6 +700,9 @@ describe("shorthand that is not fully understood", () => {
     ["l knee, pain in back of knee", []],
     ["l knee, toe touch weight bearing", []],
     ["r hip, back to work", []],
+    ["l shoulder, back in, sling, swelling", []],
+    ["l knee, seen at uc, no disc", ["Seen at an urgent care clinic."]],
+    ["l foot, outer", ["Pain: outer side of the foot or ankle."]],
     ["l knee, denies hip pain, back pain", []],
     ["l knee, hasn't had swelling, bruising", []],
     ["l knee, allergic to ibuprofen, tylenol", []],
@@ -723,6 +726,12 @@ describe("shorthand that is not fully understood", () => {
     expect(texts(visit)).toEqual(said);
     // Every clause is either in the review or kept.
     if (!said.length) expect(kept).toHaveLength(line.split(", ").length - 1);
+  });
+
+  it("reads one finger as a concern", () => {
+    const { visit, kept } = type("l middle finger, jammed yesterday, swelling");
+    expect(preview(visit).concerns.map((c) => c.title)).toEqual(["Left middle finger"]);
+    expect(kept).toEqual([]);
   });
 
   it("opens a knee beside a back", () => {

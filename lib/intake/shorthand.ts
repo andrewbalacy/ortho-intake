@@ -324,7 +324,7 @@ function readClause(typed: string[], own: string[], questions: Question[], befor
     if (trouble) match = instead("limits") ?? match;
     // "a little swelling", "sore back"
     if (match && tokens[i] === "little" && tokens[i - 1] === "a") return drop();
-    if (match?.q.id === "spots" && match.to - i === 1 && tokens[i] === "back" && plain.some((t) => t !== "back" && t !== "pain")) return drop();
+    if (match?.q.id === "spots" && match.to - i === 1 && tokens[i] === "back" && (tokens[i + 1] || plain.some((t) => t !== "back" && t !== "pain"))) return drop();
     if (match) {
       const exact = tokens.slice(i, match.to).join(" ") === match.option.label.toLowerCase();
       found.push({ q: match.q, option: match.option, exact, at: i });

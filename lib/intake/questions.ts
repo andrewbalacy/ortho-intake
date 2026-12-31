@@ -461,7 +461,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
       options: [
         { id: "report", label: "Report", say: ["has report", "brought report"] },
         { id: "disc", label: "Disc", say: ["has disc", "brought disc", "cd", "has cd"] },
-        { id: "nothing-here", label: "Neither", only: true, text: "neither a report nor a disc", say: ["no records", "no disc", "no report", "nothing brought", "no cd"] },
+        { id: "nothing-here", label: "Neither", only: true, text: "neither a report nor a disc", say: ["no records", "nothing brought"] },
       ],
       lead: "Brought today",
       group: "care",
