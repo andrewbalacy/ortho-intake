@@ -7,6 +7,7 @@ import { Icon, StatusGlyph } from "@/components/ui/Icon";
 import { allergyKind, record } from "@/lib/chart/chart";
 import { NOT_RECORDED } from "@/lib/chart/resources";
 import { formatDate } from "@/lib/dates";
+import { describeAge, describeDeath } from "@/lib/fhir/age";
 import { describeAllergies } from "@/lib/fhir/allergies";
 import { useChart } from "./ChartContext";
 import SelectButton from "./SelectButton";
@@ -21,7 +22,7 @@ export default function PatientBar() {
   const { title, detail } = describeAllergies(allergies);
 
   const facts = [
-    patient.birthDate ? `${patient.age} years` : `Age ${NOT_RECORDED.toLowerCase()}`,
+    describeAge(patient),
     patient.sex,
     `Born ${patient.birthDate ? formatDate(patient.birthDate) : NOT_RECORDED.toLowerCase()}`,
     `MRN ${patient.mrn}`,
@@ -53,6 +54,7 @@ export default function PatientBar() {
             </span>
           ))}
         </SelectButton>
+        {patient.death && <p className="patient-death">{describeDeath(patient.death)}</p>}
       </div>
       <div className="phone-only patient-mode">
         <ModeToggle />

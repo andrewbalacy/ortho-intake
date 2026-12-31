@@ -1,3 +1,4 @@
+import { describeAge } from "@/lib/fhir/age";
 import { allergenLabel, isCurrentAllergy } from "@/lib/fhir/allergies";
 import {
   cleanDisplay,
@@ -111,10 +112,19 @@ function patientFields(patient: FHIRPatient, { intake, records }: Chart): Field[
     },
     {
       label: "Age",
-      value: birth ? `${p.age} years` : NOT_RECORDED,
-      paths: birth ? ["birthDate"] : [],
-      note: birth ? "calculated today" : undefined,
+      value: birth || p.death ? describeAge(p) : NOT_RECORDED,
+      paths: [...(birth ? ["birthDate"] : []), ...(p.death?.date ? ["deceasedDateTime"] : [])],
+      note: !birth ? undefined : !p.death ? "calculated today" : p.death.age === undefined ? "needs both full dates" : "calculated at death",
     },
+    ...(p.death
+      ? [
+          {
+            label: "Deceased",
+            value: p.death.date ? formatDate(p.death.date) : "Yes, no date recorded",
+            paths: [p.death.date ? "deceasedDateTime" : "deceasedBoolean"],
+          },
+        ]
+      : []),
     {
       label: "Date of birth",
       value: birth ? formatDate(birth) : NOT_RECORDED,

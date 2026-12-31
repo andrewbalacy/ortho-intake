@@ -33,6 +33,8 @@ export interface FHIRPatient {
     given?: string[];
   }>;
   birthDate?: string;
+  deceasedDateTime?: string;
+  deceasedBoolean?: boolean;
   gender?: "male" | "female" | "other" | "unknown";
   identifier?: Array<{
     use?: string;

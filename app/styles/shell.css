@@ -356,6 +356,16 @@
 .patient-facts > span {
   flex: none;
 }
+.patient-death {
+  width: fit-content;
+  margin-top: 5px;
+  padding: 1px 11px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--canvas);
+  font-size: 13px;
+  font-weight: 500;
+}
 .patient-facts[aria-pressed="true"] {
   color: var(--ink);
 }
@@ -460,6 +470,10 @@ button.allergy-status :is(small, .glyph, .icon) {
     margin: 2px -6px 0;
     padding: 4px 6px;
     font-size: 13px;
+  }
+  .patient-death {
+    grid-column: 1 / -1;
+    font-size: 12.5px;
   }
   .allergy-status {
     grid-column: 1 / -1;
