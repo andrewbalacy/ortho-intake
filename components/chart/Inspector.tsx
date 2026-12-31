@@ -39,7 +39,7 @@ import {
 import { formatDate, plural } from "@/lib/dates";
 import { DETAILS_WIDTH, setLayout } from "@/lib/layout";
 import { describeAllergies } from "@/lib/fhir/allergies";
-import { conditionName, encounterReason, isListedCondition } from "@/lib/fhir/transforms";
+import { conditionName, encounterReason, statusGroup } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { useChart } from "./ChartContext";
 import FieldList from "./FieldList";
@@ -343,7 +343,7 @@ const recordedOn = (date?: string) => (date ? formatDate(date) : NOT_RECORDED);
 
 function conditionSupport({ records }: Chart, index: number): Supporting {
   const condition = records.Condition![index];
-  const listed = isListedCondition(condition);
+  const group = statusGroup(condition);
   const orthopedic = hasSpecialtyTerm(conditionName(condition));
   const end = eventDate(condition, "abatement");
   const encounterId = condition.encounter?.reference?.split("/").pop();
@@ -384,9 +384,9 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
     limits: [
       end === NOT_RECORDED &&
         "No end date is recorded. The status is as of retrieval and does not show that the condition was continuous.",
-      !condition.clinicalStatus &&
-        "No clinical status is recorded. Chart Overview keeps it with the current conditions so that it is not missed.",
-      !listed && "Chart Overview groups this under Not active because of its status.",
+      group === "unrecorded" &&
+        "No clinical status code is recorded, so OrthoIntake lists it apart from active and past conditions. Ask the patient whether it is current.",
+      group === "other" && "Chart Overview groups this under Not active because of its status.",
       orthopedic &&
         "The orthopedic label is a word match on the condition name, not part of the source record.",
     ],

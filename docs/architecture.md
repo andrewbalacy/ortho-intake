@@ -78,6 +78,8 @@ Chart Overview is arranged by what staff need, not by resource type.
 
 A failed request or a list cut at the request limit is stated beside the finding it affects, in layer 1, as well as in the data status. For conditions the notice separates a list the server says is incomplete (a next page, or a total above what arrived) from one that only may be (a full page without a total, or a server message among the records). `lib/chart/briefing.ts` does the grouping and leaves no record out.
 
+A condition without a recorded clinical status is its own group in every view, never active and never past. `statusGroup` in `lib/fhir/transforms.ts` is the only place that decides this.
+
 ### Layout choices are kept, patient data is not
 
 `lib/layout.ts` keeps which panels are open and the width of the details in `localStorage`. A script applies them before the first paint. Nothing about a patient, a search or a record is stored.

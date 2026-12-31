@@ -137,18 +137,28 @@ export function conditionName(condition: FHIRCondition): string {
   );
 }
 
-// Active conditions, and those without a documented status so none is missed.
-export function isListedCondition(condition: FHIRCondition): boolean {
+// What the record says about a condition's status. A missing status is its own group: it
+// is neither active nor inactive, and no view may present it as either.
+export type StatusGroup = "active" | "unrecorded" | "other";
+
+export function statusGroup(condition: FHIRCondition): StatusGroup {
   const status = condition.clinicalStatus?.coding?.[0]?.code;
-  return !status || status === "active";
+  if (!status) return "unrecorded";
+  return status === "active" ? "active" : "other";
 }
 
+// Active conditions, and those without a recorded status so none is missed. For searching
+// and ordering only: this does not make a condition active.
+export const isListedCondition = (condition: FHIRCondition): boolean =>
+  statusGroup(condition) !== "other";
+
+// The conditions recorded as active.
 export function transformConditions(
   bundle: FHIRBundle<FHIRCondition>,
 ): Condition[] {
   return (bundle.entry ?? [])
     .map((e) => e.resource)
-    .filter(isListedCondition)
+    .filter((c) => statusGroup(c) === "active")
     .map((c) => ({ name: conditionName(c) }));
 }
 

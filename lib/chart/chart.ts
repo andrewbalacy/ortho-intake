@@ -1,6 +1,6 @@
 import { plural } from "@/lib/dates";
 import { interpretAllergies } from "@/lib/fhir/allergies";
-import { conditionName, isListedCondition, sortByDate } from "@/lib/fhir/transforms";
+import { conditionName, isListedCondition, sortByDate, statusGroup } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import type { ChartData, ListGap } from "@/types/chart";
 import type { IntakeData } from "@/types/patient";
@@ -108,8 +108,9 @@ export function selectionKey(s: Selection | null): string {
   return s.kind === "source" ? `source/${s.type}` : `${s.type}/${s.index}`;
 }
 
-// The inspector opens on the finding most likely to be read first: an active condition
-// with an orthopedic term, else the first active one, else the latest encounter.
+// The inspector opens on the finding most likely to be read first: a condition
+// with an orthopedic term, else the first one, else the latest encounter. Conditions recorded
+// as no longer active are passed over.
 export function defaultSelection({ records }: Chart): Selection {
   const conditions = records.Condition ?? [];
   const listed = conditions.filter(isListedCondition);
@@ -132,8 +133,9 @@ export type StatusKind =
 
 // The recorded clinical status of a condition. Anything unrecorded stays unknown.
 export function conditionKind(condition: FHIRCondition): StatusKind {
-  if (!condition.clinicalStatus?.coding?.[0]?.code) return "unknown";
-  return isListedCondition(condition) ? "active" : "inactive";
+  return ({ active: "active", unrecorded: "unknown", other: "inactive" } as const)[
+    statusGroup(condition)
+  ];
 }
 
 export function allergyKind(status: ReturnType<typeof interpretAllergies>): StatusKind {

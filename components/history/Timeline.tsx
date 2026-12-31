@@ -69,13 +69,17 @@ export default function Timeline({
 
   const every = conditionRows(chart, t);
   const seen = (r: ConditionRow) => matches(r.condition, filters.conditions);
-  const rows = { ...every, active: every.active.filter(seen), other: every.other.filter(seen) };
+  const rows = {
+    active: every.active.filter(seen),
+    unrecorded: every.unrecorded.filter(seen),
+    other: every.other.filter(seen),
+  };
   const earlier = t.recordedYears
     .filter((y) => y < t.from)
     .reduce((sum, y) => sum + recordsIn(t, y).encounters.length, 0);
   const outside = [
     earlier > 0 && `${plural(earlier, "encounter")} before ${t.from}`,
-    rows.hidden > 0 && `${plural(rows.hidden, "condition")} outside this range`,
+    every.hidden > 0 && `${plural(every.hidden, "condition")} outside this range`,
   ].filter(Boolean);
   const ranges = RANGES.filter((r) => r < t.last - t.first + 1);
   const undatedEncounters = (Encounter ?? []).filter((e) => !e.period?.start && !e.period?.end);
@@ -173,8 +177,9 @@ export default function Timeline({
           {Condition ? (
             <>
               <ConditionGroup title="Status active" kind="active" rows={rows.active} timeline={t} />
+              <ConditionGroup title="No recorded status" kind="unknown" rows={rows.unrecorded} timeline={t} />
               <ConditionGroup title="Not active" kind="inactive" rows={rows.other} timeline={t} />
-              {rows.active.length + rows.other.length === 0 && (
+              {Object.values(rows).every((group) => group.length === 0) && (
                 <p className="muted plot-empty">
                   No condition {filters.conditions === "all" ? "" : "matching this filter "}has a
                   recorded date in these years.

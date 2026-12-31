@@ -9,6 +9,7 @@ import { classCode } from "@/lib/chart/resources";
 const CONDITIONS: Array<[ConditionFilter, string]> = [
   ["all", "All"],
   ["active", "Active"],
+  ["unrecorded", "No recorded status"],
   ["other", "Not active"],
   ["orthopedic", "Orthopedic"],
 ];
@@ -60,6 +61,7 @@ export function ConditionFilterBar({ chart, filters, onFilters }: Props) {
     <div className="filter" role="group" aria-label="Conditions shown">
       {CONDITIONS.map(([key, name]) => {
         const count = conditions.filter((c) => matches(c, key)).length;
+        if (key === "unrecorded" && count === 0) return null;
         return (
           <button
             key={key}
