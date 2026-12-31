@@ -346,8 +346,8 @@
   }
   .body-map .body-stage {
     flex: none;
-    height: 30dvh;
-    min-height: 160px;
+    height: 28dvh;
+    min-height: 156px;
   }
   .body-drawing {
     touch-action: pan-y;
