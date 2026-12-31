@@ -1,9 +1,15 @@
+export interface Death {
+  date?: string; // as recorded
+  age?: number; // only when both dates are complete
+}
+
 export interface Patient {
   fhirId: string; // FHIR resource ID — used for URL navigation
   name: string;
   dob: string;
   birthDate?: string; // as recorded, which may be a year or a year and month
-  age: number;
+  age: number; // today
+  death?: Death; // only when the source records one
   sex: string;
   mrn: string;
   reasonForVisit: string;
@@ -16,7 +22,8 @@ export interface PatientSummary {
   id: string;  // FHIR resource ID
   name: string;
   birthDate?: string;
-  age: number;
+  age: number; // today
+  death?: Death; // only when the source records one
   sex: string;
   mrn: string;
   relevanceScore: number; // specialty relevance score (0 = no signal)

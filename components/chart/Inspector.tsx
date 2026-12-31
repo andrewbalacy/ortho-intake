@@ -255,7 +255,9 @@ function supporting(chart: Chart, type: ResourceType, index: number): Supporting
       return {
         facts: [],
         limits: [
-          "Age is calculated from the birth date, not recorded.",
+          chart.intake.patient.death
+            ? "The source records a death. Age is calculated from the birth date to the date of death, when both are complete."
+            : "Age is calculated from the birth date, not recorded.",
           chart.intake.patient.mrn.startsWith("SYN-") && "The MRN is shortened for display.",
         ],
       };
