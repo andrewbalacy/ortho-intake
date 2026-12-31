@@ -3,6 +3,7 @@ import { indexStructureDefinitionBundle, validateResource } from "@medplum/core"
 import { readJson } from "@medplum/definitions";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { hasSpecialtyTerm } from "@/lib/relevance";
+import { ageText } from "@/lib/fhir/age";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
 import type { FHIRPatient } from "@/lib/fhir/types";
 import { simulation } from "@/lib/simulation/source";
@@ -26,12 +27,12 @@ interface Case {
   inventory: Record<string, number>;
   expected: {
     name: string;
-    age: number | null; // null when the birth date is incomplete
+    age: string; // two ages when the birth date is incomplete
     allergies: string;
     conditions: string[];
     orthopedic: string[];
     encounters: number;
-    needsCorrections?: number[]; // approved corrections that change how this case is shown
+    allergyConflict?: true;
   };
 }
 type Resource = { resourceType: string; id: string; [key: string]: unknown };
@@ -128,16 +129,20 @@ describe.each(cases)("chart $id", (c) => {
       const { intake, conditions, encounters } = await fetchChart(c.patientId, simulation);
       const names = conditions.resources.map((r) => r.code!.text!);
       const { expected } = c;
-      const waitsFor = (correction: number) => expected.needsCorrections?.includes(correction);
       expect(intake.patient.name).toBe(expected.name);
-      if (!waitsFor(7)) expect(intake.patient.age).toBe(expected.age);
-      if (!waitsFor(15)) expect(intake.allergies.status).toBe(expected.allergies);
+      expect(ageText(intake.patient.age!)).toBe(expected.age);
+      const { allergies } = intake;
+      const onlyPast = allergies.status === "no-information" && allergies.past > 0;
+      expect(onlyPast ? "past-only" : allergies.status).toBe(expected.allergies);
+      expect(allergies.status === "documented" && Boolean(allergies.denial)).toBe(
+        Boolean(expected.allergyConflict),
+      );
       expect(names.sort()).toEqual([...expected.conditions].sort());
       expect(names.filter(hasSpecialtyTerm)).toEqual([...expected.orthopedic].sort());
       expect(encounters.resources).toHaveLength(expected.encounters);
       expect(intake.patient.mrn).toMatch(/^SIM-\d{4}$/);
       expect(conditions.gap).toBeUndefined();
-      expect(encounters.limit).toBeUndefined();
+      expect(encounters.gap).toBeUndefined();
     }
     expect(network).not.toHaveBeenCalled();
   });

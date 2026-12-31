@@ -25,7 +25,7 @@
       },
       "expected": {
         "name": "Marcus Delgado",
-        "age": 34,
+        "age": "34",
         "allergies": "no-information",
         "conditions": [],
         "orthopedic": [],
@@ -59,7 +59,7 @@
       },
       "expected": {
         "name": "Priya Raman",
-        "age": 58,
+        "age": "58",
         "allergies": "no-information",
         "conditions": [
           "Osteoarthritis of right knee"
@@ -97,7 +97,7 @@
       },
       "expected": {
         "name": "Walter Lindqvist",
-        "age": 72,
+        "age": "72",
         "allergies": "none-known",
         "conditions": [
           "High blood pressure",
@@ -164,7 +164,7 @@
       },
       "expected": {
         "name": "Eleanor Bennett",
-        "age": 67,
+        "age": "67",
         "allergies": "documented",
         "conditions": [
           "Osteoarthritis of left knee",
@@ -212,7 +212,7 @@
       },
       "expected": {
         "name": "Denise Okafor",
-        "age": 63,
+        "age": "63",
         "allergies": "documented",
         "conditions": [
           "Osteoarthritis of left knee",
@@ -253,7 +253,7 @@
       },
       "expected": {
         "name": "Maria Santos",
-        "age": 52,
+        "age": "52",
         "allergies": "no-information",
         "conditions": [
           "Type 2 diabetes",
@@ -293,7 +293,7 @@
       },
       "expected": {
         "name": "Harold Whitcomb",
-        "age": 71,
+        "age": "71",
         "allergies": "documented",
         "conditions": [
           "Osteoporosis",
@@ -330,7 +330,7 @@
       },
       "expected": {
         "name": "Tyler Nakamura",
-        "age": 23,
+        "age": "23",
         "allergies": "none-known",
         "conditions": [
           "Dislocation of right shoulder"
@@ -338,10 +338,7 @@
         "orthopedic": [
           "Dislocation of right shoulder"
         ],
-        "encounters": 2,
-        "needsCorrections": [
-          8
-        ]
+        "encounters": 2
       },
       "setByOwner": [
         "The outline of this case in the approved plan"
@@ -371,7 +368,7 @@
       },
       "expected": {
         "name": "Renee Broussard",
-        "age": 41,
+        "age": "41",
         "allergies": "none-known",
         "conditions": [
           "Migraine",
@@ -409,7 +406,7 @@
       },
       "expected": {
         "name": "Andre Whitfield",
-        "age": 38,
+        "age": "38",
         "allergies": "none-known",
         "conditions": [
           "Low back pain"
@@ -447,7 +444,7 @@
       },
       "expected": {
         "name": "Colleen Fitzgerald",
-        "age": 56,
+        "age": "56",
         "allergies": "no-information",
         "conditions": [],
         "orthopedic": [],
@@ -484,7 +481,7 @@
       },
       "expected": {
         "name": "Dmitri Volkov",
-        "age": 49,
+        "age": "49",
         "allergies": "no-information",
         "conditions": [
           "Chronic low back pain",
@@ -529,7 +526,7 @@
       },
       "expected": {
         "name": "Rowan Ellery",
-        "age": 29,
+        "age": "29",
         "allergies": "no-information",
         "conditions": [
           "Asthma",
@@ -566,7 +563,7 @@
       },
       "expected": {
         "name": "Judith Abernathy",
-        "age": 66,
+        "age": "66",
         "allergies": "documented",
         "conditions": [
           "Fracture of left wrist",
@@ -605,17 +602,14 @@
       },
       "expected": {
         "name": "Maria Santos",
-        "age": 44,
+        "age": "44",
         "allergies": "documented",
         "conditions": [
           "Underactive thyroid"
         ],
         "orthopedic": [],
         "encounters": 2,
-        "allergyConflict": true,
-        "needsCorrections": [
-          14
-        ]
+        "allergyConflict": true
       },
       "setByOwner": [
         "The outline of this case in the approved plan"
@@ -648,7 +642,7 @@
       },
       "expected": {
         "name": "Owen Castellano",
-        "age": 11,
+        "age": "11",
         "allergies": "no-information",
         "conditions": [],
         "orthopedic": [],
@@ -682,7 +676,7 @@
       },
       "expected": {
         "name": "Hannah Osei",
-        "age": 35,
+        "age": "35",
         "allergies": "none-known",
         "conditions": [
           "Anxiety"
@@ -718,7 +712,7 @@
       },
       "expected": {
         "name": "Jada Merriweather",
-        "age": 16,
+        "age": "16",
         "allergies": "none-known",
         "conditions": [
           "Fracture of right ankle"
@@ -726,10 +720,7 @@
         "orthopedic": [
           "Fracture of right ankle"
         ],
-        "encounters": 2,
-        "needsCorrections": [
-          9
-        ]
+        "encounters": 2
       },
       "setByOwner": [
         "The outline of this case in the approved plan"
@@ -759,16 +750,13 @@
       },
       "expected": {
         "name": "Luis Ferreira",
-        "age": 60,
+        "age": "60",
         "allergies": "past-only",
         "conditions": [
           "Type 2 diabetes"
         ],
         "orthopedic": [],
-        "encounters": 3,
-        "needsCorrections": [
-          15
-        ]
+        "encounters": 3
       },
       "setByOwner": [
         "The outline of this case in the approved plan"
@@ -798,18 +786,14 @@
       },
       "expected": {
         "name": "Agnes Kowalczyk",
-        "age": null,
+        "age": "73 or 74",
         "allergies": "documented",
         "conditions": [
           "High blood pressure",
           "Osteoporosis"
         ],
         "orthopedic": [],
-        "encounters": 2,
-        "ageNote": "73 or 74, because only the birth year is recorded",
-        "needsCorrections": [
-          7
-        ]
+        "encounters": 2
       },
       "setByOwner": [
         "The outline of this case in the approved plan"
@@ -839,7 +823,7 @@
       },
       "expected": {
         "name": "Raymond Tate",
-        "age": 69,
+        "age": "69",
         "allergies": "documented",
         "conditions": [
           "Osteoarthritis of right hip",
@@ -879,7 +863,7 @@
       },
       "expected": {
         "name": "Kavita Deshmukh",
-        "age": 47,
+        "age": "47",
         "allergies": "documented",
         "conditions": [
           "Tendinitis of right elbow"
@@ -887,10 +871,7 @@
         "orthopedic": [
           "Tendinitis of right elbow"
         ],
-        "encounters": 2,
-        "needsCorrections": [
-          12
-        ]
+        "encounters": 2
       },
       "setByOwner": [
         "The outline of this case in the approved plan"
@@ -920,7 +901,7 @@
       },
       "expected": {
         "name": "Gordon Pruitt",
-        "age": 55,
+        "age": "55",
         "allergies": "none-known",
         "conditions": [
           "High cholesterol"
@@ -959,7 +940,7 @@
       },
       "expected": {
         "name": "Leah Rosenthal",
-        "age": 26,
+        "age": "26",
         "allergies": "documented",
         "conditions": [
           "Asthma"

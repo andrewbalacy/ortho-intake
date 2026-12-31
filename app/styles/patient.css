@@ -148,10 +148,15 @@ button.row.allergy-status[aria-pressed="true"] {
   font: 600 18px/24px var(--sans);
   letter-spacing: -0.015em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .patient-strip span {
   color: var(--muted);
   white-space: nowrap;
+}
+.patient-strip div > span:not(.strip-allergy) {
+  flex: none;
 }
 .patient-strip .strip-allergy {
   display: flex;
@@ -161,7 +166,20 @@ button.row.allergy-status[aria-pressed="true"] {
   overflow: hidden;
   color: var(--ink);
   font-weight: 600;
+}
+/* Room for the whole notice beside a long name. */
+.patient-strip .strip-allergy:has(small) {
+  min-width: 168px;
+}
+.patient-strip .strip-allergy > span {
+  overflow: hidden;
+  color: inherit;
   text-overflow: ellipsis;
+}
+/* A line of its own, so a long list of allergies cannot push it out of view. */
+.patient-strip .strip-allergy small {
+  display: block;
+  font: var(--type-meta) var(--sans);
 }
 
 @container main (width < 760px) {
@@ -192,7 +210,7 @@ button.row.allergy-status[aria-pressed="true"] {
   .patient-strip {
     top: 24px;
   }
-  .patient-strip span:not(.strip-allergy) {
+  .patient-strip div > span:not(.strip-allergy) {
     display: none;
   }
   html {

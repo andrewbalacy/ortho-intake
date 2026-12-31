@@ -66,9 +66,11 @@ Next.js treats a change of `?patient=` as the same page, so on its own it keeps 
 
 `lib/fhir` decides what the intake says. `lib/chart` decides how records are listed, traced and plotted, and imports its rules (names, active status, encounter order) from `lib/fhir`, so the two cannot disagree. A change of clinical logic is a change in `lib/fhir`.
 
+Chart Overview, Patient History and the orthopedic match leave out one kind of condition: those recorded as refuted or entered in error, as the allergy rules already do. `isWithdrawn` decides this. The views say how many were left out, and the FHIR Explorer keeps them.
+
 ### The timeline plots documented dates only
 
-A line joins two marks only when both ends are recorded. A condition without an end gets a short dotted stub, not a bar to the present. Dates are read from the recorded text, so a year stays a year and no date shifts between time zones.
+A line joins two marks only when both ends are recorded. A condition without an end gets a short dotted stub, not a bar to the present. Dates are read from the recorded text, so a year stays a year and no date shifts between time zones. A birth date without a month or day gives an age such as "73 or 74", unless both possible birthdays have passed or neither has (`calculateAge` in `lib/fhir/age.ts`).
 
 ### Three layers of information
 
@@ -78,7 +80,9 @@ Chart Overview is arranged by what staff need, not by resource type.
 2. **One press away:** other active conditions, historical conditions, earlier encounters. A closed drawer still shows its count.
 3. **On demand:** request results, field sources, source JSON.
 
-A failed request or a list cut at the request limit is stated beside the finding it affects, in layer 1, as well as in the data status. For conditions the notice separates a list the server says is incomplete (a next page, or a total above what arrived) from one that only may be (a full page without a total, or a server message among the records). `lib/chart/briefing.ts` does the grouping and leaves no record out.
+A failed request or an incomplete list is stated beside the finding it affects, in layer 1, as well as in the data status. For conditions, encounters and allergies the notice separates a list the server says is incomplete (a next page, or a total above what arrived) from one that only may be (a full page without a total, a contradictory total, or a server message among the records). `lib/fhir/completeness.ts` decides this for all three. "No known allergies" is shown only when the allergy list has no such gap. `lib/chart/briefing.ts` does the grouping and leaves no record out.
+
+A condition without a recorded clinical status is its own group in every view, never active and never past. `statusGroup` in `lib/fhir/transforms.ts` is the only place that decides this. It counts recurrence and relapse as active, as FHIR R4 defines them. Wherever a view shows a condition's status, it is the recorded one.
 
 ### Layout choices are kept, patient data is not
 

@@ -15,7 +15,7 @@ The intake flow is modeled on a real walk-in front desk — a waiting-room list,
 ## What it does
 
 - **Chart Overview** — the span of the retrieved record on one line, then orthopedic findings, the last retrieved visit and what is left to confirm with the patient. Other conditions, earlier encounters and what each request returned open on demand, with their counts always in view
-- **Patient History** — every retrieved encounter and condition on an interactive timeline, with filters, which turns upright on phones. It plots documented dates only: no inferred activity between them, no invented end dates, and no claim to cover a whole life
+- **Patient History** — the retrieved encounters and conditions on an interactive timeline, with filters, which turns upright on phones. It plots documented dates only: no inferred activity between them, no invented end dates, and no claim to cover a whole life
 - **FHIR Explorer** — each raw resource next to the values OrthoIntake extracts from it. Choosing a value marks the line of source JSON it came from
 - **Details for any finding** — supporting information, source fields, retrieval status and limits, beside the record on a desktop and over it on a tablet or phone
 - **Orthopedic relevance** — marks patients and conditions whose names contain an orthopedic term. A weighted word match, not a clinical judgement
@@ -38,8 +38,11 @@ An empty allergy result, a failed request and a documented "no known allergies" 
 | --- | --- |
 | "No known allergies" recorded in the chart | No known allergies, documented in chart |
 | No allergy records | Allergy status unknown, ask the patient |
+| Only resolved, inactive, refuted or mistaken allergy records | Allergy status unknown, with the number of such records |
 | Allergies recorded | The list, marked if it may be incomplete |
-| Request failed or returned part of the data | Unavailable, allergy status unknown |
+| Allergies and "no known allergies" both recorded | The list, with a note that the records conflict |
+| Request failed | Unavailable, allergy status unknown |
+| The list is, or may be, incomplete and no allergy is recorded | Allergy status unknown, even if a record says "no known allergies" |
 
 The allergy rules live in `lib/fhir/allergies.ts`. Conditions and encounters follow the same principle: a failed request shows as unavailable, never as an empty chart.
 
