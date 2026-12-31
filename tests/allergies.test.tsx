@@ -46,8 +46,8 @@ function stubServer(allergies: AllergyBundle | null) {
 // Every place a view states the allergy status.
 async function statements(allergies: AllergyBundle | null) {
   stubServer(allergies);
-  const intake = renderIntake(await fetchChart("synthetic-1"));
-  const chart = await fetchChart("synthetic-1", 50);
+  const chart = await fetchChart("synthetic-1");
+  const intake = renderIntake(chart);
   return {
     bar: section(intake, "patient-bar"),
     briefing: section(intake, "briefing"),
@@ -97,15 +97,6 @@ describe("what staff see", () => {
   it("warns when only the first page of allergies was read", async () => {
     const { bar, historyBar, explorerBar } = await statements(firstPage(PENICILLIN));
     for (const view of [bar, historyBar, explorerBar]) expect(view).toMatch(/may be incomplete/i);
-  });
-
-  it("reads allergies the same way in every view", async () => {
-    for (const source of [bundle(), bundle(NKA), bundle(PENICILLIN), null]) {
-      stubServer(source);
-      const intake = await fetchChart("synthetic-1");
-      const full = await fetchChart("synthetic-1", 50);
-      expect(full.intake.allergies).toEqual(intake.intake.allergies);
-    }
   });
 });
 

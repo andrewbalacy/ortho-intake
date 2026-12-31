@@ -7,5 +7,5 @@ export default async function FhirExplorerPage({
   searchParams: Promise<{ patient?: string }>;
 }) {
   const { patient } = await searchParams;
-  return <ExplorerView data={await fetchChart(patient, 50)} />;
+  return <ExplorerView data={await fetchChart(patient)} />;
 }

@@ -16,8 +16,6 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function render() {
   const chart = await fetchChart("synthetic-1");
-  const full = await fetchChart("synthetic-1", 50);
-  expect(full.intake).toEqual(chart.intake);
   const intake = renderIntake(chart);
   return {
     data: chart.intake,
@@ -26,8 +24,8 @@ async function render() {
     encounters: section(intake, "encounters"),
     sources: section(intake, "sources"),
     briefing: section(intake, "briefing"),
-    history: renderHistory(full),
-    explorer: renderExplorer(full),
+    history: renderHistory(chart),
+    explorer: renderExplorer(chart),
   };
 }
 
