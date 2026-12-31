@@ -8,7 +8,7 @@ import JsonSource from "@/components/chart/JsonSource";
 import { useShell } from "@/components/layout/ShellContext";
 import { Icon } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
-import { RESOURCE_TYPES, type FHIRResource, type ResourceType } from "@/lib/chart/chart";
+import { limitNote, RESOURCE_TYPES, type FHIRResource, type ResourceType } from "@/lib/chart/chart";
 import { fieldsOf, nameOf, summaryOf, usageOf } from "@/lib/chart/resources";
 import type { ChartData } from "@/types/chart";
 
@@ -179,7 +179,9 @@ function RecordSource({ type, index }: { type: ResourceType; index: number }) {
     <>
       <section className="card extracted">
         <h2>Extracted by OrthoIntake</h2>
-        <p className="muted">{usageOf(type)}</p>
+        <p className="muted">
+          {usageOf(type)} {limitNote(chart, type)}
+        </p>
         {!records && (
           <StateMessage kind="failed" title="Retrieval failed">
             The server did not return these records, so nothing can be concluded about them.{" "}

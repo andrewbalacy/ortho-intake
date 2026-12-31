@@ -1,3 +1,4 @@
+import { plural } from "@/lib/dates";
 import { interpretAllergies } from "@/lib/fhir/allergies";
 import { conditionName, isListedCondition, sortByDate } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
@@ -25,6 +26,7 @@ export interface Chart {
     AllergyIntolerance: FHIRAllergyIntolerance[] | null;
   };
   errors: Partial<Record<ResourceType, string>>;
+  limits: Partial<Record<ResourceType, number>>; // request limits that were reached
 }
 
 export function buildChart(data: ChartData): Chart {
@@ -42,7 +44,17 @@ export function buildChart(data: ChartData): Chart {
       Encounter: encounters.error,
       AllergyIntolerance: allergies.error,
     },
+    limits: { Encounter: encounters.limit },
   };
+}
+
+// What to say wherever a list may have been cut off. The server chooses which records it
+// returns, so the missing ones are not necessarily the oldest.
+export function limitNote(chart: Chart, type: ResourceType): string | undefined {
+  const limit = chart.limits[type];
+  return limit === undefined
+    ? undefined
+    : `${plural(chart.records[type]!.length, type.toLowerCase())} retrieved, and each request stops at ${limit}. Others may exist, including later ones.`;
 }
 
 // What a request returned. "empty" is missing information, not a negative finding.
