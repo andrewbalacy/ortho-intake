@@ -25,6 +25,7 @@ import {
   type Selection,
 } from "@/lib/chart/chart";
 import {
+  allergyRecordKind,
   allergyStatusOf,
   className as encounterClass,
   encounterDate,
@@ -39,7 +40,7 @@ import {
 } from "@/lib/chart/resources";
 import { formatDate, plural } from "@/lib/dates";
 import { DETAILS_WIDTH, setLayout } from "@/lib/layout";
-import { describeAllergies, hasOnlyOldRecords, isCurrentAllergy } from "@/lib/fhir/allergies";
+import { describeAllergies } from "@/lib/fhir/allergies";
 import { conditionName, encounterReason, isListedCondition } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { useChart } from "./ChartContext";
@@ -443,7 +444,7 @@ function allergySupport(chart: Chart, index: number): Supporting {
   const reactions = reactionsOf(allergy);
   return {
     badge: (
-      <Chip kind={isCurrentAllergy(allergy) ? "documented" : "inactive"}>
+      <Chip kind={allergyRecordKind(allergy)}>
         Status: {allergyStatusOf(allergy)}
       </Chip>
     ),
@@ -482,7 +483,7 @@ function AllergyDetails() {
   const { chart } = useChart();
   const { allergies } = chart.intake;
   const sources = chart.records.AllergyIntolerance ?? [];
-  const onlyOld = allergies.status === "no-information" && hasOnlyOldRecords(allergies);
+  const onlyOld = allergies.status === "no-information" && allergies.past + allergies.withdrawn > 0;
   const meaning = onlyOld
     ? "The records on file are resolved, inactive, refuted or entered in error, so none is current. They do not say that the patient has no allergies. Ask the patient."
     : ALLERGY_MEANING[allergies.status];

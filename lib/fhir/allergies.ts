@@ -89,14 +89,7 @@ export function interpretAllergies(
   return { status: "no-information", past: records.length - withdrawn, withdrawn };
 }
 
-interface OldRecords {
-  past: number;
-  withdrawn: number;
-}
-
-export const hasOnlyOldRecords = ({ past, withdrawn }: OldRecords): boolean => past + withdrawn > 0;
-
-const countOldRecords = ({ past, withdrawn }: OldRecords): string =>
+const countOldRecords = ({ past, withdrawn }: { past: number; withdrawn: number }): string =>
   [past && `${past} resolved or inactive`, withdrawn && `${withdrawn} refuted or entered in error`]
     .filter(Boolean)
     .join(", ");
@@ -135,7 +128,7 @@ export function describeAllergies(a: AllergyStatus): { title: string; detail: st
     case "no-information":
       return {
         title: "Allergy status unknown",
-        detail: hasOnlyOldRecords(a)
+        detail: a.past + a.withdrawn > 0
           ? `No current allergy record. On file: ${countOldRecords(a)}. Ask the patient.`
           : "No allergy information in chart. Ask the patient.",
       };

@@ -17,7 +17,7 @@ import type {
   FHIREncounter,
   FHIRPatient,
 } from "@/lib/fhir/types";
-import type { Chart, FHIRResource, ResourceType } from "./chart";
+import type { Chart, FHIRResource, ResourceType, StatusKind } from "./chart";
 
 // How each FHIR resource type is named, listed and traced to its source. The inspector
 // and the FHIR Explorer both read from here. A new resource type is added as one entry.
@@ -252,6 +252,9 @@ function allergyFields(a: FHIRAllergyIntolerance, { intake }: Chart): Field[] {
 // A withdrawn record may still carry an active status, which must not stand alone.
 export const allergyStatusOf = (a: FHIRAllergyIntolerance): string =>
   isWithdrawnAllergy(a) ? a.verificationStatus!.coding![0].code! : statusOf(a);
+
+export const allergyRecordKind = (a: FHIRAllergyIntolerance): StatusKind =>
+  isCurrentAllergy(a) ? "documented" : "inactive";
 
 const allergyName = (a: FHIRAllergyIntolerance): string =>
   allergenLabel(a.code) ?? "Unknown allergen";
