@@ -368,6 +368,32 @@ describe("what must not go wrong on the way into the visit", () => {
     });
   });
 
+  it("still marks as corrected what was changed before it was clear which problem it was about", () => {
+    const entry = entryOf(answers([["wrist", "right"], ["knee", "left"]], "fall", "yesterday", (a) => setSeen(setSame(a, "unsure"), "yes", "clinic")));
+    let v = correct(visit(), entry, "what:all", setEvent(entry.answers, "all", { what: "twist" }));
+    v = correct(v, entry, "when:all", setEvent(checkOf(v, entry).answers, "all", { when: "today" }));
+    v = correct(v, entry, "seen", setSeen(checkOf(v, entry).answers, "yes", "emergency"));
+    v = verify(correct(v, entry, "same", setSame(checkOf(v, entry).answers, "yes")), entry);
+    const facts = checkedFacts(checkOf(v, entry), entry);
+    for (const [key, had] of [["what:all", "Fall"], ["when:all", "yesterday"], ["seen", "another clinic"]])
+      expect(facts.find((f) => f.key === key)).toMatchObject({ status: "corrected", wrote: expect.stringContaining(had) });
+    expect(v.concerns[0].answers.mechanism).toEqual({ state: "answered", picks: ["twist"] });
+    // Left alone, the same lines are the front desk's.
+    const kept = verify(correct(visit(), entry, "same", setSame(entry.answers, "yes")), entry);
+    expect(["what:all", "when:all", "seen", "same"].map((k) => kept.desk!.marks[k])).toEqual(["verified", "verified", "verified", "asked"]);
+  });
+
+  it("keeps a correction to one of two separate problems when the other is removed", () => {
+    let a = setSame(answers([["elbow", "right"], ["foot", "left"]]), "no");
+    a = setEvent(setEvent(a, "d1", { what: "fall", when: "today" }), "d2", { what: "impact", when: "week" });
+    const entry = entryOf(a);
+    let v = correct(visit(), entry, "what:d1", setEvent(a, "d1", { what: "twist" }));
+    v = correct(v, entry, "places", pickPart(checkOf(v, entry).answers, "foot", "left"));
+    const facts = checkedFacts(checkOf(v, entry), entry);
+    expect(facts.find((f) => f.key === "what:all")).toMatchObject({ text: "Twist", status: "corrected", wrote: "Right elbow: fall" });
+    expect(facts.find((f) => f.key === "when:all")?.status).toBe("unverified");
+  });
+
   it("lets a line be corrected to unsure, and keeps what the front desk had", () => {
     const entry = entryOf(ELEANOR);
     const v = correct(visit(), entry, "what:all", setEvent(ELEANOR, "all", { what: "unsure" }));

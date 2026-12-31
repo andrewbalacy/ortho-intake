@@ -20,11 +20,33 @@ export function checkedFacts(check: DeskCheck, entry: DeskEntry): CheckedFact[] 
   const before = factsOf(entry.answers);
   return factsOf(check.answers).map((f) => {
     const status = f.open ? "open" : f.key.startsWith("added:") ? "asked" : (check.marks[f.key] ?? "unverified");
-    const old = before.find((b) => b.key === f.key);
+    const [kind, scope] = f.key.split(":");
+    const same = scope === "all" ? scopeIn(entry.answers, check.answers, scope).map((s) => `${kind}:${s}`) : [f.key];
+    const old = before.find((b) => same.includes(b.key));
     const changed = status === "corrected" || (status === "open" && old && !/: (unsure|not asked)$/.test(old.text) && old.text !== f.text);
     return { ...f, status, ...(changed ? { wrote: old?.text ?? "nothing about this" } : {}) };
   });
 }
+
+// What the front desk had for a line about an event or an evaluation. Its own words for the
+// line change with whether it is clear which problem it is about, so values are compared.
+function registered(entry: DeskAnswers, a: DeskAnswers, key: string): string[] {
+  const seen = (x: DeskAnswers) => (x.seen && x.seen !== "unsure" ? [[x.seen, x.seenAt, x.seenWhen].join()] : []);
+  if (key === "seen") return seen(entry);
+  const [kind, scope] = key.split(":") as ["what" | "when", string];
+  const said = scopeIn(entry, a, scope).map((s) => entry.events[s]?.[kind]);
+  return said.filter((x) => x !== undefined && x !== "unsure") as string[];
+}
+// Separate problems that became one, or were joined, bring their own events along.
+function scopeIn(entry: DeskAnswers, a: DeskAnswers, scope: string): string[] {
+  if (scope !== "all" || entry.events.all) return [scope];
+  const kept = mainOf(a).map((c) => c.id).filter((id) => entry.events[id]);
+  return kept.length ? kept : Object.keys(entry.events);
+}
+const valueOf = (a: DeskAnswers, key: string) => {
+  const [kind, scope] = key.split(":") as ["what" | "when", string];
+  return key === "seen" ? [a.seen, a.seenAt, a.seenWhen].join() : a.events[scope]?.[kind];
+};
 
 // One line corrected, answered or confirmed. The others stay as they were.
 export function correct(visit: Visit, entry: DeskEntry, key: string, answers: DeskAnswers): Visit {
@@ -45,6 +67,13 @@ export function correct(visit: Visit, entry: DeskEntry, key: string, answers: De
       mainOf(answers).map((c) => c.part).join() === entry.answers.complaints.map((c) => c.part).join() &&
       mainOf(answers).every((c, i) => c.side === entry.answers.complaints[i].side || [undefined, "unsure"].includes(entry.answers.complaints[i].side));
     marks[line] = old && !old.open && old.text === fact.text ? "verified" : !old || old.open || onlySides ? "asked" : "corrected";
+  }
+  // A line that was changed while it was unclear, or under another key, is still a changed line.
+  for (const f of now.filter((x) => !x.open && /^(what:|when:|seen$)/.test(x.key))) {
+    const had = registered(entry.answers, answers, f.key);
+    if (!had.length) marks[f.key] = "asked";
+    else if (!had.every((x) => x === valueOf(answers, f.key))) marks[f.key] = "corrected";
+    else if (marks[f.key] !== "verified") delete marks[f.key];
   }
   return { ...visit, desk: { ...check, answers, marks } };
 }
