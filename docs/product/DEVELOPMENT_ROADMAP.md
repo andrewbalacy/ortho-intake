@@ -184,6 +184,8 @@ Maintain a discovery decision log, reproducible synthetic scenarios, usability t
 
 ## 13. Current status
 
-The Assignment 003 proposal was approved on December 30, 2026, for the first three patients. The remaining 21 wait for review of those. Assignments 004 and later are not authorized.
+Assignment 003 was approved on December 30, 2026. All 24 simulated patients are written, and their charts pass the official HL7 FHIR R4 validator without errors. The work is in review and is not released. No clinician has reviewed the cases.
+
+A proposal for Assignment 004 is ready for review. Building it, or any later assignment, is not authorized.
 
 Brick by brick.
