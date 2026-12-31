@@ -385,7 +385,7 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
       end === NOT_RECORDED &&
         "No end date is recorded. The status is as of retrieval and does not show that the condition was continuous.",
       group === "unrecorded" &&
-        "No clinical status is recorded, so OrthoIntake lists it apart from active and past conditions. Ask the patient whether it is current.",
+        "No clinical status code is recorded, so OrthoIntake lists it apart from active and past conditions. Ask the patient whether it is current.",
       group === "other" && "Chart Overview groups this under Not active because of its status.",
       orthopedic &&
         "The orthopedic label is a word match on the condition name, not part of the source record.",

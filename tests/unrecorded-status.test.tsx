@@ -51,7 +51,11 @@ describe.each(MISSING)("a condition with %s", (_, missing) => {
     const { data, chart } = await load(condition("Gout", missing));
     const rows = conditionRows(chart, buildTimeline(chart, DEFAULT_VIEW)!);
     expect([rows.active.length, rows.unrecorded.length, rows.other.length]).toEqual([0, 1, 0]);
-    const history = textOf(renderHistory(data));
+    const html = renderHistory(data);
+    // The timeline's own rows, not only the filter above them.
+    const rowsShown = /No recorded status <span>1<\/span><\/h3><ul class="condition-rows">.*?<\/ul>/;
+    expect(textOf(rowsShown.exec(html)?.[0] ?? "")).toContain("Gout");
+    const history = textOf(html);
     expect(history).not.toContain("Status active");
     expect(history).toMatch(/No recorded status 1 .*Gout/);
     expect(history).toMatch(/ Active 0 No recorded status 1 Not active 0 /);
