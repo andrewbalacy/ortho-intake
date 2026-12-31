@@ -398,6 +398,11 @@ test.describe("on a phone", () => {
     await new Hand(page).run(ELEANOR);
     await expect(notice).toBeInViewport({ ratio: 1 });
     await expect(bar).toBeInViewport();
+    // However short a step is, the controls stay at the bottom edge.
+    for (const step of ["Injury", "Treatments"]) {
+      await page.locator(".rail").getByRole("button", { name: new RegExp(`^${step}`) }).tap();
+      await expect.poll(() => page.locator(".rail").evaluate((el) => Math.round(innerHeight - el.getBoundingClientRect().bottom))).toBe(0);
+    }
     await bar.getByRole("button", { name: /Sulfonamide/ }).tap();
     await expect(page.getByRole("dialog")).toContainText("Sulfonamide antibiotic");
     await page.keyboard.press("Escape");

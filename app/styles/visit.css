@@ -1353,21 +1353,28 @@
 }
 /* Rooming Mode, on phones: one line for the patient and allergies on top, the concerns and the
    steps under the thumb, and the questions between them. The app's own navigation and the
-   patient bar step aside, because the line on top says the same. The notice that the patient
+   patient bar step aside, because the line on top says the same. The footer is in the sheet. The notice that the patient
    is simulated always stays. */
 @media (width < 760px) {
   body:has(.visit[data-rooming="on"]) .nav-bottom,
+  body:has(.visit[data-rooming="on"]) .footer:not(.rooming-chart .footer),
   body:has(.visit[data-rooming="on"]) :is(.patient-bar, .patient-strip) {
     display: none;
   }
   body:has(.visit[data-rooming="on"]) .synthetic-strip {
     display: block;
   }
+  :is(.page, .page-main):has(.visit[data-rooming="on"]) {
+    padding-bottom: 0;
+  }
   html:has(.visit[data-rooming="on"]) {
     scroll-padding-top: 108px;
     scroll-padding-bottom: 128px;
   }
   .visit[data-rooming="on"] {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 24px); /* so a short step does not lift the controls off the thumb */
     gap: var(--space-8);
     .rooming-bar {
       position: sticky;
@@ -1457,6 +1464,7 @@
     }
     .rail {
       bottom: 0;
+      margin-top: auto;
       padding-bottom: calc(6px + env(safe-area-inset-bottom));
     }
     .rail-item.is-pad,

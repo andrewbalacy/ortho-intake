@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useChart } from "@/components/chart/ChartContext";
+import Footer from "@/components/chart/Footer";
 import SelectButton from "@/components/chart/SelectButton";
 import { useShell } from "@/components/layout/ShellContext";
 import { useSource } from "@/components/layout/useSource";
@@ -133,6 +134,7 @@ export default function RoomingBar({ comparison }: { comparison: Comparison }) {
                 Leave Rooming Mode
               </button>
             </div>
+            <Footer />
           </div>
         </Modal>
       )}
