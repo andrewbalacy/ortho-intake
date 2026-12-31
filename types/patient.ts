@@ -1,3 +1,5 @@
+import type { ListGap } from "./chart";
+
 export interface Death {
   date?: string; // as recorded
   age?: number; // only when both dates are complete
@@ -39,7 +41,7 @@ export type AllergyStatus =
   | { status: "documented"; allergies: Allergy[]; incomplete: boolean }
   | { status: "none-known"; scope: "all" | "partial"; statement: string }
   | { status: "no-information" }
-  | { status: "unavailable" };
+  | { status: "unavailable"; gap?: ListGap }; // gap: the request worked, but the list may be cut off
 
 export interface Condition {
   name: string;

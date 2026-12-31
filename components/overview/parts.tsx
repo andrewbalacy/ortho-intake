@@ -10,8 +10,8 @@ import { CATEGORY_OF, CategoryIcon, Icon, StatusGlyph, VisitIcon } from "@/compo
 import StateMessage from "@/components/ui/StateMessage";
 import type { Finding } from "@/lib/chart/briefing";
 import {
-  conditionGapLabel,
   conditionKind,
+  gapLabel,
   limitNote,
   record,
   RESOURCE_TYPES,
@@ -268,6 +268,8 @@ function allergyAsk(chart: Chart): string {
     case "no-information":
       return "Nothing recorded, status unknown";
     case "unavailable":
+      if (allergies.gap && !allergies.gap.certain)
+        return "The list may be incomplete, status unknown";
       return "Not fully loaded, status unknown";
   }
 }
@@ -278,12 +280,20 @@ export function dataSummary(chart: Chart) {
   const failed = RESOURCE_TYPES.filter((t) => retrievalOf(chart, t) === "failed");
   const empty = RESOURCE_TYPES.filter((t) => retrievalOf(chart, t) === "empty");
   const limited = chart.limits.Encounter !== undefined;
-  const gap = conditionGapLabel(chart);
+  const gap = (
+    [
+      ["conditions", gapLabel(chart, "Condition")],
+      ["allergies", gapLabel(chart, "AllergyIntolerance")],
+    ] as const
+  )
+    .filter(([, label]) => label)
+    .map((part) => part.join(" "))
+    .join(", ");
   const kind = failed.length ? "failed" : gap || limited || empty.length ? "unknown" : "retrieved";
   const title = failed.length
     ? `${failed.length} of 4 requests failed`
     : gap
-      ? `4 requests worked, conditions ${gap}${limited ? ", encounters cut at the limit" : ""}`
+      ? `4 requests worked, ${gap}${limited ? ", encounters cut at the limit" : ""}`
       : limited
       ? "4 requests worked, encounters cut at the limit"
       : empty.length

@@ -17,7 +17,8 @@ import {
   conditionName,
   isListedCondition,
 } from "./transforms";
-import { interpretAllergies } from "./allergies";
+import { ALLERGY_FETCH_COUNT, interpretAllergies } from "./allergies";
+import { isOfType, listGap } from "./completeness";
 import type { PatientSummary } from "@/types/patient";
 import type { ChartData, ListGap, ResourceGroup } from "@/types/chart";
 import { scorePatient } from "@/lib/relevance";
@@ -113,29 +114,17 @@ function reachedLimit(bundle: FHIRBundle<unknown>, limit: number): boolean {
   );
 }
 
-// Reads what a condition search says about its own completeness.
-export function conditionGap(
-  bundle: FHIRBundle<FHIRCondition>,
+// Reads whether the list may be cut off, then drops anything that is not one of its records.
+function checked<T extends { resourceType: string }>(
+  result: PromiseSettledResult<FHIRBundle<T>>,
+  type: string,
   limit: number,
 ): ListGap | undefined {
-  const entries = bundle.entry ?? [];
-  const received = entries.filter(isCondition).length;
-  const total = bundle.total ?? undefined;
-  if (total !== undefined && total > received) return { certain: true, total };
-  if ((bundle.link ?? []).some((l) => l.relation === "next")) return { certain: true };
-  if (bundle.resourceType !== "Bundle" || received < entries.length)
-    return { certain: false, because: "server-message" };
-  // A total below what arrived contradicts itself, so it settles nothing.
-  if (total !== undefined && total < received)
-    return { certain: false, because: "total-mismatch", total };
-  // A full page proves nothing by itself, unless the server also gave a matching total.
-  if (received >= limit && total === undefined) return { certain: false, because: "full-page" };
-  return undefined;
+  if (result.status !== "fulfilled") return undefined;
+  const bundle = result.value;
+  result.value = { ...bundle, entry: (bundle.entry ?? []).filter(isOfType(type)) };
+  return listGap(bundle, type, limit);
 }
-
-// A search may carry a message from the server among its records. It is not a condition.
-const isCondition = (entry: { resource: FHIRCondition }): boolean =>
-  entry.resource?.resourceType === "Condition";
 
 function toGroup<T>(result: PromiseSettledResult<FHIRBundle<T>>): ResourceGroup<T> {
   return result.status === "fulfilled"
@@ -154,25 +143,24 @@ export async function fetchChart(patientId?: string): Promise<ChartData> {
     fhirFetch<FHIRBundle<FHIRCondition>>(
       `/Condition?patient=${pid}&_count=${CONDITION_FETCH_COUNT}`,
     ),
-    fhirFetch<FHIRBundle<FHIRAllergyIntolerance>>(`/AllergyIntolerance?patient=${pid}&_count=50`),
+    fhirFetch<FHIRBundle<FHIRAllergyIntolerance>>(
+      `/AllergyIntolerance?patient=${pid}&_count=${ALLERGY_FETCH_COUNT}`,
+    ),
     fhirFetch<FHIRBundle<FHIREncounter>>(
       `/Encounter?patient=${pid}&_count=${ENCOUNTER_FETCH_COUNT}`,
     ),
   ]);
 
-  let gap: ListGap | undefined;
-  if (conditionsResult.status === "fulfilled") {
-    const bundle = conditionsResult.value;
-    gap = conditionGap(bundle, CONDITION_FETCH_COUNT);
-    conditionsResult.value = { ...bundle, entry: (bundle.entry ?? []).filter(isCondition) };
-  }
+  // Read before the lists are checked, because a server message matters to the status.
+  const allergies = interpretAllergies(
+    allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
+  );
+  const conditionGap = checked(conditionsResult, "Condition", CONDITION_FETCH_COUNT);
+  const allergyGap = checked(allergiesResult, "AllergyIntolerance", ALLERGY_FETCH_COUNT);
 
   // null marks a failed request, which is not an empty chart.
   const conditions =
     conditionsResult.status === "fulfilled" ? transformConditions(conditionsResult.value) : null;
-  const allergies = interpretAllergies(
-    allergiesResult.status === "fulfilled" ? allergiesResult.value : null,
-  );
   const encounterCount =
     encountersResult.status === "fulfilled" ? (encountersResult.value.entry ?? []).length : 0;
   const recentEncounters =
@@ -182,8 +170,8 @@ export async function fetchChart(patientId?: string): Promise<ChartData> {
 
   return {
     patient,
-    conditions: { ...toGroup(conditionsResult), gap },
-    allergies: toGroup(allergiesResult),
+    conditions: { ...toGroup(conditionsResult), gap: conditionGap },
+    allergies: { ...toGroup(allergiesResult), gap: allergyGap },
     encounters: {
       ...toGroup(encountersResult),
       limit:

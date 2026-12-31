@@ -27,7 +27,7 @@ export interface Chart {
   };
   errors: Partial<Record<ResourceType, string>>;
   limits: Partial<Record<ResourceType, number>>; // request limits that were reached
-  gap?: ListGap; // set when the condition list is, or may be, incomplete
+  gaps: Partial<Record<ResourceType, ListGap>>; // lists that are, or may be, incomplete
 }
 
 export function buildChart(data: ChartData): Chart {
@@ -46,39 +46,48 @@ export function buildChart(data: ChartData): Chart {
       AllergyIntolerance: allergies.error,
     },
     limits: { Encounter: encounters.limit },
-    gap: conditions.gap,
+    gaps: { Condition: conditions.gap, AllergyIntolerance: allergies.gap },
   };
 }
 
 // What to say wherever a list may have been cut off. The server chooses which records it
 // returns, so the missing ones are not necessarily the oldest.
 export function limitNote(chart: Chart, type: ResourceType): string | undefined {
-  if (type === "Condition") return conditionGapNote(chart);
+  if (type === "Condition") return gapNote(chart, type, "condition");
+  if (type === "AllergyIntolerance") return gapNote(chart, type, "allergy record");
   const limit = chart.limits[type];
   return limit === undefined
     ? undefined
     : `${plural(chart.records[type]!.length, type.toLowerCase())} retrieved, and each request stops at ${limit}. Others may exist, including later ones.`;
 }
 
-// Says whether more conditions are known to exist or only might, and how that is known.
-function conditionGapNote({ gap, records }: Chart): string | undefined {
-  if (!gap || !records.Condition) return undefined;
-  const count = records.Condition.length;
-  const retrieved = `${plural(count, "condition")} retrieved`;
+// Says whether more records are known to exist or only might, and how that is known.
+function gapNote(
+  { gaps, records }: Chart,
+  type: "Condition" | "AllergyIntolerance",
+  noun: string,
+): string | undefined {
+  const gap = gaps[type];
+  const list = records[type];
+  if (!gap || !list) return undefined;
+  const count = list.length;
+  const retrieved = `${plural(count, noun)} retrieved`;
   if (gap.certain)
     return gap.total === undefined
       ? `${retrieved}. The server offers another page, so this list is incomplete.`
-      : `${count} of ${plural(gap.total, "condition")} retrieved. The server reports more, so this list is incomplete.`;
+      : `${count} of ${plural(gap.total, noun)} retrieved. The server reports more, so this list is incomplete.`;
   if (gap.because === "total-mismatch")
     return `${retrieved}, but the server reported a total of ${gap.total}. The two disagree, so this list may be incomplete.`;
   return gap.because === "full-page"
     ? `${retrieved}, the most one request returns. The server did not say whether others exist, so this list may be incomplete.`
-    : `${retrieved}. The response also held something other than condition records, so this list may be incomplete.`;
+    : `${retrieved}. The response also held something other than ${noun.replace(" record", "")} records, so this list may be incomplete.`;
 }
 
 // The same in two or three words, for beside a count.
-export const conditionGapLabel = ({ gap }: Chart): string | undefined =>
-  gap && (gap.certain ? "incomplete" : "may be incomplete");
+export function gapLabel({ gaps }: Chart, type: ResourceType): string | undefined {
+  const gap = gaps[type];
+  return gap && (gap.certain ? "incomplete" : "may be incomplete");
+}
 
 // What a request returned. "empty" is missing information, not a negative finding.
 export type Retrieval = "retrieved" | "empty" | "failed";
@@ -147,6 +156,6 @@ export function allergyKind(status: ReturnType<typeof interpretAllergies>): Stat
     case "no-information":
       return "unknown";
     case "unavailable":
-      return "failed";
+      return status.gap ? "unknown" : "failed";
   }
 }
