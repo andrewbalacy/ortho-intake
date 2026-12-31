@@ -72,6 +72,14 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
     setAiming(false);
     setMissed(false);
   }
+  // The names can be more than a small screen has room for.
+  const askName = () => {
+    setNaming(true);
+    requestAnimationFrame(() => {
+      tray.current?.scrollTo({ top: 0 });
+      tray.current?.scrollIntoView({ block: "nearest" });
+    });
+  };
   const toTray = () => requestAnimationFrame(() => tray.current?.focus());
 
   function place(at: [number, number], zone?: Zone, on = view) {
@@ -110,7 +118,7 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
     <Modal label={`Body map, ${title.toLowerCase()}`} className="body-map" onClose={() => onClose(visit !== before)}>
       <header className="body-head">
         <h2>{title}</h2>
-        {bilateral && (
+        {bilateral && side && (
           <div className="segments" role="group" aria-label={`Which ${noun}`}>
             {(["left", "right"] as const).map((s) => (
               <button
@@ -270,7 +278,7 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
                       {end === "to" && "Travels to "}
                       <b>{zone ? (end === "to" ? zone.label.toLowerCase() : zone.label) : "Place without a name"}</b>
                     </p>
-                    <button type="button" className="text-button" onClick={() => setNaming(true)}>
+                    <button type="button" className="text-button" onClick={askName}>
                       Other name
                     </button>
                   </>
@@ -279,7 +287,7 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
                     <p role="status">
                       <b>{offers[0].label}</b> What do they feel there?
                     </p>
-                    <button type="button" className="text-button" onClick={() => setNaming(true)}>
+                    <button type="button" className="text-button" onClick={askName}>
                       Other name
                     </button>
                   </>

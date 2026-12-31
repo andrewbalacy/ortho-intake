@@ -21,7 +21,20 @@
   font: 500 24px/32px var(--sans);
   letter-spacing: -0.03em;
 }
+.body-head h2 {
+  min-width: 0;
+}
+.body-map .body-head .segments {
+  flex: none;
+  width: auto;
+}
+.body-map .body-head .segments button {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+}
 .body-head .text-button {
+  flex: none;
   min-height: 44px;
   margin-left: auto;
 }
@@ -327,6 +340,7 @@
 @media (height < 640px) {
   .body-map[open] {
     overflow: auto;
+    scroll-padding-bottom: 72px; /* the buttons that stay at the bottom */
   }
   .body-map .body-stage {
     flex: none;
@@ -355,7 +369,7 @@
 @media (height < 500px) and (width >= 600px) {
   .body-map[open] {
     display: grid;
-    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 2fr) minmax(0, 3fr);
     gap: 4px var(--space-16);
     width: 100%;
     height: calc(100dvh - 26px);
@@ -391,5 +405,18 @@
   }
   .body-symptoms .symptom-shape {
     display: none;
+  }
+  .body-map .body-tray {
+    gap: 4px;
+  }
+  .body-tray .chip,
+  .body-tray :is(.body-name, .text-button) {
+    min-height: 40px;
+  }
+  .body-map .body-foot {
+    padding-top: 4px;
+  }
+  .body-foot .button {
+    min-height: 44px;
   }
 }

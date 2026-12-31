@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { DRAWINGS, drawingOf, drawingsFor, type Point } from "@/lib/intake/body/drawings";
 import { fromBox, isMirrored, isOnBody, mirrorX, nearBody, nearestZones, offerZones, toBox } from "@/lib/intake/body/geometry";
 import {
-  addMarker, clearMarkers, conflictsIn, marksFor, markersAside, markersIn, moveMarker, nameMarker, offersFor, removeMarker, setTravel, toggleSymptom, toggleWide,
+  addMarker, clearMarkers, marksFor, markersAside, markersIn, moveMarker, nameMarker, offersFor, removeMarker, setTravel, toggleSymptom, toggleWide,
 } from "@/lib/intake/body/markers";
 import { editHpi, gapsIn, handoffText, hpiOf, hpiText, writeHpi } from "@/lib/intake/hpi";
 import { buildPreview } from "@/lib/intake/preview";
 import { REGIONS } from "@/lib/intake/regions";
 import { changeVisit, isVisit, readVisit, undo } from "@/lib/intake/store";
 import type { Side, Symptom, Visit } from "@/lib/intake/types";
-import { addConcern, choose, concernOf, countOf, emptyVisit, openQuestions, questionsIn, removeConcern, resetConcern, answerIn, setAnswer, setPlace, share } from "@/lib/intake/visit";
+import { addConcern, choose, concernOf, conflictsIn, countOf, emptyVisit, openQuestions, questionsIn, removeConcern, resetConcern, answerIn, setAnswer, setPlace, share } from "@/lib/intake/visit";
 
 const start = (region = "knee", side: Side | undefined = region === "lumbar" ? undefined : "left") => addConcern(emptyVisit("sim-k4"), { region, ...(side ? { side } : {}) }).visit;
 const text = (v: Visit) => hpiText(writeHpi(v));
@@ -30,6 +30,7 @@ const press = (v: Visit, question: string, option: string, deny = false, c = "c1
   const q = questionsIn(v, concern).find((x) => x.id === question)!;
   return setAnswer(v, c, q, choose(q, answerIn(v, concern, q), option, { deny }));
 };
+const clashOf = (v: Visit) => conflictsIn(v, concernOf(v, "c1")!);
 const marks = (v: Visit, c = "c1") => markersIn(concernOf(v, c)!);
 
 describe("the drawings", () => {
@@ -243,7 +244,7 @@ describe("markers and the buttons", () => {
   });
 
   it("that contradict each other are shown, and neither is changed", () => {
-    const clash = (v: Visit) => conflictsIn(concernOf(v, "c1")!).map((x) => x.question);
+    const clash = (v: Visit) => clashOf(v).map((x) => x.question);
     const knee = point(start(), "knee-front", "inner", ["pain", "swelling", "numbness"]);
     const all = press(press(press(knee, "spots", "no-pain"), "symptoms", "swelling", true), "sensation", "none-left-leg");
     expect(clash(all)).toEqual(["spots", "symptoms", "sensation"]);
@@ -344,7 +345,7 @@ describe("found by the independent review", () => {
   it("a button that says more than a marker stays in the HPI", () => {
     const pressed = press(press(both(), "spots", "knee-inner"), "symptoms", "swelling");
     const one = point(pressed, "knee-front", "inner", ["pain", "swelling"], "left");
-    expect(text(one)).toContain("The pain is located at the medial aspect, with swelling.");
+    expect(text(one)).toContain("The pain in both knees is located at the medial aspect, with swelling.");
     expect(text(point(one, "knee-front", "inner", ["pain", "swelling"], "right"))).not.toContain("located at");
     expect(text(point(press(start(), "symptoms", "swelling"), "knee-front", "shin", ["swelling"]))).toContain("Reports swelling.");
   });
@@ -357,11 +358,23 @@ describe("found by the independent review", () => {
     const v = point(toggleWide(point(start(), "knee-front", "inner", ["pain"]), "c1", 2), "knee-front", "outer", ["pain"]);
     expect(text(v)).toContain("points to the lateral aspect of the left knee and a wider area around the medial aspect of the left knee for pain.");
   });
+  it("an answer that was set aside contradicts nothing", () => {
+    const v = point(setPlace(press(start("shoulder"), "spots", "no-pain"), "c1", { region: "knee" }), "knee-front", "inner", ["pain"]);
+    expect(clashOf(v)).toEqual([]);
+    const back = setPlace(press(start("lumbar"), "travels", "right-leg"), "c1", { region: "knee", side: "left" });
+    expect(clashOf(travel(point(back, "knee-front", "kneecap", ["pain"]), "knee-front", "shin"))).toEqual([]);
+  });
+  it("no exact spot holds only for the knee that was not shown", () => {
+    const vague = press(both(), "spots", "one-spot");
+    const one = point(vague, "knee-front", "inner", ["pain"], "left");
+    expect(text(one)).toContain("The exact location of the right knee pain was not recorded.");
+    expect(text(point(one, "knee-front", "outer", ["pain"], "right"))).not.toContain("not recorded");
+  });
   it("asks again if the buttons name one leg and the map only the other", () => {
     const v = travel(point(start("lumbar"), "lumbar-back", "left", ["pain"]), "lumbar-legs-back", "left-calf");
-    expect(conflictsIn(concernOf(press(v, "travels", "right-leg"), "c1")!).map((x) => x.question)).toEqual(["travels"]);
-    expect(conflictsIn(concernOf(press(v, "travels", "left-leg"), "c1")!)).toEqual([]);
-    expect(conflictsIn(concernOf(press(v, "travels", "both-legs"), "c1")!)).toEqual([]);
+    expect(clashOf(press(v, "travels", "right-leg")).map((x) => x.question)).toEqual(["travels"]);
+    expect(clashOf(press(v, "travels", "left-leg"))).toEqual([]);
+    expect(clashOf(press(v, "travels", "both-legs"))).toEqual([]);
   });
 });
 

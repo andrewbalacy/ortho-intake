@@ -11,7 +11,7 @@ import { staffItems } from "@/lib/intake/desk";
 import { hasStarted, markUsed } from "@/lib/intake/deskStore";
 import { discard, verify } from "@/lib/intake/handoff";
 import { drawingsFor } from "@/lib/intake/body/drawings";
-import { conflictsIn, describeMarker, markedBeside } from "@/lib/intake/body/markers";
+import { describeMarker, markedBeside } from "@/lib/intake/body/markers";
 import { buildPreview, MAP } from "@/lib/intake/preview";
 import { optionOf, PADS, STEPS, titleOf, type Question, type StepId } from "@/lib/intake/questions";
 import { recordOutcome } from "@/lib/intake/discrepancy";
@@ -24,6 +24,7 @@ import {
   answerIn,
   concernOf,
   confirmReason,
+  conflictsIn,
   emptyVisit,
   isAnswered,
   lacksSide,
@@ -662,7 +663,7 @@ export default function VisitWorkspace({
                               onMap={drawingsFor(current.region).length ? () => setMap({}) : undefined}
                               onAnswer={(a, given) => onAnswer(q, a, given)}
                             />
-                            {conflictsIn(current)
+                            {conflictsIn(visit, current)
                               .filter((x) => x.question === q.id)
                               .map((x) => (
                                 <p key={x.text} className="review-flag">

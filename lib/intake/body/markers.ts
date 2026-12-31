@@ -1,4 +1,4 @@
-import type { Concern, Marker, Spot, Symptom, Visit } from "../types";
+import type { Answer, Concern, Marker, Spot, Symptom, Visit } from "../types";
 import { drawingOf, drawingsFor, SYMPTOMS, type Point, type Zone } from "./drawings";
 import { isOnBody, nearestZones, offerZones, toBox } from "./geometry";
 
@@ -78,13 +78,13 @@ export function saidOnMap(c: Concern): Array<{ id: number; question: string; opt
 }
 
 // Buttons and markers that cannot both be right. Neither is changed: someone asks again.
-export function conflictsIn(c: Concern): Array<{ question: string; text: string }> {
+// "at" gives the answers in effect, because one that was set aside is about something else.
+export function clashesIn(c: Concern, at: (question: string) => Answer | undefined): Array<{ question: string; text: string }> {
   const all = markersIn(c);
   const found: Array<{ question: string; text: string }> = [];
   const clash = (question: string, denied: string, marks: Marker[]) => {
     if (marks.length) found.push({ question, text: `The answers say ${denied}, but the body map shows ${describeMarker(marks[0])}.` });
   };
-  const at = (id: string) => c.answers[id];
   if (at("spots")?.picks.includes("no-pain")) clash("spots", "no pain", all.filter((m) => feels(m, "pain")));
   for (const s of ["swelling", "bruising"] as const)
     if (at("symptoms")?.denied?.includes(s)) clash("symptoms", `no ${s}`, all.filter((m) => feels(m, s)));

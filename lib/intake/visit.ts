@@ -1,4 +1,4 @@
-import { correctSide, marksFor } from "./body/markers";
+import { clashesIn, correctSide, marksFor } from "./body/markers";
 import { MECHANISMS, optionOf, questionsFor, titleOf, type Option, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Group, Place, Side, Visit, When } from "./types";
@@ -95,6 +95,15 @@ export const openQuestions = (visit: Visit, concern: Concern): Question[] =>
 // With a choice, or by pointing at the body map.
 export const isAnswered = (visit: Visit, concern: Concern, q: Pick<Question, "id" | "group">): boolean =>
   Boolean(answerIn(visit, concern, q)) || marksFor(concern, q.id).length > 0;
+
+// Where the buttons and the body map cannot both be right.
+export const conflictsIn = (visit: Visit, concern: Concern) => {
+  const questions = questionsIn(visit, concern);
+  return clashesIn(concern, (id) => {
+    const q = questions.find((x) => x.id === id);
+    return q && answerIn(visit, concern, q);
+  });
+};
 
 // Recorded, but no longer in effect: the question stopped applying, or another concern's
 // answers now count. Kept, and listed in the preview, because someone did collect it.

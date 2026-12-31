@@ -321,12 +321,12 @@ test("a name is only accepted while it is on the screen", async ({ page }) => {
   expect([m.name, m.to.name]).toEqual([undefined, undefined]);
 });
 
-test("a phone on its side shows the drawing and the answers together", async ({ page }) => {
-  await page.setViewportSize({ width: 844, height: 390 });
+for (const [width, height] of [[844, 390], [640, 360]]) test(`a phone on its side, ${width} by ${height}, shows the drawing and the answers together`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
   await start(page, "sim-k4", "Knee", "Left");
   await openMap(page);
   await tap(page, 104, 206);
-  for (const name of ["Pain", "Done"]) await expect(map(page).getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+  for (const name of ["Pain", "Remove", "Done"]) await expect(map(page).getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
   await say(page, "Pain", "Done");
   await expect(review(page)).toContainText("medial aspect of the left knee for pain");
 });
@@ -337,9 +337,15 @@ for (const width of [320, 390])
   test.describe(`on a ${width} pixel phone`, () => {
     test.use({ ...PHONE, viewport: { width, height: width === 320 ? 640 : 844 } } as object);
     test("the map fits, with large targets and no scrolling", async ({ page }) => {
-      for (const [who, region, side] of [["sim-k4", "Knee", "Left"], ["sim-l1", "Low back", undefined], ["sim-w2", "Hand or fingers", "Left"], ["sim-s1", "Shoulder", "Right"]] as const) {
+      for (const [who, region, side] of [["sim-k4", "Knee", "Left"], ["sim-l1", "Low back", undefined], ["sim-w2", "Hand or fingers", "Left"], ["sim-s1", "Shoulder", "Right"], ["sim-k3", "Knee", "Both"]] as const) {
         await start(page, who, region, side);
         await openMap(page);
+        if (side === "Both") {
+          await say(page, "Left");
+          const title = (await map(page).getByRole("heading").boundingBox())!;
+          const sides = (await map(page).locator(".segments").boundingBox())!;
+          expect(sides.x).toBeGreaterThanOrEqual(title.x + title.width);
+        }
         await tap(page, 150, 200);
         await map(page).getByRole("button", { name: "Pain", exact: true }).click();
         const seen = await map(page).evaluate((d) => ({
@@ -349,6 +355,7 @@ for (const width of [320, 390])
           cut: [...d.querySelectorAll("button")].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 40 || b.getBoundingClientRect().right > innerWidth).map((b) => b.textContent),
         }));
         expect(seen, `${region}`).toEqual({ over: 0, scrolls: 0, top: seen.top, cut: [] });
+        await expect(map(page).getByRole("button", { name: "Use a list" })).toBeInViewport({ ratio: 1 });
         expect(seen.top).toBeGreaterThanOrEqual(24); // "Simulated patient" stays in view
         await expect(page.getByText("Simulated patient. Not for clinical use.")).toBeVisible();
       }

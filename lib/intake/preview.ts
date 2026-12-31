@@ -1,7 +1,7 @@
-import { conflictsIn, describeMarker, markersAside, markersIn, unfelt } from "./body/markers";
+import { describeMarker, markersAside, markersIn, unfelt } from "./body/markers";
 import { optionOf, placeOf, questionOf, titleOf, type Question } from "./questions";
 import type { Answer, Concern, Group, Informant, Registration, Visit } from "./types";
-import { answerIn, lacksSide, needsRelation, openQuestions, ownerOf, questionsIn, setAside } from "./visit";
+import { answerIn, conflictsIn, lacksSide, needsRelation, openQuestions, ownerOf, questionsIn, setAside } from "./visit";
 import { describeWhen } from "./when";
 
 // The running review of what was collected. Fixed sentence patterns fill in recorded answers,
@@ -152,7 +152,7 @@ export function buildPreview(visit: Visit, registration?: Registration, mentione
       lines: [...linesOf(visit, c), ...mapLines(c)],
       notes: c.notes,
       open: openQuestions(visit, c).map((q) => ({ id: q.id, topic: q.topic })),
-      conflicts: conflictsIn(c),
+      conflicts: conflictsIn(visit, c),
       unfelt: unfelt(c)[0]?.id,
       noSide: lacksSide(c),
       unrelated: needsRelation(visit, c),
