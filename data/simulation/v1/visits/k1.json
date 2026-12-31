@@ -2,7 +2,11 @@
   "id": "sim-visit-k1",
   "patientId": "sim-k1",
   "visitDate": "2026-12-30",
-  "reason": "Hurt my right knee playing soccer",
+  "kind": "new",
+  "registration": {
+    "reason": "Hurt my right knee playing soccer",
+    "by": "patient"
+  },
   "events": [
     {
       "id": "soccer-twist",
@@ -57,7 +61,13 @@
           "by": "patient"
         },
         {
-          "question": "prior-history",
+          "question": "prior-problems",
+          "state": "denied",
+          "scope": "right knee",
+          "by": "patient"
+        },
+        {
+          "question": "prior-surgery",
           "state": "denied",
           "scope": "right knee",
           "by": "patient"

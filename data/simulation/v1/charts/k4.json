@@ -55,10 +55,10 @@
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k4-knee-osteoarthritis",
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k4-osteoarthritis-of-left-knee",
       "resource": {
         "resourceType": "Condition",
-        "id": "sim-k4-knee-osteoarthritis",
+        "id": "sim-k4-osteoarthritis-of-left-knee",
         "meta": {
           "security": [
             {
@@ -101,17 +101,17 @@
           "reference": "Patient/sim-k4"
         },
         "encounter": {
-          "reference": "Encounter/sim-k4-visit-2019"
+          "reference": "Encounter/sim-k4-visit-2019-10-08"
         },
         "onsetDateTime": "2019",
         "recordedDate": "2019-10-08"
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k4-hypertension",
+      "fullUrl": "https://simulation.invalid/fhir/Condition/sim-k4-high-blood-pressure",
       "resource": {
         "resourceType": "Condition",
-        "id": "sim-k4-hypertension",
+        "id": "sim-k4-high-blood-pressure",
         "meta": {
           "security": [
             {
@@ -158,10 +158,10 @@
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/AllergyIntolerance/sim-k4-sulfonamide",
+      "fullUrl": "https://simulation.invalid/fhir/AllergyIntolerance/sim-k4-allergy-sulfonamide-antibiotic",
       "resource": {
         "resourceType": "AllergyIntolerance",
-        "id": "sim-k4-sulfonamide",
+        "id": "sim-k4-allergy-sulfonamide-antibiotic",
         "meta": {
           "security": [
             {
@@ -211,10 +211,10 @@
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k4-visit-2019",
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k4-visit-2019-10-08",
       "resource": {
         "resourceType": "Encounter",
-        "id": "sim-k4-visit-2019",
+        "id": "sim-k4-visit-2019-10-08",
         "meta": {
           "security": [
             {
@@ -250,10 +250,10 @@
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k4-visit-2024",
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k4-visit-2024-05-14",
       "resource": {
         "resourceType": "Encounter",
-        "id": "sim-k4-visit-2024",
+        "id": "sim-k4-visit-2024-05-14",
         "meta": {
           "security": [
             {
@@ -289,10 +289,10 @@
       }
     },
     {
-      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k4-visit-2026",
+      "fullUrl": "https://simulation.invalid/fhir/Encounter/sim-k4-visit-2026-02-10",
       "resource": {
         "resourceType": "Encounter",
-        "id": "sim-k4-visit-2026",
+        "id": "sim-k4-visit-2026-02-10",
         "meta": {
           "security": [
             {
