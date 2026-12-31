@@ -1,6 +1,6 @@
 # OrthoIntake
 
-A clinical intake dashboard built on live FHIR R4 data, designed around the workflow of a walk-in orthopedic clinic. Rather than recreating an EHR, OrthoIntake focuses on one specific problem: reducing the time a front-desk or triage staff member spends navigating a chart before a patient is seen.
+A clinical intake dashboard built on live FHIR R4 data, designed around the workflow of a walk-in orthopedic clinic. Rather than recreating an EHR, OrthoIntake focuses on one specific problem: reducing the time a front-desk or clinical staff member spends navigating a chart before a patient is seen.
 
 Built as the health IT counterpart to [Slate](https://github.com/andrewbalacy/slate) — where Slate demonstrates general product engineering, OrthoIntake demonstrates healthcare interoperability and clinical workflow design specifically, informed by my hands-on work as a medical assistant at an orthopedic walk-in clinic.
 
@@ -79,7 +79,10 @@ No API keys or environment variables are required — the app talks directly to 
 
 ## What's next
 
-- Acuity flagging to distinguish acute vs. chronic orthopedic conditions in the waiting-room list
+- A rapid intake for the simulated patients, with a short front desk step before it
+- An optional body map for pointing out where symptoms are
+
+The [product requirements](docs/product/PRODUCT_REQUIREMENTS.md), [clinical workflow](docs/product/CLINICAL_WORKFLOW.md) and [development roadmap](docs/product/DEVELOPMENT_ROADMAP.md) describe where the prototype is heading. OrthoIntake will not triage, judge acuity or decide who is seen.
 
 ## Disclaimer
 
