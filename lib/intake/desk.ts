@@ -112,9 +112,8 @@ export const onIce = (a: DeskAnswers) =>
 // "Already evaluated: yes" does not say for which of several problems.
 const isAboutAll = (a: DeskAnswers) => mainOf(a).length < 2 || a.same === "yes";
 export const seenIsClear = (a: DeskAnswers) => a.seen !== "yes" || isAboutAll(a);
-// Neither does "a fall", while nobody knows if one incident caused them all. No known injury
-// was said of everything.
-export const eventIsClear = (a: DeskAnswers) => a.same === "no" || isAboutAll(a) || a.events.all?.what === "none";
+// Neither does "a fall", while nobody knows if one incident caused them all.
+export const eventIsClear = (a: DeskAnswers) => a.same === "no" || isAboutAll(a);
 export const surgeryIsClear = (a: DeskAnswers) => !a.surgery || isAboutAll(a);
 // What happened, with nowhere to put it. Rooming adds the place before it verifies.
 export const needsPlace = (a: DeskAnswers) =>

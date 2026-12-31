@@ -88,7 +88,7 @@ export default function DeskSummary({ visit, entry, open, onOpen, onChange, onVe
               <small>Still open:</small>
               {left.map((l) => (
                 <button
-                  key={l.key}
+                  key={l.unused ? `unused:${l.key}` : l.key}
                   type="button"
                   className="text-button"
                   aria-expanded={l.concernId ? undefined : editing === l.key}
@@ -332,6 +332,14 @@ function Editor({
   const unsure = { id: "unsure", label: "Unsure" } as const;
   // "For which problem not recorded" is answered by whether they are from one incident.
   const which = a.same !== "no" && ((kind === "what" || kind === "when") && scope === "all" ? !eventIsClear(a) && Boolean(a.events.all?.[kind]) : kind === "seen" && !seenIsClear(a));
+  const related = (
+    <Tiles
+      label="Same incident"
+      choices={[{ id: "yes", label: "Same incident" }, { id: "no", label: "Separate problems" }, unsure]}
+      value={a.same}
+      onChoose={(v) => onSet(setSame(a, v))}
+    />
+  );
   const body = () => {
     if (kind === "places" || kind === "where" || kind === "added")
       return (
@@ -356,15 +364,7 @@ function Editor({
         />
       );
     }
-    if (kind === "same" || which)
-      return (
-        <Tiles
-          label="Same incident"
-          choices={[{ id: "yes", label: "Same incident" }, { id: "no", label: "Separate problems" }, unsure]}
-          value={a.same}
-          onChoose={(v) => onSet(setSame(a, v))}
-        />
-      );
+    if (kind === "same") return related;
     if (kind === "what")
       return <Tiles label="What happened" choices={CAUSES} value={a.events[scope]?.what} onChoose={(what) => onSet(setEvent(a, scope, { what }))} />;
     if (kind === "when")
@@ -421,6 +421,7 @@ function Editor({
   };
   return (
     <div className="registration-editor" role="group" aria-label="Correction">
+      {which && related}
       {body()}
       <button type="button" className="text-button" onClick={onClose}>
         Done

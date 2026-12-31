@@ -7,7 +7,7 @@ import { buildPreview } from "@/lib/intake/preview";
 import { titleOf } from "@/lib/intake/questions";
 import { isVisit } from "@/lib/intake/store";
 import type { Began, Cause, DeskAnswers, DeskEntry, Visit } from "@/lib/intake/types";
-import { addConcern, concernOf, emptyVisit, needsRelation, questionsIn, resetConcern, setAnswer, share } from "@/lib/intake/visit";
+import { addConcern, concernOf, emptyVisit, needsRelation, questionsIn, resetConcern, setAnswer, setAside, share } from "@/lib/intake/visit";
 
 type Pick = [part: string, side?: "left" | "right" | "both" | "unsure"];
 function answers(places: Pick[], what?: Cause, when?: Began, more: (a: DeskAnswers) => DeskAnswers = (a) => a): DeskAnswers {
@@ -360,10 +360,20 @@ describe("what must not go wrong on the way into the visit", () => {
     expect(verify(v, entry).concerns[0].answers.mechanism).toBeUndefined();
   });
 
-  it("finds “foot or ankle” again instead of recording the foot twice", () => {
-    const begun = addConcern(visit(), { region: "foot", side: "left" });
-    expect(verify(begun.visit, entryOf(answers([["foot", "left"]]))).concerns.map(titleOf)).toEqual(["Left foot"]);
-    expect(verify(begun.visit, entryOf(answers([["foot", "left"], ["ankle", "left"]]))).concerns.map(titleOf)).toEqual(["Left foot", "Left ankle"]);
+  it("finds “foot or ankle” again, and sets aside none of its answers", () => {
+    const one = addConcern(visit(), { region: "foot", side: "left" });
+    const begun = rooming(rooming(one.visit, one.id, "prior", "none-prior"), one.id, "surgery", "no-surgery");
+    const v = verify(begun, entryOf(answers([["foot", "left"]])));
+    expect(v.concerns.map(titleOf)).toEqual(["Left foot or ankle"]);
+    expect(setAside(v, v.concerns[0])).toEqual([]);
+    expect(hpi(v)).toBe(hpi(begun));
+    expect(hpi(v)).toMatch(/denies/i);
+  });
+
+  it("does not say “no known injury” of one of two complaints that may not be related", () => {
+    const v = verify(visit(), entryOf(answers([["wrist", "right"], ["knee", "left"]], "none", "yesterday")));
+    expect(v.concerns.every((c) => !Object.keys(c.answers).length)).toBe(true);
+    expect(leftOpen(v).map((l) => l.key)).toEqual(expect.arrayContaining(["same", "what:all", "when:all"]));
   });
 });
 

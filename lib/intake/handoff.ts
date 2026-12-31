@@ -88,9 +88,9 @@ export function verify(visit: Visit, entry: DeskEntry): Visit {
     const there = recordedAs(next, place);
     if (there) {
       concerns[c.id] = there;
-      const { side, area } = concernOf(next, there)!;
-      if ((place.side && !side) || (place.area && !area))
-        next = setPlace(next, there, { side: side ?? place.side, ...(place.area ? { area: place.area } : {}) });
+      // Only a missing side is filled in. A narrower area would set aside what was answered
+      // about the wider one.
+      if (place.side && !concernOf(next, there)!.side) next = setPlace(next, there, { side: place.side });
     } else {
       const added = addConcern(next, place);
       next = added.visit;
