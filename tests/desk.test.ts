@@ -394,6 +394,13 @@ describe("what must not go wrong on the way into the visit", () => {
     expect(facts.find((f) => f.key === "when:all")?.status).toBe("unverified");
   });
 
+  it("does not call a place that was removed and added again a correction", () => {
+    const entry = entryOf(ELEANOR);
+    let v = correct(visit(), entry, "places", pickPart(ELEANOR, "knee", "left"));
+    v = correct(v, entry, "places", pickPart(checkOf(v, entry).answers, "knee", "left"));
+    expect(checkedFacts(checkOf(v, entry), entry)[0]).toMatchObject({ text: "Right wrist and left knee", status: "verified" });
+  });
+
   it("lets a line be corrected to unsure, and keeps what the front desk had", () => {
     const entry = entryOf(ELEANOR);
     const v = correct(visit(), entry, "what:all", setEvent(ELEANOR, "all", { what: "unsure" }));

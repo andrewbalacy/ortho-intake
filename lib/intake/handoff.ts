@@ -48,6 +48,9 @@ const valueOf = (a: DeskAnswers, key: string) => {
   return key === "seen" ? [a.seen, a.seenAt, a.seenWhen].join() : a.events[scope]?.[kind];
 };
 
+// In any order: a place that was removed and added again is not a correction.
+const places = (a: DeskAnswers) => mainOf(a).map((c) => `${c.part} ${c.side}`).sort().join();
+
 // One line corrected, answered or confirmed. The others stay as they were.
 export function correct(visit: Visit, entry: DeskEntry, key: string, answers: DeskAnswers): Visit {
   const check = checkOf(visit, entry);
@@ -66,7 +69,7 @@ export function correct(visit: Visit, entry: DeskEntry, key: string, answers: De
       line === "where" &&
       mainOf(answers).map((c) => c.part).join() === entry.answers.complaints.map((c) => c.part).join() &&
       mainOf(answers).every((c, i) => c.side === entry.answers.complaints[i].side || [undefined, "unsure"].includes(entry.answers.complaints[i].side));
-    marks[line] = old && !old.open && old.text === fact.text ? "verified" : !old || old.open || onlySides ? "asked" : "corrected";
+    marks[line] = old && !old.open && (line === "where" ? places(entry.answers) === places(answers) : old.text === fact.text) ? "verified" : !old || old.open || onlySides ? "asked" : "corrected";
   }
   // A line that was changed while it was unclear, or under another key, is still a changed line.
   for (const f of now.filter((x) => !x.open && /^(what:|when:|seen$)/.test(x.key))) {
