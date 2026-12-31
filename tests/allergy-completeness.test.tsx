@@ -87,6 +87,8 @@ describe("a denial in free text", () => {
     "Not allergic to anything",
     "Without known allergies",
     "N.K.A.",
+    "No known allergies per patient",
+    "No known allergies - reviewed",
   ];
 
   it.each(TEXTS)("is not repeated as the status when the list has a gap: %s", async (text) => {
@@ -95,6 +97,12 @@ describe("a denial in free text", () => {
       for (const bar of bars) expect(bar).not.toContain(text);
       for (const bar of bars) expect(bar).toContain("Allergy status unknown");
     }
+  });
+
+  it("is not assumed when the coding names a substance", () => {
+    const code = { text: "None recorded", coding: [{ display: "Penicillin" }] };
+    const bundle = response([{ ...record(""), code }], { total: 9 });
+    expect(interpretAllergies(bundle as FHIRBundle<FHIRAllergyIntolerance>).status).toBe("documented");
   });
 
   it("never hides an allergen", async () => {
@@ -108,6 +116,13 @@ describe("a denial in free text", () => {
       "Latex, no documented severity",
       "No. 5 yellow dye",
       "Без орехов",
+      "No drug allergies. Has food allergies",
+      "No food allergies; allergic to medications",
+      "Food allergy, not confirmed",
+      "Drug allergy - not verified",
+      "Patient has allergies, not documented",
+      "Allergic to all medicines, none recorded",
+      "Not verified",
     ]) {
       const { bars } = await load(response([record(text)], { total: 9 }));
       for (const bar of bars) expect(bar).toContain(text);
