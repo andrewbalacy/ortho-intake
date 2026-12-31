@@ -77,7 +77,11 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
                   <span className="directory-meta">
                     {p.death ? "Deceased" : p.birthDate ? `${p.age}, ${p.sex}` : p.sex}
                   </span>
-                  {p.relevanceScore > 0 && <span className="term-tag">Orthopedic term</span>}
+                  {p.relevanceScore === null ? (
+                    <span className="term-tag is-unavailable">Conditions unknown</span>
+                  ) : (
+                    p.relevanceScore > 0 && <span className="term-tag">Orthopedic term</span>
+                  )}
                 </Link>
               </li>
             ))}

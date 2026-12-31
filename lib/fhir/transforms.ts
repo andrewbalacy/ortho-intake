@@ -114,7 +114,7 @@ export function transformPatientSummary(patient: FHIRPatient): PatientSummary {
     birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
     mrn: extractMRN(patient),
-    relevanceScore: 0, // overwritten by the service after scoring
+    relevanceScore: null, // overwritten by the service after scoring
   };
 }
 

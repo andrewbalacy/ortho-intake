@@ -284,6 +284,9 @@ button.row:not([aria-pressed="true"]):hover {
   font-weight: 500;
   white-space: nowrap;
 }
+.term-tag.is-unavailable {
+  color: var(--failed);
+}
 .rows .term-tag {
   margin-left: 8px;
 }
