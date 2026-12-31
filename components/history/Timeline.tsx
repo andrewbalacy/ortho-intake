@@ -50,6 +50,7 @@ export default function Timeline({
 
   if (!t) {
     const failed = !Encounter || !Condition;
+    const note = limitNote(chart, "Condition");
     return (
       <section className="card">
         <h2>Available record history</h2>
@@ -61,6 +62,7 @@ export default function Timeline({
             ? "Requests for conditions or encounters failed. This says nothing about the chart."
             : "The requests worked and returned no condition or encounter with a date."}
         </StateMessage>
+        {note && <p className="muted">{note}</p>}
       </section>
     );
   }
@@ -205,7 +207,7 @@ export default function Timeline({
       <p className="fine">
         Only documented dates are plotted. An empty year means no retrieved records, not that no
         care took place. An active status is as of retrieval and does not show a condition was
-        continuous. {limitNote(chart, "Encounter")}
+        continuous. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}
         {undatedEncounters.length > 0 &&
           ` ${plural(undatedEncounters.length, "encounter")} without a date cannot be placed here.`}
       </p>

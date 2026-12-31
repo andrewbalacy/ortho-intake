@@ -112,7 +112,7 @@ export default function UprightTimeline({ chart, timeline: t, filters, onFilters
       <Undated chart={chart} filters={filters} />
       <p className="fine">
         Only years with retrieved records are listed. A missing year does not mean no care took
-        place. {limitNote(chart, "Encounter")}
+        place. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}
       </p>
     </section>
   );

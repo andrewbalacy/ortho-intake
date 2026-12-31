@@ -60,6 +60,17 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
       selection: record("Condition", i),
     };
   },
+  ({ gap }) =>
+    gap === undefined
+      ? null
+      : {
+          kind: "unknown",
+          title: "Condition list",
+          detail: gap.certain
+            ? "Incomplete. The server holds conditions not shown here"
+            : "May be incomplete. Others may exist",
+          selection: { kind: "source", type: "Condition" },
+        },
   ({ limits, records }) =>
     limits.Encounter === undefined
       ? null
