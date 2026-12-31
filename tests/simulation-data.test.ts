@@ -3,6 +3,7 @@ import { indexStructureDefinitionBundle, validateResource } from "@medplum/core"
 import { readJson } from "@medplum/definitions";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { hasSpecialtyTerm } from "@/lib/relevance";
+import { ageText } from "@/lib/fhir/age";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
 import { simulation, SIMULATED_TODAY } from "@/lib/simulation/source";
 import { visitProblems, type Visit } from "@/lib/simulation/visit";
@@ -24,11 +25,12 @@ interface Case {
   inventory: Record<string, number>;
   expected: {
     name: string;
-    age: number;
+    age: string; // two ages when the birth date is incomplete
     allergies: string;
     conditions: string[];
     orthopedic: string[];
     encounters: number;
+    allergyConflict?: true;
   };
 }
 type Resource = { resourceType: string; id: string; [key: string]: unknown };
@@ -124,17 +126,21 @@ describe.each(cases)("chart $id", (c) => {
       vi.setSystemTime(new Date(today));
       const { intake, conditions, encounters } = await fetchChart(c.patientId, simulation);
       const names = conditions.resources.map((r) => r.code!.text!);
-      expect({
-        name: intake.patient.name,
-        age: intake.patient.age,
-        allergies: intake.allergies.status,
-        conditions: names.sort(),
-        orthopedic: names.filter(hasSpecialtyTerm),
-        encounters: encounters.resources.length,
-      }).toEqual({ ...c.expected, conditions: [...c.expected.conditions].sort() });
+      const { expected } = c;
+      expect(intake.patient.name).toBe(expected.name);
+      expect(ageText(intake.patient.age!)).toBe(expected.age);
+      const { allergies } = intake;
+      const onlyPast = allergies.status === "no-information" && allergies.past > 0;
+      expect(onlyPast ? "past-only" : allergies.status).toBe(expected.allergies);
+      expect(allergies.status === "documented" && Boolean(allergies.denial)).toBe(
+        Boolean(expected.allergyConflict),
+      );
+      expect(names.sort()).toEqual([...expected.conditions].sort());
+      expect(names.filter(hasSpecialtyTerm)).toEqual([...expected.orthopedic].sort());
+      expect(encounters.resources).toHaveLength(expected.encounters);
       expect(intake.patient.mrn).toMatch(/^SIM-\d{4}$/);
       expect(conditions.gap).toBeUndefined();
-      expect(encounters.limit).toBeUndefined();
+      expect(encounters.gap).toBeUndefined();
     }
     expect(network).not.toHaveBeenCalled();
   });
