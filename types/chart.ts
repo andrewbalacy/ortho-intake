@@ -19,7 +19,6 @@ export interface ResourceGroup<T> {
   ok: boolean;
   resources: T[];
   error?: string;
-  limit?: number; // set when the request limit was reached, so more records may exist
   gap?: ListGap;
 }
 

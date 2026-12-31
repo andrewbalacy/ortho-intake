@@ -18,6 +18,7 @@ import {
   DataStatusRows,
   dataSummary,
   EarlierVisits,
+  FindingRows,
   HistoryGroups,
   LimitNote,
   OrthopedicFindings,
@@ -39,7 +40,8 @@ function Overview() {
   const [drawer, setDrawer] = useState<string | null>(null);
   const { Encounter, Condition } = chart.records;
   const data = dataSummary(chart);
-  const current = b.others.filter((f) => f.group !== "other");
+  const current = b.others.filter((f) => f.group === "active");
+  const unrecorded = b.others.filter((f) => f.group === "unrecorded");
   const past = b.others.filter((f) => f.group === "other");
   const last = b.lastVisit === null ? null : Encounter![b.lastVisit];
   const reason = last && encounterReason(last);
@@ -59,6 +61,22 @@ function Overview() {
         <p className="muted">None on file, which is not a confirmed negative.</p>
       ),
     },
+    ...(unrecorded.length
+      ? [
+          {
+            id: "unrecorded",
+            icon: <StatusGlyph kind="unknown" />,
+            title: "No recorded status",
+            note: String(unrecorded.length),
+            body: (
+              <>
+                <p className="muted">The records do not say whether these are current.</p>
+                <FindingRows findings={unrecorded} />
+              </>
+            ),
+          },
+        ]
+      : []),
     {
       id: "past",
       icon: <CategoryIcon of="history" />,
@@ -126,9 +144,12 @@ function Overview() {
               The request failed, so past visits are unknown.
             </StateMessage>
           ) : last === null ? (
-            <StateMessage kind="unknown" title="No dated encounter on file">
-              The request worked. This does not mean no care took place.
-            </StateMessage>
+            <>
+              <StateMessage kind="unknown" title="No dated encounter on file">
+                The request worked. This does not mean no care took place.
+              </StateMessage>
+              <LimitNote chart={chart} />
+            </>
           ) : (
             <>
               <SelectButton selection={record("Encounter", b.lastVisit!)} className="visit-hero">
@@ -177,7 +198,7 @@ function Overview() {
           <section id="drawer" className="card drawer" aria-label={shown.title}>
             <h2>{shown.title}</h2>
             {shown.body}
-            {(shown.id === "active" || shown.id === "past") && (
+            {["active", "unrecorded", "past"].includes(shown.id) && (
               <LimitNote chart={chart} type="Condition" />
             )}
           </section>

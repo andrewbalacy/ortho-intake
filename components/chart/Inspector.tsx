@@ -25,6 +25,8 @@ import {
   type Selection,
 } from "@/lib/chart/chart";
 import {
+  allergyRecordKind,
+  allergyStatusOf,
   className as encounterClass,
   encounterDate,
   eventDate,
@@ -35,11 +37,12 @@ import {
   statusOf,
   summaryOf,
   usageOf,
+  verificationOf,
 } from "@/lib/chart/resources";
 import { formatDate, plural } from "@/lib/dates";
 import { DETAILS_WIDTH, setLayout } from "@/lib/layout";
 import { describeAllergies } from "@/lib/fhir/allergies";
-import { conditionName, encounterReason, isListedCondition } from "@/lib/fhir/transforms";
+import { conditionName, encounterReason, isWithdrawn, statusGroup } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { useChart } from "./ChartContext";
 import FieldList from "./FieldList";
@@ -319,6 +322,7 @@ interface Supporting {
 }
 
 function supporting(chart: Chart, type: ResourceType, index: number): Supporting {
+  const { age } = chart.intake.patient;
   switch (type) {
     case "Patient":
       return {
@@ -326,7 +330,11 @@ function supporting(chart: Chart, type: ResourceType, index: number): Supporting
         limits: [
           chart.intake.patient.death
             ? "The source records a death. Age is calculated from the birth date to the date of death, when both are complete."
-            : "Age is calculated from the birth date, not recorded.",
+            : !age
+              ? "Age is unknown, because the record has no usable birth date."
+              : age.min === age.max
+                ? "Age is calculated from the birth date, not recorded."
+                : "The recorded birth date is incomplete, so the age is one of two values. Confirm the full date with the patient.",
           chart.intake.patient.mrn.startsWith("SYN-") && "The MRN is shortened for display.",
         ],
       };
@@ -343,7 +351,8 @@ const recordedOn = (date?: string) => (date ? formatDate(date) : NOT_RECORDED);
 
 function conditionSupport({ records }: Chart, index: number): Supporting {
   const condition = records.Condition![index];
-  const listed = isListedCondition(condition);
+  const withdrawn = isWithdrawn(condition);
+  const group = withdrawn ? null : statusGroup(condition);
   const orthopedic = hasSpecialtyTerm(conditionName(condition));
   const end = eventDate(condition, "abatement");
   const encounterId = condition.encounter?.reference?.split("/").pop();
@@ -365,7 +374,11 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
   return {
     badge: (
       <>
-        <Chip kind={conditionKind(condition)}>Status: {statusOf(condition)}</Chip>
+        {withdrawn ? (
+          <Chip kind="inactive">Verification: {verificationOf(condition)}</Chip>
+        ) : (
+          <Chip kind={conditionKind(condition)}>Status: {statusOf(condition)}</Chip>
+        )}
         {orthopedic && (
           <Chip>
             <CategoryIcon of="orthopedics" />
@@ -378,15 +391,21 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
       ["Onset", eventDate(condition, "onset")],
       ["End", end],
       ["Recorded", recordedOn(condition.recordedDate)],
-      ["Verification", condition.verificationStatus?.coding?.[0]?.code ?? NOT_RECORDED],
+      ["Verification", verificationOf(condition)],
       ["Encounter", encounter],
     ],
     limits: [
-      end === NOT_RECORDED &&
+      withdrawn &&
+        `The record is marked ${verificationOf(condition)}, so Chart Overview and Patient History leave it out. It is kept here for reference.`,
+      !withdrawn &&
+        end === NOT_RECORDED &&
         "No end date is recorded. The status is as of retrieval and does not show that the condition was continuous.",
-      !condition.clinicalStatus &&
-        "No clinical status is recorded. Chart Overview keeps it with the current conditions so that it is not missed.",
-      !listed && "Chart Overview groups this under Not active because of its status.",
+      group === "unrecorded" &&
+        "No clinical status code is recorded, so OrthoIntake lists it apart from active and past conditions. Ask the patient whether it is current.",
+      group === "active" &&
+        statusOf(condition) !== "active" &&
+        `The recorded status is ${statusOf(condition)}. FHIR defines that as a kind of active, so OrthoIntake lists it with the active conditions.`,
+      group === "other" && "Chart Overview groups this under Not active because of its status.",
       orthopedic &&
         "The orthopedic label is a word match on the condition name, not part of the source record.",
     ],
@@ -417,12 +436,14 @@ function encounterSupport(chart: Chart, index: number): Supporting {
         !records.Condition
           ? "Conditions unavailable"
           : linked.length === 0
-            ? chart.gap
+            ? chart.gaps.Condition
               ? "None of the retrieved conditions is linked to this encounter"
               : "None linked to this encounter"
             : linked.map((i) => (
                 <SelectButton key={i} selection={record("Condition", i)} className="is-link">
                   {conditionName(records.Condition![i])}
+                  {isWithdrawn(records.Condition![i]) &&
+                    ` (${verificationOf(records.Condition![i])})`}
                 </SelectButton>
               )),
       ],
@@ -437,18 +458,26 @@ function encounterSupport(chart: Chart, index: number): Supporting {
   };
 }
 
-function allergySupport({ records }: Chart, index: number): Supporting {
-  const allergy = records.AllergyIntolerance![index];
+function allergySupport(chart: Chart, index: number): Supporting {
+  const allergy = chart.records.AllergyIntolerance![index];
   const reactions = reactionsOf(allergy);
   return {
-    badge: <Chip kind="documented">Status: {statusOf(allergy)}</Chip>,
+    badge: (
+      <Chip kind={allergyRecordKind(allergy)}>
+        Status: {allergyStatusOf(allergy)}
+      </Chip>
+    ),
     facts: [
       ["Reaction", reactions.join(", ") || NOT_RECORDED],
       ["Criticality", allergy.criticality ?? NOT_RECORDED],
       ["Verification", allergy.verificationStatus?.coding?.[0]?.code ?? NOT_RECORDED],
       ["Recorded", recordedOn(allergy.recordedDate)],
     ],
-    limits: ["Verify with the patient at intake.", !reactions.length && "No reaction is recorded."],
+    limits: [
+      "Verify with the patient at intake.",
+      !reactions.length && "No reaction is recorded.",
+      limitNote(chart, "AllergyIntolerance"),
+    ],
   };
 }
 
@@ -460,7 +489,7 @@ const ALLERGY_MEANING = {
   "no-information":
     "The request worked and returned no current allergy records. That is missing information, not a statement of no known allergies. Ask the patient.",
   unavailable:
-    "The records were not received in full, so allergy status is unknown. Ask the patient.",
+    "The response does not show that every allergy record was received, so allergy status is unknown. Ask the patient.",
 };
 const ALLERGY_LABEL = {
   documented: "Documented",
@@ -473,18 +502,30 @@ function AllergyDetails() {
   const { chart } = useChart();
   const { allergies } = chart.intake;
   const sources = chart.records.AllergyIntolerance ?? [];
-  const meaning = ALLERGY_MEANING[allergies.status];
+  const onlyOld = allergies.status === "no-information" && allergies.past + allergies.withdrawn > 0;
+  const meaning = onlyOld
+    ? "The records on file are resolved, inactive, refuted or entered in error, so none is current. They do not say that the patient has no allergies. Ask the patient."
+    : ALLERGY_MEANING[allergies.status];
+  const withheld = allergies.status === "unavailable" && allergies.gap;
 
   return (
     <Details
       icon="allergies"
       kind="Allergies"
       title={describeAllergies(allergies).title}
-      badge={<Chip kind={allergyKind(allergies)}>{ALLERGY_LABEL[allergies.status]}</Chip>}
+      badge={<Chip kind={allergyKind(allergies)}>{withheld ? "Status unknown" : onlyOld ? "No current record" : ALLERGY_LABEL[allergies.status]}</Chip>}
     >
       {meaning && (
         <Section title="What this means">
           <p>{meaning}</p>
+        </Section>
+      )}
+      {allergies.status === "documented" && allergies.denial && (
+        <Section title={allergies.denial.scope === "all" ? "Records conflict" : "Records may conflict"}>
+          <p>
+            {describeAllergies(allergies).detail} OrthoIntake shows the recorded allergies and does
+            not decide which record is right.
+          </p>
         </Section>
       )}
       {sources.length > 0 && (
@@ -494,7 +535,7 @@ function AllergyDetails() {
               <li key={i}>
                 <SelectButton selection={record("AllergyIntolerance", i)}>
                   <span>{nameOf("AllergyIntolerance", allergy)}</span>
-                  <small>{statusOf(allergy)}</small>
+                  <small>{allergyStatusOf(allergy)}</small>
                 </SelectButton>
               </li>
             ))}
@@ -508,7 +549,8 @@ function AllergyDetails() {
             "Records are listed as received. OrthoIntake does not merge them or decide which is current.",
           allergies.status === "documented"
             ? "Verify with the patient at intake."
-            : "OrthoIntake shows no known allergies only when a record says so.",
+            : "OrthoIntake shows no known allergies only when a record says so and nothing in the response suggests that records are missing.",
+          limitNote(chart, "AllergyIntolerance"),
         ]}
       />
       <OpenInExplorer type="AllergyIntolerance" />

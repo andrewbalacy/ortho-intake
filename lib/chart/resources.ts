@@ -1,12 +1,13 @@
 import { describeAge } from "@/lib/fhir/age";
-import { allergenLabel, isCurrentAllergy } from "@/lib/fhir/allergies";
+import { allergenLabel, isCurrentAllergy, isWithdrawnAllergy } from "@/lib/fhir/allergies";
 import {
   cleanDisplay,
   conditionName,
   encounterName,
   encounterReason,
   hasPeriod,
-  isListedCondition,
+  isWithdrawn,
+  statusGroup,
   RECENT_ENCOUNTERS,
 } from "@/lib/fhir/transforms";
 import { formatDate } from "@/lib/dates";
@@ -17,7 +18,7 @@ import type {
   FHIREncounter,
   FHIRPatient,
 } from "@/lib/fhir/types";
-import type { Chart, FHIRResource, ResourceType } from "./chart";
+import type { Chart, FHIRResource, ResourceType, StatusKind } from "./chart";
 
 // How each FHIR resource type is named, listed and traced to its source. The inspector
 // and the FHIR Explorer both read from here. A new resource type is added as one entry.
@@ -43,6 +44,9 @@ interface ResourceDefinition<T> {
 
 export const statusOf = (record: { clinicalStatus?: FHIRCodeableConcept }): string =>
   record.clinicalStatus?.coding?.[0]?.code ?? NOT_RECORDED.toLowerCase();
+
+export const verificationOf = (record: { verificationStatus?: FHIRCodeableConcept }): string =>
+  record.verificationStatus?.coding?.[0]?.code ?? NOT_RECORDED;
 
 export const encounterDate = (e: FHIREncounter): string | undefined =>
   e.period?.start ?? e.period?.end;
@@ -116,7 +120,11 @@ function patientFields(patient: FHIRPatient, { intake, records }: Chart): Field[
       note: !birth
         ? undefined
         : !p.death
-          ? "calculated today"
+          ? !p.age
+            ? "the birth date cannot be used"
+            : p.age.min === p.age.max
+              ? "calculated today"
+              : "calculated today, the birth date is incomplete"
           : p.death.age === undefined
             ? "needs both full dates"
             : "calculated at death",
@@ -159,8 +167,13 @@ function patientFields(patient: FHIRPatient, { intake, records }: Chart): Field[
   ];
 }
 
+const OVERVIEW_GROUP = {
+  active: "Current",
+  unrecorded: "No recorded status",
+  other: "Not active",
+};
+
 function conditionFields(c: FHIRCondition): Field[] {
-  const listed = isListedCondition(c);
   return [
     { label: "Condition", value: conditionName(c), paths: namePath(c.code) },
     { label: "Clinical status", value: statusOf(c), paths: statusPath(c) },
@@ -178,12 +191,28 @@ function conditionFields(c: FHIRCondition): Field[] {
             paths: c.abatementDateTime ? ["abatementDateTime"] : [],
           },
         ]),
-    {
-      label: "Overview group",
-      value: listed ? "Current" : "Not active",
-      paths: [],
-      note: `status is ${statusOf(c)}`,
-    },
+    ...(isWithdrawn(c)
+      ? [
+          {
+            label: "Verification",
+            value: verificationOf(c),
+            paths: ["verificationStatus.coding[0].code"],
+          },
+          {
+            label: "Overview group",
+            value: "Left out",
+            paths: [],
+            note: `verification is ${verificationOf(c)}`,
+          },
+        ]
+      : [
+          {
+            label: "Overview group",
+            value: OVERVIEW_GROUP[statusGroup(c)],
+            paths: [],
+            note: `status is ${statusOf(c)}`,
+          },
+        ]),
   ];
 }
 
@@ -227,7 +256,10 @@ function encounterFields(e: FHIREncounter, _chart: Chart, index: number): Field[
   ];
 }
 
-function allergyFields(a: FHIRAllergyIntolerance): Field[] {
+function allergyFields(a: FHIRAllergyIntolerance, { intake }: Chart): Field[] {
+  const current = isCurrentAllergy(a);
+  // Only records that deny allergies are left when the status is withheld.
+  const withheld = current && intake.allergies.status === "unavailable";
   const reactions = reactionsOf(a);
   return [
     { label: "Allergen", value: allergyName(a), paths: namePath(a.code) },
@@ -239,12 +271,19 @@ function allergyFields(a: FHIRAllergyIntolerance): Field[] {
     },
     {
       label: "Listed in overview",
-      value: isCurrentAllergy(a) ? "Yes" : "No",
+      value: current && !withheld ? "Yes" : "No",
       paths: [],
-      note: `status is ${statusOf(a)}`,
+      note: withheld ? "other records may be missing" : `status is ${allergyStatusOf(a)}`,
     },
   ];
 }
+
+// A withdrawn record may still carry an active status, which must not stand alone.
+export const allergyStatusOf = (a: FHIRAllergyIntolerance): string =>
+  isWithdrawnAllergy(a) ? a.verificationStatus!.coding![0].code! : statusOf(a);
+
+export const allergyRecordKind = (a: FHIRAllergyIntolerance): StatusKind =>
+  isCurrentAllergy(a) ? "documented" : "inactive";
 
 const allergyName = (a: FHIRAllergyIntolerance): string =>
   allergenLabel(a.code) ?? "Unknown allergen";
@@ -261,9 +300,10 @@ const DEFINITIONS: {
   },
   Condition: {
     usage:
-      "Chart Overview shows every condition. Those with an active or unrecorded clinical status come first, and all others are grouped as not active.",
+      "Chart Overview shows every condition except those recorded as refuted or entered in error. Those with an active or unrecorded clinical status come first, and all others are grouped as not active.",
     name: conditionName,
-    summary: statusOf,
+    // A withdrawn record may still carry an active status, which must not stand alone.
+    summary: (c) => (isWithdrawn(c) ? verificationOf(c) : statusOf(c)),
     fields: conditionFields,
   },
   Encounter: {
@@ -279,7 +319,7 @@ const DEFINITIONS: {
     usage:
       "Chart Overview lists current allergies. An empty result means unknown. Only a recorded statement counts as no known allergies.",
     name: allergyName,
-    summary: statusOf,
+    summary: allergyStatusOf,
     fields: allergyFields,
   },
 };

@@ -56,7 +56,7 @@ it("shows the recorded death in the patient bar, the details and its year", () =
     },
     intake: {
       patient: transformPatient(source),
-      allergies: { status: "no-information" },
+      allergies: { status: "no-information", past: 0, withdrawn: 0 },
       conditions: [],
       recentEncounters: [],
       chartContext: [],
