@@ -1,4 +1,4 @@
-import { conditionName, statusGroup, type StatusGroup } from "@/lib/fhir/transforms";
+import { conditionName, isWithdrawn, statusGroup, type StatusGroup } from "@/lib/fhir/transforms";
 import type { FHIRCondition } from "@/lib/fhir/types";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import type { Chart } from "./chart";
@@ -18,6 +18,7 @@ export interface Filters {
 export const NO_FILTERS: Filters = { hiddenClasses: [], conditions: "all" };
 
 export const matches = (condition: FHIRCondition, filter: ConditionFilter): boolean => {
+  if (isWithdrawn(condition)) return false;
   switch (filter) {
     case "all":
       return true;

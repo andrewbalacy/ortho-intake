@@ -16,6 +16,8 @@ import {
   record,
   RESOURCE_TYPES,
   retrievalOf,
+  standingConditions,
+  withdrawnNote,
   type Chart,
 } from "@/lib/chart/chart";
 import { openQuestions } from "@/lib/chart/checks";
@@ -92,14 +94,16 @@ export function OrthopedicFindings({ chart, findings }: { chart: Chart; findings
         The request failed, so orthopedic findings are unknown.
       </StateMessage>
     );
+  const listed = standingConditions(chart).length;
   if (findings.length === 0)
     return (
       <>
         <StateMessage kind="unknown" title="No orthopedic terms found">
-          {chart.records.Condition.length > 0
-            ? `Checked the names of ${plural(chart.records.Condition.length, "retrieved condition")}. This does not rule one out.`
-            : "The request worked and returned no condition records."}
+          {listed > 0
+            ? `Checked the names of ${plural(listed, "retrieved condition")}. This does not rule one out.`
+            : `The request worked and returned no condition ${withdrawnNote(chart) ? "to list here" : "records"}.`}
         </StateMessage>
+        <WithdrawnNote chart={chart} />
         <LimitNote chart={chart} type="Condition" />
       </>
     );
@@ -122,9 +126,16 @@ export function OrthopedicFindings({ chart, findings }: { chart: Chart; findings
       <p className="fine">
         Matched by condition name. Not recorded as the reason for today’s visit.
       </p>
+      <WithdrawnNote chart={chart} />
       <LimitNote chart={chart} type="Condition" />
     </>
   );
+}
+
+// Always in view, so that no condition is left out in silence.
+function WithdrawnNote({ chart }: { chart: Chart }) {
+  const note = withdrawnNote(chart);
+  return note && <p className="fine">{note}</p>;
 }
 
 function OrthopedicList({ findings }: { findings: Finding[] }) {

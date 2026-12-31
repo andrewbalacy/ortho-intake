@@ -1,6 +1,6 @@
 import { plural } from "@/lib/dates";
 import { interpretAllergies } from "@/lib/fhir/allergies";
-import { conditionName, isListedCondition, sortByDate, statusGroup } from "@/lib/fhir/transforms";
+import { conditionName, isListedCondition, isWithdrawn, sortByDate, statusGroup } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import type { ChartData, ListGap } from "@/types/chart";
 import type { IntakeData } from "@/types/patient";
@@ -91,6 +91,17 @@ export function gapLabel({ gaps }: Chart, type: ResourceType): string | undefine
   return gap && (gap.certain ? "incomplete" : "may be incomplete");
 }
 
+// The conditions the intake views may list.
+export const standingConditions = ({ records }: Chart): FHIRCondition[] =>
+  (records.Condition ?? []).filter((c) => !isWithdrawn(c));
+
+// Says that records were left out on purpose, so that a count never differs in silence.
+export function withdrawnNote(chart: Chart): string | undefined {
+  const count = (chart.records.Condition?.length ?? 0) - standingConditions(chart).length;
+  if (count === 0) return undefined;
+  return `${plural(count, "condition record")} marked refuted or entered in error ${count === 1 ? "is" : "are"} left out here and can be read in the FHIR Explorer.`;
+}
+
 // What a request returned. "empty" is missing information, not a negative finding.
 export type Retrieval = "retrieved" | "empty" | "failed";
 
@@ -144,6 +155,7 @@ export type StatusKind =
 
 // The recorded clinical status of a condition. Anything unrecorded stays unknown.
 export function conditionKind(condition: FHIRCondition): StatusKind {
+  if (isWithdrawn(condition)) return "inactive";
   return ({ active: "active", unrecorded: "unknown", other: "inactive" } as const)[
     statusGroup(condition)
   ];

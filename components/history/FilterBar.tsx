@@ -2,7 +2,7 @@
 
 import { swatchClass } from "@/lib/chart/visitClass";
 import { CategoryIcon, VisitIcon } from "@/components/ui/Icon";
-import type { Chart } from "@/lib/chart/chart";
+import { standingConditions, type Chart } from "@/lib/chart/chart";
 import { encounterClasses, matches, type ConditionFilter, type Filters } from "@/lib/chart/filters";
 import { classCode } from "@/lib/chart/resources";
 
@@ -55,7 +55,7 @@ export function ClassFilter({ chart, filters, onFilters }: Props) {
 }
 
 export function ConditionFilterBar({ chart, filters, onFilters }: Props) {
-  const conditions = chart.records.Condition ?? [];
+  const conditions = standingConditions(chart);
   if (conditions.length === 0) return null;
   return (
     <div className="filter" role="group" aria-label="Conditions shown">
