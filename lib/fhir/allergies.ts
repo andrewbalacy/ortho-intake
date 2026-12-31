@@ -94,7 +94,7 @@ export function interpretAllergies(
 
 // A denial of every allergy contradicts a recorded one. A denial of one category may not, and
 // the records do not say which category an allergen belongs to.
-export const describeDenial = ({ scope, statement }: AllergyDenial): string =>
+const describeDenial = ({ scope, statement }: AllergyDenial): string =>
   scope === "all"
     ? "Another record says that no allergies are known, so the records conflict."
     : `Another record says “${statement}”, so the records may conflict.`;
