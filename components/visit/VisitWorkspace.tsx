@@ -60,6 +60,7 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
   const rail = useRef<HTMLDivElement>(null);
   const work = useRef<HTMLDivElement>(null);
   const target = useRef<string | null>(null);
+  const [, wake] = useState(0);
   const paging = useRef(false);
 
   const current = (currentId && concernOf(visit, currentId)) || concernOf(visit, visit.primary ?? "") || visit.concerns[0];
@@ -89,15 +90,22 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
         work.current!.scrollIntoView({ block: "start" });
     }
     if (!target.current) return;
+    // A render can come before the one that shows the question, so the wish stays until then.
     const row = document.getElementById(`q-${target.current}`);
+    if (!row) return;
     target.current = null;
-    if (row) focusQuestion(row);
+    focusQuestion(row);
   });
+  function aim(question: string | null) {
+    target.current = question;
+    wake((n) => n + 1);
+  }
 
   // ---- Moving
 
   function goTo(next: StepId) {
     setStep(next);
+    target.current = null;
     paging.current = true;
   }
 
@@ -111,7 +119,7 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
     setEditing(false);
     setSheet(false);
     if (q) setStep(q.step);
-    target.current = q?.id ?? null;
+    aim(q?.id ?? null);
   }
 
   const isHidden = (c: NonNullable<typeof current>, q: Question) =>
@@ -130,8 +138,8 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
     if (paged) {
       const same = at >= 0 && (guided ? next.step === all[at].step : padOf(next.step) === padOf(all[at].step));
       if (!same) goTo(next.step);
-      target.current = next.id;
-    } else if (keyboard) target.current = next.id;
+      aim(next.id);
+    } else if (keyboard) aim(next.id);
   }
 
   // ---- Changing
@@ -178,7 +186,7 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
     const next = all.find((q) => !q.optional && !answerIn(after, concern, q));
     if (!next) return;
     goTo(next.step);
-    if (keyboard || rail.current?.offsetParent) target.current = next.id;
+    if (keyboard || rail.current?.offsetParent) aim(next.id);
   }
 
   const isTucked = (q: Question) =>
@@ -424,7 +432,7 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
                               className="chip is-quiet"
                               onClick={() => {
                                 setUntucked([...untucked, `${current.id}:${q.id}`]);
-                                target.current = q.id;
+                                aim(q.id);
                               }}
                             >
                               <Icon name="add" />
