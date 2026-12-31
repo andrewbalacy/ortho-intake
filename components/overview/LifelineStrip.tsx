@@ -16,10 +16,7 @@ import { datePosition, plural } from "@/lib/dates";
 export default function LifelineStrip({ chart }: { chart: Chart }) {
   const t = useMemo(() => buildTimeline(chart, { range: "all", end: null, year: null }), [chart]);
   const { Encounter, Condition } = chart.records;
-  const mark = (type: "Condition" | "Encounter") => {
-    const gap = gapLabel(chart, type);
-    return gap ? ` (${gap})` : "";
-  };
+  const gap = gapLabel(chart, "Condition");
   if (!t) return null;
   const pins = buildBriefing(chart).orthopedic.filter((f) => f.condition.onsetDateTime);
   const at = (position: number) => ((position - t.from) / t.span) * 100;
@@ -37,11 +34,16 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
           </b>
           <small>
             {(!Encounter || !Condition) && <StatusGlyph kind="failed" />}
-            {Encounter ? plural(Encounter.length, "encounter") : "Encounters unavailable"}
-            {mark("Encounter")},{" "}
+            {Encounter ? plural(Encounter.length, "encounter") : "Encounters unavailable"},{" "}
             {Condition ? plural(Condition.length, "condition") : "conditions unavailable"}
-            {mark("Condition")}
+            {gap && ` (${gap})`}
           </small>
+          {gapLabel(chart, "Encounter") && (
+            <small>
+              <StatusGlyph kind="unknown" />
+              Encounter list {gapLabel(chart, "Encounter")}
+            </small>
+          )}
           {pins.length > 0 && (
             <small>
               <CategoryIcon of="orthopedics" />

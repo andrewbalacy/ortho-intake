@@ -63,7 +63,7 @@ describe("an encounter list the server says is incomplete", () => {
       expect(view).toContain(LATER);
     }
     expect(ask).toContain("Encounter history Incomplete. The server holds encounters not shown here");
-    expect(overview).toContain("20 encounters (incomplete), 0 conditions");
+    expect(overview).toContain("20 encounters, 0 conditions Encounter list incomplete");
     expect(summary).toBe("4 requests worked, encounters incomplete");
   });
 
@@ -104,7 +104,7 @@ describe("an encounter list that may be incomplete", () => {
 it("never counts a server message as an encounter", async () => {
   const { data, overview, visit } = await render({ count: 3, message: true });
   expect(data.encounters.resources).toHaveLength(3);
-  expect(overview).toContain("3 encounters (may be incomplete)");
+  expect(overview).toContain("3 encounters, 0 conditions Encounter list may be incomplete");
   expect(overview).toContain("Earlier encounters 2");
   expect(JSON.stringify(data.intake.chartContext)).toContain("2 other encounters retrieved.");
   expect(visit).toContain("The response also held something other than encounter records");
