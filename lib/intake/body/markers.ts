@@ -47,7 +47,7 @@ const sideOf = (m: Marker) => m.side ?? (m.to && zoneOf(m.to)?.side) ?? zoneOf(m
 export function marksFor(c: Concern, question: string): Marker[] {
   const all = markersIn(c);
   if (question === "spots") return all.filter((m) => isPainHere(c, m));
-  if (question === "symptoms") return all.filter((m) => feels(m, "swelling", "bruising"));
+  if (question === "symptoms") return all.filter((m) => feels(m, "swelling", "bruising") && belongs(c.region, m));
   if (question === "sensation") return all.filter((m) => feels(m, "numbness", "tingling") && onLimb(m));
   if (question === "travels") return all.filter((m) => m.to && feels(m, "pain") && zoneOf(m.to)?.limb);
   return [];
@@ -63,13 +63,18 @@ export const markedBeside = (c: Concern, question: string): Marker[] => {
 
 // The choices that a marker says as well, so that the HPI does not say them twice.
 export function saidOnMap(c: Concern): Array<{ id: number; question: string; option: string }> {
-  return markersIn(c).flatMap((m) => {
+  const all = markersIn(c).flatMap((m) => {
     const place = isPainHere(c, m) && !m.wide ? (zoneOf(m)?.option ?? "") : undefined;
     return [
       ...(place === undefined ? [] : [{ id: m.id, question: "spots", option: place }]),
-      ...(["swelling", "bruising"] as const).filter((s) => feels(m, s)).map((s) => ({ id: m.id, question: "symptoms", option: s })),
+      ...(["swelling", "bruising"] as const).filter((s) => feels(m, s) && belongs(c.region, m)).map((s) => ({ id: m.id, question: "symptoms", option: s })),
     ];
   });
+  if (c.side !== "both") return all;
+  // A button for both knees says more than a marker on one of them.
+  const sides = (x: (typeof all)[number]) =>
+    new Set(all.filter((y) => y.question === x.question && y.option === x.option).map((y) => c.markers!.find((m) => m.id === y.id)!.side));
+  return all.filter((x) => sides(x).size === 2);
 }
 
 // Buttons and markers that cannot both be right. Neither is changed: someone asks again.
@@ -96,6 +101,13 @@ export function conflictsIn(c: Concern): Array<{ question: string; text: string 
   clash("sensation", "no numbness or tingling there", numb);
   const down = about(at("travels")?.picks[0], all.filter((m) => m.to && feels(m, "pain") && (zoneOf(m.to)?.limb || !m.to.name)));
   clash("travels", "no pain going down that way", down);
+  // One side with a button and only the other on the map may both be true, so it is asked as well.
+  for (const [question, what] of [["sensation", "numbness or tingling"], ["travels", "radiating pain"]] as const) {
+    const said = at(question)?.picks[0]?.match(/^(left|right)-/)?.[1];
+    const marks = marksFor(c, question);
+    if (said && marks.length && marks.every((m) => sideOf(m) && sideOf(m) !== said))
+      found.push({ question, text: `The answers name the ${said} side for ${what}, but the body map shows ${describeMarker(marks[0])}.` });
+  }
   return found;
 }
 const belongsOffLimb = (m: Marker) => !nearestZones(drawingOf(m.view), toBox(m.at))[0].limb;
@@ -110,7 +122,7 @@ export const feltAt = (m: Marker) => list(m.symptoms.map((s) => SYMPTOMS[s].toLo
 const spotLabel = (spot: Spot, side: string | undefined): string => {
   const zone = zoneOf(spot);
   const label = zone && zone.label[0].toLowerCase() + zone.label.slice(1);
-  return label ? (side && !zone.side ? `${label} (${side})` : label) : `a place without a name on ${fill(drawingOf(spot.view).on, side)}`;
+  return label ? (side && !zone.side ? `${label} (${side})` : label) : `a place without a name on ${surfaceOf(spot, side)}`;
 };
 export function describeMarker(m: Marker): string {
   const from = spotLabel(m, m.side);
@@ -118,9 +130,13 @@ export function describeMarker(m: Marker): string {
   return `${feltAt(m) || "nothing chosen yet"}, ${m.wide ? "a wider area around " : ""}${where}`;
 }
 
+const surfaceOf = (spot: Spot, side: string | undefined) => {
+  const { on, halves } = drawingOf(spot.view);
+  return halves ? halves[spot.at[0] < 0.5 ? 0 : 1] : fill(on, side);
+};
 const inHpi = (spot: Spot, side: string | undefined): string => {
   const zone = zoneOf(spot);
-  return zone ? fill(zone.hpi, side) : `a place on ${fill(drawingOf(spot.view).on, side)}`;
+  return zone ? fill(zone.hpi, side) : `a place on ${surfaceOf(spot, side)}`;
 };
 const DRAWN = ", marked on the body map";
 // In the HPI. Always what the patient says or shows, never what someone found.
@@ -141,12 +157,14 @@ export function writeMarkers(c: Concern): MarkerSentence[] {
   for (const felt of new Set(spots.map(feltAt))) {
     const same = spots.filter((m) => feltAt(m) === felt);
     const named = same.filter((m) => m.name);
-    const places = [...new Set(named.map((m) => `${m.wide ? "a wider area around " : ""}${inHpi(m, m.side)}`))];
-    if (places.length) out.push({ ids: named.map((m) => m.id), text: `the patient points to ${list(shorten(places))} for ${felt}` });
+    // Exact places first, so that "wider area" is only about the one it was said of.
+    const phrases = (wide: boolean) => [...new Set(named.filter((m) => Boolean(m.wide) === wide).map((m) => inHpi(m, m.side)))];
+    const places = [...shorten(phrases(false)), ...phrases(true).map((p) => `a wider area around ${p}`)];
+    if (places.length) out.push({ ids: named.map((m) => m.id), text: `the patient points to ${list(places)} for ${felt}` });
     // Two places without a name are two places, even in the same words.
     const rest = new Map<string, Marker[]>();
     for (const m of same.filter((m) => !m.name)) {
-      const place = `${m.wide ? "wider area" : "place"} on ${fill(drawingOf(m.view).on, m.side)}`;
+      const place = `${m.wide ? "wider area" : "place"} on ${surfaceOf(m, m.side)}`;
       rest.set(place, [...(rest.get(place) ?? []), m]);
     }
     for (const [place, ms] of rest)
@@ -177,24 +195,24 @@ export function addMarker(
   if (!isOnBody(drawing, toBox(spot.at)) || Boolean(drawing.mirror) !== Boolean(spot.side)) return undefined;
   const id = visit.next;
   const { name, side, view, at } = spot;
-  const marker: Marker = { id, view, at, ...(name ? { name } : {}), ...(side ? { side } : {}), symptoms: [], drawing: drawing.version };
+  const both = side && visit.concerns.find((c) => c.id === concernId)?.side === "both";
+  const marker: Marker = { id, view, at, ...(name ? { name } : {}), ...(side ? { side } : {}), ...(both ? { own: true as const } : {}), symptoms: [], drawing: drawing.version };
   return { id, visit: edit({ ...visit, next: id + 1 }, concernId, (all) => [...all, marker]) };
 }
 export const removeMarker = (visit: Visit, concernId: string, id: number): Visit => edit(visit, concernId, (all) => all.filter((m) => m.id !== id));
 // Only what can be seen. Markers that are set aside stay listed as such.
 export const clearMarkers = (visit: Visit, c: Concern): Visit => edit(visit, c.id, (all) => all.filter((m) => !fits(c, m)));
 
-// A press on a symptom also accepts the name that stands above the symptoms, if there is one name
-// and not a choice of two.
-export const toggleSymptom = (visit: Visit, concernId: string, id: number, symptom: Symptom): Visit =>
+// A press on a symptom also accepts the name that stands above the symptoms at that moment. "shown"
+// is that name, and there is none while the screen asks for one or is about another place.
+export const toggleSymptom = (visit: Visit, concernId: string, id: number, symptom: Symptom, shown?: string): Visit =>
   editOne(visit, concernId, id, (m) => {
     const on = !m.symptoms.includes(symptom);
-    const offers = offersFor(m);
-    const accepts = on && !m.symptoms.length && !m.name && !m.unnamed && offers.length === 1;
+    const accepts = on && shown && !m.symptoms.length && !m.name && !m.unnamed;
     return {
       ...m,
       symptoms: SYMPTOM_IDS.filter((s) => (s === symptom ? on : m.symptoms.includes(s))),
-      ...(accepts ? { name: offers[0].id } : {}),
+      ...(accepts ? { name: shown } : {}),
     };
   });
 
@@ -237,10 +255,13 @@ export const setTravel = (visit: Visit, concernId: string, id: number, to: Spot 
   });
 
 // Correcting the side of a concern corrects its markers too, like "inner side" chosen with a
-// button: the drawing is mirrored and the marker is at the same place of the other knee.
+// button: the drawing is mirrored and the marker is at the same place of the other knee. A marker
+// that was placed on one of two knees, or whose knee became one of two, stays on its own side.
 export const correctSide = (markers: Marker[] | undefined, from: Concern["side"], to: Concern["side"]): Marker[] | undefined =>
-  markers && (from === "left" || from === "right") && (to === "left" || to === "right") && from !== to
-    ? markers.map((m) => (m.side === from ? { ...m, side: to } : m))
+  markers && to === "both"
+    ? markers.map((m) => (m.side ? { ...m, own: true as const } : m))
+    : markers && (from === "left" || from === "right") && (to === "left" || to === "right") && from !== to
+    ? markers.map((m) => (m.side === from && !m.own ? { ...m, side: to } : m))
     : markers;
 
 // ---- What storage may hold
@@ -265,6 +286,7 @@ export function isMarker(x: unknown, next: number): x is Marker {
     Boolean(drawingOf(m.view).mirror) === (m.side === "left" || m.side === "right") &&
     (m.side === undefined || Boolean(drawingOf(m.view).mirror)) &&
     Array.isArray(m.symptoms) && m.symptoms.every((s) => SYMPTOM_IDS.includes(s)) && new Set(m.symptoms).size === m.symptoms.length &&
+    (m.own === undefined || (m.own === true && Boolean(m.side))) &&
     (m.wide === undefined || m.wide === true) &&
     (m.to === undefined || isSpot(m.to))
   );

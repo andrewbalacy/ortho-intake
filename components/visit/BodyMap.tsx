@@ -147,7 +147,11 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
                 key={s}
                 type="button"
                 className="chip"
-                onClick={() => (bilateral ? setChosenSide(s) : change((v) => setPlace(v, concern.id, { side: s })))}
+                onClick={() => {
+                  if (bilateral) setChosenSide(s);
+                  else change((v) => setPlace(v, concern.id, { side: s }));
+                  toTray();
+                }}
               >
                 {capital(s)}
               </button>
@@ -307,7 +311,7 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
                     className="chip"
                     aria-pressed={now.symptoms.includes(s)}
                     onClick={() => {
-                      change((v) => toggleSymptom(v, concern.id, now.id, s));
+                      change((v) => toggleSymptom(v, concern.id, now.id, s, waits ? offers[0].id : undefined));
                       setNaming(false);
                     }}
                   >
@@ -325,7 +329,10 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
                   className="chip is-quiet"
                   aria-pressed={Boolean(now.to)}
                   onClick={() => {
-                    if (!now.to) return setAiming(true);
+                    if (!now.to) {
+                      setAiming(true);
+                      return toTray();
+                    }
                     change((v) => setTravel(v, concern.id, now.id, undefined));
                     hold({ id: now.id, end: "at" });
                   }}

@@ -46,6 +46,7 @@ export interface Drawing {
   version: number; // raised when a change to the drawing would move a stored position
   label: string;
   on: string; // "the front of the {side} knee"
+  halves?: [string, string]; // the same for its left and right half, if each is a leg of its own
   mirror?: "left" | "right"; // the side that shows it mirrored. None: both sides are on it
   edges: [string, string]; // what is at the left and the right of it, before mirroring
   whole?: true; // ends within the box, such as a leg with its foot
@@ -366,6 +367,7 @@ const LEGS_BACK: Drawing = {
   version: 1,
   label: "Back of legs",
   on: "the back of the legs",
+  halves: ["the back of the left leg", "the back of the right leg"],
   edges: ["Patient’s left", "Patient’s right"],
   whole: true,
   outline: LEGS,
@@ -385,6 +387,7 @@ const LEGS_FRONT: Drawing = {
   version: 1,
   label: "Front of legs",
   on: "the front of the legs",
+  halves: ["the front of the right leg", "the front of the left leg"],
   edges: ["Patient’s right", "Patient’s left"],
   whole: true,
   outline: LEGS,
@@ -399,8 +402,7 @@ const LEGS_FRONT: Drawing = {
   source: ORIGINAL,
 };
 
-// ---- Hand and wrist, with the thumb on the left: a right palm, or the back of a left hand
-// mirrored. The fingers come first, so that the palm is drawn over their ends.
+// ---- Hand and wrist, with the thumb on the left: a left palm, or the back of a right hand. The fingers come first, so that the palm is drawn over their ends.
 
 const HAND: Outline[] = [
   { kind: "finger", points: [[104, 188], [96, 130], [92, 72]], width: 36 },
@@ -421,6 +423,8 @@ const FINGERS: Zone[] = [
   { id: "little", label: "Little finger", hpi: "the {side} little finger", at: [204, 162], to: [214, 96], option: "hand-little", limb: true, only: ["hand"] },
 ];
 const EDGES_OF_WRIST: Zone[] = [
+  { id: "thumb-base", label: "Base of the thumb", hpi: "the base of the {side} thumb", at: [100, 240], to: [110, 284], limb: true, only: ["hand"] },
+  { id: "little-side", label: "Little finger side of the hand", hpi: "the ulnar side of the {side} hand", at: [202, 226], to: [194, 284], limb: true, only: ["hand"] },
   { id: "wrist-thumb", label: "Wrist, thumb side", hpi: "the radial aspect of the {side} wrist", at: [112, 326], option: "wrist-thumb", limb: true, only: ["wrist"] },
   { id: "wrist-little", label: "Wrist, little finger side", hpi: "the ulnar aspect of the {side} wrist", at: [188, 326], option: "wrist-little", limb: true, only: ["wrist"] },
   { id: "forearm", label: "Forearm", hpi: "the {side} forearm", at: [150, 388], only: [] },
@@ -445,7 +449,7 @@ const HAND_BACK: Drawing = {
   ],
   zones: [
     { id: "wrist-back", label: "Back of the wrist", hpi: "the dorsal aspect of the {side} wrist", at: [150, 326], option: "wrist-back", limb: true, only: ["wrist"] },
-    { id: "hand-back", label: "Back of the hand", hpi: "the dorsal aspect of the {side} hand", at: [150, 244], option: "hand-back", limb: true, only: ["hand"] },
+    { id: "hand-back", label: "Back of the hand", hpi: "the dorsal aspect of the {side} hand", at: [150, 236], to: [150, 278], option: "hand-back", limb: true, only: ["hand"] },
     ...EDGES_OF_WRIST,
     ...FINGERS,
   ],
@@ -472,7 +476,7 @@ const HAND_PALM: Drawing = {
   ],
   zones: [
     { id: "wrist-palm", label: "Palm side of the wrist", hpi: "the volar aspect of the {side} wrist", at: [150, 326], option: "wrist-palm", limb: true, only: ["wrist"] },
-    { id: "palm", label: "Palm", hpi: "the volar aspect of the {side} hand", at: [150, 244], option: "hand-palm", limb: true, only: ["hand"] },
+    { id: "palm", label: "Palm", hpi: "the volar aspect of the {side} hand", at: [150, 236], to: [150, 278], option: "hand-palm", limb: true, only: ["hand"] },
     ...EDGES_OF_WRIST,
     ...FINGERS,
   ],

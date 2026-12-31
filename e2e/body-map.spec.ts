@@ -125,7 +125,7 @@ test("a low back pain that travels to the calf on another view", async ({ page }
   await map(page).getByRole("button", { name: /^Back of legs/ }).click();
   await tap(page, 122, 270);
   // The end has no name until it is confirmed.
-  await expect(review(page)).toContainText("to a place on the back of the legs, marked on the body map");
+  await expect(review(page)).toContainText("to a place on the back of the left leg, marked on the body map");
   await say(page, "To left calf?", "Done");
   await expect(review(page)).toContainText("The patient reports pain traveling from the left side of the low back to the left calf.");
   await review(page).locator(".review-open").getByRole("button", { name: /more$/ }).click();
@@ -303,6 +303,32 @@ test("Guided Capture has the same map", async ({ page }) => {
   await tap(page, 130, 112);
   await say(page, "Pain", "Done");
   await expect(review(page)).toContainText("The patient points to the superior aspect of the right shoulder for pain.");
+});
+
+test("a name is only accepted while it is on the screen", async ({ page }) => {
+  await start(page, "sim-k4", "Knee", "Left");
+  await openMap(page);
+  await tap(page, 150, 194);
+  await say(page, "Other name", "Pain");
+  expect((await markers(page, "sim-k4"))[0].name).toBeUndefined();
+  await say(page, "Clear all");
+  await tap(page, 150, 194);
+  await say(page, "It travels");
+  await expect(map(page).getByRole("region", { name: "What they feel" })).toBeFocused();
+  await tap(page, 150, 350);
+  await say(page, "Pain");
+  const [m] = await markers(page, "sim-k4");
+  expect([m.name, m.to.name]).toEqual([undefined, undefined]);
+});
+
+test("a phone on its side shows the drawing and the answers together", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await start(page, "sim-k4", "Knee", "Left");
+  await openMap(page);
+  await tap(page, 104, 206);
+  for (const name of ["Pain", "Done"]) await expect(map(page).getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+  await say(page, "Pain", "Done");
+  await expect(review(page)).toContainText("medial aspect of the left knee for pain");
 });
 
 // ---- Layout and accessibility

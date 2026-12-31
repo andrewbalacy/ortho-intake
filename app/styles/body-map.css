@@ -330,11 +330,66 @@
   }
   .body-map .body-stage {
     flex: none;
-    height: 38dvh;
+    height: 33dvh;
+    min-height: 170px;
+  }
+  .body-drawing {
+    touch-action: pan-y;
+  }
+  .body-drawing .mark {
+    touch-action: none;
+  }
+  .mark-label text {
+    font-size: 24px;
+  }
+  .mark-label .is-more {
+    font-size: 20px;
   }
   .body-foot {
     position: sticky;
     bottom: 0;
     background: var(--card);
+  }
+}
+/* A phone on its side: the drawing on the left, everything else on the right. */
+@media (height < 500px) and (width >= 600px) {
+  .body-map[open] {
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px var(--space-16);
+    width: 100%;
+    height: calc(100dvh - 26px);
+    margin: auto 0 0;
+    padding: var(--space-4) var(--space-16);
+    overflow: hidden;
+    border-radius: 18px 18px 0 0;
+  }
+  .body-map > * {
+    grid-column: 2;
+  }
+  .body-map .body-stage,
+  .body-map .body-list {
+    grid-area: 1 / 1 / -1 / 2;
+    height: auto;
+  }
+  .body-map .body-side {
+    grid-row: 2 / 4;
+  }
+  .body-map .body-tray {
+    min-height: 0;
+    overflow: auto;
+  }
+  .body-views,
+  .body-symptoms {
+    flex-wrap: nowrap;
+  }
+  .body-views .chip,
+  .body-symptoms .chip {
+    flex: 1 1 auto;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .body-symptoms .symptom-shape {
+    display: none;
   }
 }

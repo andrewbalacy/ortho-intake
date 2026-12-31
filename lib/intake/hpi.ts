@@ -195,8 +195,8 @@ export function writeHpi(visit: Visit): Sentence[][] {
       const drawn = saidOnMap(c);
       const said = (question: string, option: string) => drawn.some((d) => d.question === question && d.option === option);
       for (const { text, ids } of marks) say(text, ...ids.map((id) => `${c.id}:map-${id}`), ...drawn.filter((d) => ids.includes(d.id) && a(d.question)?.picks.includes(d.option)).map((d) => v.key(d.question)));
-      const spots = (a("spots")?.picks ?? []).filter((id) => !said("spots", id) && !(id === "one-spot" && drawn.some((d) => d.question === "spots")));
-      const noPain = spots.includes("no-pain");
+      const spots = (a("spots")?.picks ?? []).filter((id) => id !== "no-pain" && !said("spots", id) && !(id === "one-spot" && drawn.some((d) => d.question === "spots")));
+      const noPain = has(v, "spots", "no-pain");
       const pain = many ? `the ${nameOf(c)} pain` : "the pain";
       const where = spots.includes("all-over") ? " is diffuse" : spots.some((id) => id !== "one-spot") ? ` is located at ${placesIn(v.words("spots").filter((_, i) => spots.includes(a("spots")!.picks[i])))}` : "";
       const symptoms = v.words("symptoms").filter((_, i) => !said("symptoms", v.any("symptoms")!.picks[i]));

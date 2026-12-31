@@ -54,6 +54,7 @@ export interface Spot {
 export interface Marker extends Spot {
   id: number;
   side?: "left" | "right"; // of the body part. Drawings of both sides have the side in the name
+  own?: true; // placed for this side while both were meant, so no correction moves it to the other
   symptoms: Symptom[]; // none until someone says what is felt there
   wide?: true; // a wider area, not one spot
   to?: Spot; // where the patient says it travels to

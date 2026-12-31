@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DRAWINGS, drawingOf, drawingsFor, type Point } from "@/lib/intake/body/drawings";
 import { fromBox, isMirrored, isOnBody, mirrorX, nearBody, nearestZones, offerZones, toBox } from "@/lib/intake/body/geometry";
 import {
-  addMarker, clearMarkers, conflictsIn, marksFor, markersAside, markersIn, moveMarker, nameMarker, removeMarker, setTravel, toggleSymptom, toggleWide,
+  addMarker, clearMarkers, conflictsIn, marksFor, markersAside, markersIn, moveMarker, nameMarker, offersFor, removeMarker, setTravel, toggleSymptom, toggleWide,
 } from "@/lib/intake/body/markers";
 import { editHpi, gapsIn, handoffText, hpiOf, hpiText, writeHpi } from "@/lib/intake/hpi";
 import { buildPreview } from "@/lib/intake/preview";
@@ -17,7 +17,8 @@ const at = (view: string, zone: string) => fromBox(drawingOf(view).zones.find((z
 // Points at a place and says what is felt there, as on the screen.
 const point = (v: Visit, view: string, where: string | Point, symptoms: Symptom[], side: "left" | "right" | undefined = "left", c = "c1") => {
   const placed = addMarker(v, c, { view, at: typeof where === "string" ? at(view, where) : fromBox(where), ...(drawingOf(view).mirror ? { side } : {}) })!;
-  return symptoms.reduce((next, s) => toggleSymptom(next, c, placed.id, s), placed.visit);
+  const offers = offersFor(concernOf(placed.visit, c)!.markers!.at(-1)!);
+  return symptoms.reduce((next, s) => toggleSymptom(next, c, placed.id, s, offers.length === 1 ? offers[0].id : undefined), placed.visit);
 };
 const travel = (v: Visit, view: string, zone: string, named = true) => {
   const m = concernOf(v, "c1")!.markers!.at(-1)!;
@@ -207,7 +208,7 @@ describe("a marker", () => {
     const v = travel(from, "lumbar-legs-back", "left-calf");
     expect(text(v)).toBe("The patient presents with low back pain. The patient reports pain traveling from the left buttock to the left calf.");
     const open = travel(from, "lumbar-legs-back", "left-calf", false);
-    expect(text(open)).toContain("reports pain traveling from the left buttock to a place on the back of the legs, marked on the body map.");
+    expect(text(open)).toContain("reports pain traveling from the left buttock to a place on the back of the left leg, marked on the body map.");
     expect(marks(setTravel(v, "c1", 2, undefined))[0]).not.toHaveProperty("to");
   });
 
@@ -316,6 +317,51 @@ describe("several concerns, corrections and resets", () => {
     expect(marks(readVisit(id))[0].at).toEqual([0.35, 0.54]);
     undo(id);
     expect(readVisit(id)).toEqual(before);
+  });
+});
+
+describe("found by the independent review", () => {
+  const both = () => start("knee", "both");
+  it("no pain and a pain marker are both stated, and flagged", () => {
+    const t = text(press(point(start(), "knee-front", "inner", ["pain"]), "spots", "no-pain"));
+    expect(t).toContain("points to the medial aspect of the left knee for pain. Denies pain.");
+    expect(t).not.toContain("located at");
+  });
+  it("the first symptom accepts only the name that was on the screen", () => {
+    const v = toggleSymptom(point(start(), "knee-front", "kneecap", []), "c1", 2, "pain");
+    expect(marks(v)[0].name).toBeUndefined();
+  });
+  it("a marker for one of two knees never moves to the other", () => {
+    const side = (v: Visit, ...sides: Side[]) => sides.reduce((next, s) => setPlace(next, "c1", { side: s }), v);
+    let v = point(both(), "knee-front", "inner", ["pain"], "left");
+    v = point(v, "knee-front", "outer", ["swelling"], "right");
+    expect(text(side(v, "left", "right"))).toBe(text(side(v, "right")));
+    expect(text(side(v, "left", "right", "both"))).toBe(text(v));
+    const one = side(point(start(), "knee-front", "inner", ["pain"]), "both", "right");
+    expect(marks(one)).toEqual([]);
+    expect(markersAside(concernOf(one, "c1")!)).toHaveLength(1);
+  });
+  it("a button that says more than a marker stays in the HPI", () => {
+    const pressed = press(press(both(), "spots", "knee-inner"), "symptoms", "swelling");
+    const one = point(pressed, "knee-front", "inner", ["pain", "swelling"], "left");
+    expect(text(one)).toContain("The pain is located at the medial aspect, with swelling.");
+    expect(text(point(one, "knee-front", "inner", ["pain", "swelling"], "right"))).not.toContain("located at");
+    expect(text(point(press(start(), "symptoms", "swelling"), "knee-front", "shin", ["swelling"]))).toContain("Reports swelling.");
+  });
+  it("the palm above the creases is not the wrist", () => {
+    for (const view of ["hand-palm", "hand-back"])
+      for (const p of [[105, 280], [200, 280], [150, 285], [110, 260]] as Point[])
+        expect(offerZones(drawingOf(view), p).map((z) => z.id).join(), `${view} ${p}`).not.toMatch(/wrist/);
+  });
+  it("a wider area is only what it was said of", () => {
+    const v = point(toggleWide(point(start(), "knee-front", "inner", ["pain"]), "c1", 2), "knee-front", "outer", ["pain"]);
+    expect(text(v)).toContain("points to the lateral aspect of the left knee and a wider area around the medial aspect of the left knee for pain.");
+  });
+  it("asks again if the buttons name one leg and the map only the other", () => {
+    const v = travel(point(start("lumbar"), "lumbar-back", "left", ["pain"]), "lumbar-legs-back", "left-calf");
+    expect(conflictsIn(concernOf(press(v, "travels", "right-leg"), "c1")!).map((x) => x.question)).toEqual(["travels"]);
+    expect(conflictsIn(concernOf(press(v, "travels", "left-leg"), "c1")!)).toEqual([]);
+    expect(conflictsIn(concernOf(press(v, "travels", "both-legs"), "c1")!)).toEqual([]);
   });
 });
 
