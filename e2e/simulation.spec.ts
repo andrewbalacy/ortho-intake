@@ -164,3 +164,26 @@ test("on a phone, the patient list switches sources and the notice stays in view
   await expect(page.getByText("Simulated patient. Not for clinical use.")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
+
+test("each of the 24 charts opens in every view, without errors", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/simulation");
+  const links = directory(page).locator(".directory a");
+  const patients = await links.evaluateAll((all) =>
+    all.map((a) => ({
+      href: a.getAttribute("href")!,
+      name: a.querySelector(".directory-name")!.textContent!.trim(),
+    })),
+  );
+  expect(patients).toHaveLength(24);
+  for (const { path } of VIEWS)
+    for (const { href, name } of patients) {
+      await page.goto(`/simulation${path}?${href.split("?")[1]}`);
+      await expect(record(page, name)).toBeVisible();
+      await expect(page.getByLabel("Selected patient").getByText("Simulated patient")).toBeVisible();
+    }
+  expect(errors).toEqual([]);
+  expect(await fhirRequests()).toEqual([]);
+});
