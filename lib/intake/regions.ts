@@ -33,7 +33,7 @@ const WALKING: Option = { id: "walking", label: "Walking", say: ["walk", "ambula
 const WEIGHT: Option = {
   id: "bearing-weight",
   label: "Bearing weight",
-  say: ["weight bearing", "weightbearing", "wb", "bear weight", "weight"],
+  say: ["weight bearing", "weightbearing", "wb", "bear weight", "weight bear", "weight"],
 };
 const STAIRS: Option = { id: "stairs", label: "Stairs", say: ["steps"] };
 const STANDING: Option = { id: "standing", label: "Standing", say: ["stand"] };

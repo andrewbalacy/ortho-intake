@@ -73,6 +73,9 @@ const PLACED: Record<string, "place" | "region"> = {
 };
 function inEffect(concern: Concern, id: string): Answer | undefined {
   const answer = concern.answers[id];
+  // A response counts while one of the treatments it is about is still recorded.
+  const tried = id === "response" && answer?.each && concern.answers.treatments?.picks;
+  if (tried && tried.length && !tried.some((t) => answer.each![t])) return undefined;
   const at = answer?.place;
   if (!at) return answer;
   const same = at.region === concern.region && (PLACED[id] === "region" || (at.side === concern.side && at.area === concern.area));
@@ -93,9 +96,11 @@ export function setAside(visit: Visit, concern: Concern): Array<{ id: string; an
       .map((q) => q.id),
   );
   return [
-    ...Object.entries(concern.answers).filter(([id]) => !live.has(id) || !inEffect(concern, id)),
-    ...Object.entries(concern.kept ?? {}),
-  ].map(([id, answer]) => ({ id, answer }));
+    ...Object.entries(concern.answers)
+      .filter(([id]) => !live.has(id) || !inEffect(concern, id))
+      .map(([id, answer]) => ({ id, answer })),
+    ...(concern.kept ?? []),
+  ];
 }
 
 // ---- Concerns
@@ -141,7 +146,17 @@ export const setPlace = (
   visit: Visit,
   id: string,
   place: Partial<Pick<Concern, "region" | "side" | "area">>,
-): Visit => edit(visit, id, (c) => ({ ...c, ...place }));
+): Visit =>
+  edit(visit, id, (c) => {
+    // Naming the side for the first time completes the place. It does not correct it.
+    const completes = !c.side && place.side && (place.region ?? c.region) === c.region && !c.area === !(place.area ?? c.area);
+    const next = { ...c, ...place };
+    if (!completes) return next;
+    const answers = Object.fromEntries(
+      Object.entries(c.answers).map(([k, a]) => [k, a.place && !a.place.side && a.place.region === c.region ? { ...a, place: placeIn(next) } : a]),
+    );
+    return { ...next, answers };
+  });
 
 export const setPrimary = (visit: Visit, id: string): Visit => ({ ...visit, primary: id });
 
@@ -158,12 +173,12 @@ export function removeConcern(visit: Visit, id: string): Visit {
       if (c.shared[group] !== id) return c;
       if (c.id !== heir.id) return { ...c, shared: { ...c.shared, [group]: heir.id } };
       const shared = without(c.shared, group);
-      const own = { ...c.kept, ...pick(c.answers, group) };
+      const own = Object.entries(pick(c.answers, group)).map(([id, answer]) => ({ id, answer }));
       return {
         ...c,
         shared,
         answers: { ...omit(c.answers, group), ...inherited },
-        ...(Object.keys(own).length ? { kept: own } : {}),
+        ...(own.length ? { kept: [...(c.kept ?? []), ...own] } : {}),
       };
     });
   }
@@ -189,9 +204,22 @@ export function share(visit: Visit, id: string, withId: string, groups: Group[])
   );
   // Whatever pointed at this concern now follows it to the new owner, so no answer is
   // reached through a chain.
+  // If only this concern says what happened, the one it is linked to now holds that.
+  const giver = concernOf(visit, id)!;
+  const gifts = groups.filter((g) => {
+    const owner = shared[g] && concernOf(visit, shared[g]);
+    return owner && !giver.shared[g] && !Object.keys(pick(owner.answers, g)).length && Object.keys(pick(giver.answers, g)).length;
+  });
   return {
     ...visit,
-    concerns: visit.concerns.map((c) => {
+    concerns: visit.concerns.map((from) => {
+      const receives = gifts.filter((g) => shared[g] === from.id);
+      const c =
+        from.id === id
+          ? { ...from, answers: gifts.reduce((a, g) => omit(a, g), from.answers) }
+          : receives.length
+            ? { ...from, answers: receives.reduce((a, g) => ({ ...a, ...pick(giver.answers, g) }), from.answers) }
+            : from;
       if (c.id === id) return { ...c, separate: undefined, shared: { ...c.shared, ...shared } };
       const moved = groups.filter((g) => c.shared[g] === id && shared[g]);
       return moved.length
@@ -230,16 +258,20 @@ export function setAnswer(
   return edit(visit, ownerOf(visit, concern, q.group).id, (c) => {
     const answers = without(c.answers, q.id);
     if (answer) answers[q.id] = PLACED[q.id] ? { ...answer, place: placeIn(c) } : answer;
-    // A treatment added later was not part of the response given before it.
+    // An answer set aside is not lost when the question is answered again.
+    const old = c.answers[q.id];
+    const kept = old && answer && !inEffect(c, q.id) ? [...(c.kept ?? []), { id: q.id, answer: old }] : c.kept;
+    // The response belongs to the treatments it was given for, whatever is added or taken back.
     const before = c.answers.treatments?.picks ?? [];
     const response = c.answers.response;
-    if (q.id === "treatments" && response?.picks.length && before.length && answer?.picks.some((p) => !before.includes(p)) && answer.state === "answered")
+    const picks = answer?.picks ?? [];
+    if (q.id === "treatments" && response?.picks.length && before.length && (!picks.length || picks.some((p) => !before.includes(p))))
       answers.response = {
         ...response,
         picks: [],
         each: Object.fromEntries(before.map((t) => [t, response.picks[0]])),
       };
-    return { ...c, answers };
+    return { ...c, answers, ...(kept ? { kept } : {}) };
   });
 }
 

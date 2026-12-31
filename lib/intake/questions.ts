@@ -66,7 +66,7 @@ export const MECHANISMS: Option[] = [
     say: ["fell", "slipped", "slip", "fell down"],
     details: [
       { id: "on-ice", label: "On ice", text: "on ice", say: ["ice", "icy"] },
-      { id: "tripped", label: "Tripped", say: ["trip"] },
+      { id: "tripped", label: "Tripped" },
       { id: "stairs-fall", label: "Stairs", text: "on stairs", say: ["down stairs", "down the stairs"] },
       { id: "height", label: "Height", text: "from a height", say: ["off a ladder", "off ladder"] },
       ...INJURY_DETAILS,
@@ -112,7 +112,7 @@ const RESPONSES: Option[] = [
   { id: "some", label: "Some relief", short: "Some", say: ["mild relief", "some help"] },
   { id: "minimal", label: "Minimal relief", short: "Minimal", say: ["min relief", "little relief", "minimal"] },
   { id: "no-relief", label: "No relief", short: "None", say: ["no help", "without relief", "no improvement"] },
-  { id: "worse", label: "Made it worse", short: "Worse", say: ["worse after"] },
+  { id: "worse", label: "Made it worse", short: "Worse" },
 ];
 
 const PLACES: Option[] = [
@@ -511,7 +511,13 @@ const QUESTIONS = new Map<string, Question>();
 for (const [region, side] of [["knee", "left"], ["knee", "both"], ["lumbar", undefined]] as const)
   for (const q of allQuestionsFor({ id: "", region, side, answers: {}, shared: {}, notes: [] }))
     if (!QUESTIONS.has(q.id)) QUESTIONS.set(q.id, q);
-export const isOption = (id: string) => LIBRARY.has(id);
+const CHOICES = new Map<string, Set<string>>();
+for (const region of REGIONS)
+  for (const side of ["left", "right", "both", undefined] as const)
+    for (const q of allQuestionsFor({ id: "", region: region.id, side, answers: {}, shared: {}, notes: [] }))
+      CHOICES.set(q.id, new Set([...(CHOICES.get(q.id) ?? []), ...q.options.map((o) => o.id)]));
+// Whether an option belongs to a question, in any region and for any side.
+export const isOption = (question: string, id: string) => Boolean(CHOICES.get(question)?.has(id));
 export const isQuestion = (id: string) => QUESTIONS.has(id);
 export const questionOf = (concern: Concern, id: string): Question =>
   allQuestionsFor(concern).find((q) => q.id === id) ?? QUESTIONS.get(id)!;

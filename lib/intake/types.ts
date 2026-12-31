@@ -46,7 +46,7 @@ export interface Concern {
   shared: Partial<Record<Group, string>>; // the concern whose answers count here as well
   separate?: true; // confirmed as unrelated to the others
   notes: Note[];
-  kept?: Record<string, Answer>; // its own answers from before it took over shared ones
+  kept?: Array<{ id: string; answer: Answer }>; // answers of its own that others took the place of
 }
 
 export type Informant = "patient" | "parent" | "other";

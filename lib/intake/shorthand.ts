@@ -49,7 +49,7 @@ const words = (text: string): string[] =>
     .replace(/\b(doesn't|does not|didn't|did not|don't)\b/g, "not")
     .replace(/[()"“”:!]/g, " ")
     // "pt" is the patient only in front of one of these. Elsewhere it may be physical therapy.
-    .replace(/\b(?:pt|patient) (?:(?:reports|states|says|c\/o)\b|(?=(?:denies|unsure|declined)\b))/g, "")
+    .replace(/\b(?:pt|patient) (?:(?:reports|states|says|c\/o)\b|(?=(?:denies|unsure|declined|fell|slipped|twisted|rolled)\b))/g, "")
     .split(/\s+/)
     .map((w) => w.replace(/^[.]+|[.?]+$/g, ""))
     .filter(Boolean);
@@ -61,19 +61,20 @@ const clauses = (line: string): string[] =>
     .filter(Boolean);
 
 // Words that change nothing about the finding beside them. Everything else has to be known.
-const FILLER = new Set("a an the and or & + of on in at to is has have it reports report states c/o some any also".split(" "));
+const FILLER = new Set("a an the and or & + of on in at to is it reports report states c/o some any also".split(" "));
 const NEGATIVE = new Set("denies denied deny no not without w/o neg negative never".split(" "));
-const TROUBLE = new Set("difficulty diff trouble unable hard limited".split(" "));
+const TROUBLE = new Set("difficulty diff trouble unable".split(" "));
 // Words that belong to one question and are understood only beside an answer to it.
 const CUES: Record<string, string[]> = {
   mechanism: ["pain", "hurts"],
-  details: ["while", "playing", "during", "getting", "going", "down", "off", "my", "his", "her"],
+  details: ["while", "playing"],
   spots: ["side", "with"],
-  symptoms: ["with"],
+  symptoms: ["with", "has"],
+  limits: ["with"],
   travels: ["radiates", "radiating", "shoots", "shooting", "goes", "going", "down", "into", "from", "pain"],
   treatments: ["tried", "trying", "taking", "took", "using", "used", "with", "from"],
   surgery: ["had"],
-  seen: ["seen", "went", "evaluated", "by"],
+  seen: ["seen", "went", "evaluated", "by", "had"],
   imaging: ["had", "taken", "got", "done", "with"],
   records: ["has", "brought", "with"],
 };
@@ -91,7 +92,6 @@ const TOGETHER = [
   ["worse-side"],
   ["seen", "imaging", "records"],
 ];
-const HAPPENED = /^(fell|slipped|tripped|rolled|twisted)$/;
 const ONSET = new Set("onset started start starting began begins since x for".split(" "));
 // Labels that say too little without their question.
 const GENERIC = new Set(["none", "yes", "neither"]);
@@ -113,6 +113,9 @@ interface Found {
 function regionAt(tokens: string[], from: number): Found | null {
   const side = SIDES[tokens[from]];
   const start = side ? from + 1 : from;
+  // "back to work", "toe touch weight bearing"
+  if (tokens[start] === "back" && /^(in|to|at|from|again)$/.test(tokens[start + 1] ?? "")) return null;
+  if (tokens[start] === "toe" && /^(touch|walk|walking|raises)$/.test(tokens[start + 1] ?? "")) return null;
   let best: Found | null = null;
   for (const region of REGIONS)
     for (const name of [...region.say, ...(region.areas ?? [])]) {
@@ -143,7 +146,6 @@ export function regionsIn(text: string): Array<Omit<Found, "from" | "to">> {
   for (let i = 0; i < tokens.length; i++) {
     const at = regionAt(tokens, i);
     if (!at) continue;
-    if (tokens[i] === "back" && /^(in|to|from|again)$/.test(tokens[i + 1] ?? "")) continue; // "back in now"
     i = at.to - 1;
     const { region, side, area } = at;
     if (!found.some((f) => f.region === region && f.side === side)) found.push({ region, side, area });
@@ -151,25 +153,35 @@ export function regionsIn(text: string): Array<Omit<Found, "from" | "to">> {
   return found;
 }
 
-// How it happened, if the front desk's sentence begins with that: "Fell on my wrist". A cause
-// anywhere else could be someone else's, or something that nearly happened. Offered for
-// confirmation, like the regions above.
+// How it happened, if the front desk's sentence begins with that: "Fell on my wrist", "Rolled
+// my ankle". A cause anywhere else could be someone else's, or something that nearly
+// happened. Offered for confirmation, like the regions above.
 export function eventIn(text: string): Array<{ question: string; option: string; text: string }> {
-  const tokens = words(text.replace(/[,;]/g, " "));
-  if (!/^(fell|slipped|tripped|rolled|twisted|jammed|stubbed)$/.test(tokens[0] ?? "") || misread(tokens)) return [];
-  const says = (o: Option) =>
-    phrases(o).some((name) => ` ${tokens.join(" ")} `.includes(` ${name.join(" ")} `));
-  const causes = MECHANISMS.filter((m) => m.injury && (says(m) || m.details?.some((d) => longest(tokens.slice(0, 1), 0, [d]))));
+  const tokens = words(text.split(/[.;]/)[0].replace(/,/g, " "));
+  const [verb] = tokens;
+  if (misread(tokens)) return [];
+  let at = 1; // the word after the event
+  if (/^(slipped|tripped)$/.test(verb) && tokens[1] === "and" && tokens[2] === "fell") at = 3;
+  else if (/^(rolled|twisted|jammed|stubbed)$/.test(verb)) {
+    while (/^(my|his|her|their|the)$/.test(tokens[at] ?? "")) at++;
+    if (!regionAt(tokens, at)) return []; // "rolled my car"
+  } else if (verb === "slipped" ? !/^(on|in)$/.test(tokens[1] ?? "") : verb !== "fell") return [];
+  const known = at === 3 && verb === "tripped" ? "fell" : verb;
+  const causes = MECHANISMS.filter((m) => m.injury && longest([known], 0, [m]));
   if (causes.length !== 1) return [];
+  // A second event leaves it open which one hurt what.
+  if (MECHANISMS.some((m) => m.injury && m !== causes[0] && tokens.some((_, i) => longest(tokens, i, [m])))) return [];
   const [cause] = causes;
+  const option = (o: Option) => o.text ?? o.label;
+  const where = longest(tokens, at, cause.details ?? []) ?? (/^(on|at)$/.test(tokens[at] ?? "") ? longest(tokens, at + 1, cause.details ?? []) : null);
   return [
-    { question: "mechanism", option: cause.id, text: cause.text ?? cause.label },
-    ...(cause.details ?? []).filter(says).map((d) => ({ question: "details", option: d.id, text: d.text ?? d.label })),
+    { question: "mechanism", option: cause.id, text: option(cause) },
+    ...(where ? [{ question: "details", option: where.option.id, text: option(where.option) }] : []),
   ];
 }
 // "fell asleep", "slipped disc", "fell, denies hitting head"
 const misread = (tokens: string[]) =>
-  tokens.some((t) => NEGATIVE.has(t) || /^(asleep|behind|ill|disc|disk|apart|almost|nearly|if|when|maybe)$/.test(t));
+  tokens.some((t) => NEGATIVE.has(t) || /^(asleep|behind|ill|disc|disk|apart|almost|nearly|caught|out|if|maybe)$/.test(t));
 
 // The regions that open a clause: "l knee pain", "l knee and r wrist". Anywhere else, as in
 // "tingling in the left hand", a body part describes the current concern.
@@ -183,10 +195,15 @@ function openingRegions(tokens: string[]): { found: Found[]; rest: string[] } {
     if (!next) break;
     found.push(next);
     i = next.to;
+    // "l knee pain and r wrist pain"
+    if (tokens[i] === "pain" && /^(and|&|\+)$/.test(tokens[i + 1] ?? "") && regionAt(tokens, i + 2)) {
+      if (!lead.includes("pain")) lead.push("pain");
+      i++;
+    }
     if (!["and", "&", "+"].includes(tokens[i]) || !regionAt(tokens, i + 1)) break;
     i++;
   }
-  return found.length ? { found, rest: [...lead, ...tokens.slice(i)] } : { found, rest: tokens };
+  return found.length ? { found, rest: [...lead, ...tokens.slice(lead.includes("pain") && tokens[i] === "pain" ? i + 1 : i)] } : { found, rest: tokens };
 }
 
 // ---- Options
@@ -250,7 +267,8 @@ function readClause(typed: string[], own: string[], questions: Question[], befor
     const named = questions.filter((q) => rest && q.say?.includes(rest));
     // "when" names both dates. Which one applies depends on the mechanism.
     const q = named.find((x) => x.id === "injury-date" && question("details")) ?? named.find((x) => x.id !== "injury-date") ?? named[0];
-    if (!q) return drop();
+    // "declined surgery" turns down an operation, not the question about one.
+    if (!q || (/^(declin|refus)/.test(cue) && ["surgery", "treatments", "imaging", "seen", "records"].includes(q.id))) return drop();
     return { changes: [{ q, state: /^(unsure|unknown)$/.test(cue) ? "unsure" : "declined" }] };
   }
 
@@ -300,10 +318,13 @@ function readClause(typed: string[], own: string[], questions: Question[], befor
       const hit = q && longest(tokens, i, q.options);
       return hit ? { q, option: hit.option, to: hit.to } : null;
     };
-    // "ice" after a fall is the ground. On its own it is a treatment.
-    if (match?.q.id === "details" && !found.some((f) => f.q.id === "mechanism"))
+    // "ice" after a fall is the ground. On its own it is a treatment. "On ice" is the ground.
+    if (match?.q.id === "details" && match.to - i === 1 && !found.some((f) => f.q.id === "mechanism"))
       match = instead("treatments") ?? (i === start ? match : null);
     if (trouble) match = instead("limits") ?? match;
+    // "a little swelling", "sore back"
+    if (match && tokens[i] === "little" && tokens[i - 1] === "a") return drop();
+    if (match?.q.id === "spots" && match.to - i === 1 && tokens[i] === "back" && plain.some((t) => t !== "back" && t !== "pain")) return drop();
     if (match) {
       const exact = tokens.slice(i, match.to).join(" ") === match.option.label.toLowerCase();
       found.push({ q: match.q, option: match.option, exact, at: i });
@@ -333,15 +354,24 @@ function readClause(typed: string[], own: string[], questions: Question[], befor
   if (!found.length) return when && !unread.length && !negative && !trouble ? { changes: [], when, onset } : drop();
 
   if (unread.length || (negative && when)) {
-    // "fell off a step stool yesterday" says enough by its first word.
-    const first = found[0];
-    if (negative || trouble || !HAPPENED.test(tokens[start]) || misread(tokens) || tokens.some((t) => SIDES[t]) || ids.some((id) => id !== "mechanism" && id !== "details"))
+    // "fell off a step stool yesterday" says by its first word that there was a fall. The rest
+    // stays in the note, and a time counts only right behind that word.
+    const fall = found[0];
+    if (tokens[start] !== "fell" || fall.q.id !== "mechanism" || negative || trouble || misread(tokens) || tokens.some((t) => SIDES[t]) || ids.some((id) => id !== "mechanism" && id !== "details"))
       return drop();
-    return { changes: found.filter((f) => f.q.id === first.q.id || f.q.id === "details").map(({ q, option }) => ({ q, option: option.id })), when, note: "The exact words are kept too" };
+    const next = readWhen(tokens.slice(start + 1), today);
+    return { changes: [{ q: fall.q, option: fall.option.id }], when: next?.when, note: "The exact words are kept too" };
   }
   if (!TOGETHER.some((set) => ids.every((id) => set.includes(id)))) return drop();
   if (has("travels") && !loose.some((l) => CUES.travels.includes(l.word) && l.word !== "pain")) return drop();
-  if (found.filter((f) => f.q.id === "mechanism").length > 1) return drop();
+  // Two different answers to a question that takes one: "seen at uc and er"
+  if (ids.some((id) => found.find((f) => f.q.id === id)!.q.kind === "one" && new Set(found.filter((f) => f.q.id === id).map((f) => f.option.id)).size > 1))
+    return drop();
+  // Words that turn a treatment or a visit into something else: "pain at rest", "has pcp", "to er"
+  const typedWord = (...list: string[]) => tokens.some((t) => list.includes(t));
+  if (has("treatments") && typedWord("at", "in", "of")) return drop();
+  if (has("seen") && (typedWord("has", "have") || (typedWord("to") && !typedWord("went")))) return drop();
+  if (has("imaging") && when && !has("seen")) return drop();
 
   // A stated negative stands alone. "no pain medial" could mean two things.
   if (found.some((f) => f.option.none) && (found.length > 1 || when || negative)) return drop();
@@ -356,18 +386,16 @@ function readClause(typed: string[], own: string[], questions: Question[], befor
   // "diff walking swelling": what comes after the trouble is not clear.
   if (limits.length && trouble && found.at(-1)!.q.id !== "limits") return drop();
 
-  // "denies buckling, swelling" can be read both ways, so the second part is not decided here.
-  if (before?.no && !no && !trouble && ids.every((id) => id === "symptoms" || id === "spots") && found.some((f) => f.q.id === "symptoms" || f.option.weak))
-    return drop("Say “denies” or “reports”, because this follows a denial");
-
   if (negative) {
+    if (loose.some((l) => l.word !== "had" && !(trouble && l.word === "with"))) return drop(); // "no swelling with bruising"
     if (found.some((f) => f.q.id === "surgery")) return found.length === 1 ? { changes: [{ q: found[0].q, option: "no-surgery" }], no } : drop();
     // A no to one half of "catching or locking" is not a no to both.
     if (found.some((f) => !f.q.canDeny || (f.option.wide && !f.exact))) return drop();
   }
   if (when) {
-    const dated = has("mechanism") || has("surgery") || has("seen") || has("imaging");
-    const lasting = ids.length === 1 && found.length === 1 && found[0].option.weak; // "pain x3 wks"
+    const dated = found.some((f) => f.q.id === "mechanism" && f.option.injury) || has("surgery") || has("seen");
+    // "pain x3 wks" and "pain since yesterday" say when it started. "pain today" does not.
+    const lasting = ids.length === 1 && found.length === 1 && found[0].option.weak && (when.kind === "ago" || onset || typedWord("since"));
     if (!dated && !lasting) return drop();
     if (has("mechanism") && onset && !(loose.length === 1 && loose[0].word === "x")) return drop();
   }
@@ -379,6 +407,20 @@ function readClause(typed: string[], own: string[], questions: Question[], befor
     if (others.some((f) => f.at < responses[0].at) && others.some((f) => f.at > responses[0].at)) return drop();
   }
   return { changes: found.map(({ q, option }) => ({ q, option: option.id, ...(negative ? { deny: true } : {}) })), when, no };
+}
+
+// What follows a denial may still belong to it: "denies swelling, stiffness, bruising". It is
+// recorded only if it is plainly a statement of its own.
+function standsAlone(tokens: string[], clause: Clause, before: Clause | undefined): boolean {
+  if (/^(reports?|states|has|c\/o|\+|tried|using|used|taking|took|seen|went|had)$/.test(tokens[0]) || clause.no || clause.same || clause.care) return true;
+  if (tokens.some((t) => TROUBLE.has(t))) return true;
+  if (clause.when) return true; // "x 6 months", "er 12/24"
+  const picks = clause.changes.flatMap((c) => ("option" in c ? [c] : []));
+  if (picks.length !== clause.changes.length) return true; // "unsure onset"
+  if (/^(fell|slipped|twisted|rolled)$/.test(tokens[0])) return true;
+  if (picks.some((c) => c.q.id === "response")) return true;
+  // "no injury, lateral": a place cannot be part of a no about the injury
+  return Boolean(before?.changes.every((c) => c.q.id === "mechanism") && before.changes.length) && picks.every((c) => c.q.id === "spots" && !optionOf(c.q, c.option).weak);
 }
 
 // The place after "numbness" or "denies n/t". Without one, a denial covers the affected side
@@ -410,7 +452,7 @@ function readSensation(rest: string[], q: Question, negative: boolean): { option
           : (narrow ?? wide);
     return option && matching(option) ? { option, used } : null;
   }
-  if (ids.includes("there")) return { option: "there", used };
+  if (ids.includes("there")) return side || limb ? null : { option: "there", used };
   const wanted = side === "both" || (plural && !side) ? "both-" : side && `${side}-`;
   const option = wanted && ids.find((o) => o.startsWith(wanted));
   return option && matching(option) ? { option, used } : null;
@@ -425,6 +467,8 @@ export function readLine(line: string, visit: Visit, currentId: string | undefin
   const waiting: Array<{ text: string; tokens: string[] }> = [];
   let before: Clause | undefined;
   const times: Array<{ id: string; text: string; when: When }> = [];
+  let denying = false; // a no that what follows may still belong to
+  const given = new Set<string>(); // questions with one answer that this line has answered
   const dated = new Set<string>(); // dates this line has given already
 
   const put = (id: string, q: Question, answer: Answer | undefined, text: string) => {
@@ -444,6 +488,11 @@ export function readLine(line: string, visit: Visit, currentId: string | undefin
       text: together.length ? `${text}, for ${together.join(" and ").toLowerCase()} too` : text,
       replaces: Boolean(old && q.kind !== "many"),
     };
+    // The treatments may have changed what an earlier response is about.
+    const response = q.id === "treatments" && answerIn(reading.visit, concernOf(reading.visit, id)!, { id: "response", group: "care" });
+    const shown = reading.items.find((x) => x.concernId === id && x.question === "Did it help");
+    if (response && response.each && shown)
+      shown.text = Object.entries(response.each).map(([t, r]) => `${optionOf(q, t).label}: ${optionOf(q, r).label.toLowerCase()}`).join(", ");
     if (earlier >= 0) reading.items[earlier] = item;
     else reading.items.push(item);
   };
@@ -459,6 +508,18 @@ export function readLine(line: string, visit: Visit, currentId: string | undefin
     const clause = readClause(tokens, regionOf(concern().region).say, vocabulary(reading.visit, concern()), before, today);
     const previous = before;
     before = clause;
+    const negated = tokens.some((t) => NEGATIVE.has(t) || /^(declin|refus)/.test(t));
+    if (!clause.only && denying && !standsAlone(tokens, clause, previous)) {
+      before = { changes: [], only: true };
+      return keep(id, text, "It follows a denial. Start with “denies” or “reports”");
+    }
+    const responds = clause.changes.some((c) => c.q.id === "response");
+    denying = (clause.no || negated) && !responds ? true : clause.only ? denying : false;
+    // "fell yesterday, twisted knee": the line gives two answers to one question.
+    const key = (q: Question) => `${ownerOf(reading.visit, concern(), q.group).id}:${q.id}`;
+    const single = clause.changes.filter((c) => c.q.kind === "one" && c.q.id !== "response");
+    if (single.some((c) => given.has(key(c.q)))) return keep(id, text, "This question has an answer already in this line");
+    single.forEach((c) => given.add(key(c.q)));
     if (clause.same) {
       const [other] = relatedTo(reading.visit, concern()).slice(-1);
       if (!other) return keep(id, text);
@@ -519,7 +580,7 @@ export function readLine(line: string, visit: Visit, currentId: string | undefin
               : undefined;
       if (name) {
         if (!date(name, clause.when)) return keep(id, text);
-      } else if (previous?.changes.length && !previous.changes.every((c) => EVENT.has(c.q.id))) return keep(id, text);
+      } else if (previous?.only || (previous?.changes.length && !previous.changes.every((c) => EVENT.has(c.q.id)))) return keep(id, text);
       else times.push({ id, text, when: clause.when });
     }
     if (clause.only || clause.note) keep(id, text, clause.note);
@@ -535,10 +596,21 @@ export function readLine(line: string, visit: Visit, currentId: string | undefin
       else waiting.push({ text, tokens });
       continue;
     }
+    // "knee swelling" with both knees open could be either.
+    const either = found.find((f) => !f.side && f.region !== "other" && reading.visit.concerns.filter((c) => c.region === f.region).length > 1);
+    if (either) {
+      const about = reading.visit.concerns.find((c) => c.id === current && c.region === either.region);
+      if (!about || found.length > 1) {
+        keep(current ?? reading.visit.concerns[0].id, text, "Say which side");
+        continue;
+      }
+      either.side = about.side;
+    }
     for (const f of found) {
       current = openConcern(reading, f);
       reading.concernId = current;
       before = undefined;
+      denying = false;
       // "r foot pain, r heel pain" is one concern, and the heel is not lost.
       const { area } = concernOf(reading.visit, current)!;
       if (f.area && area !== f.area) keep(current, text);
@@ -548,6 +620,7 @@ export function readLine(line: string, visit: Visit, currentId: string | undefin
     const ids = found.map((f) => findConcern(reading.visit, f)!.id);
     for (const id of ids) {
       before = undefined;
+      denying = false;
       apply(id, text, rest);
     }
     current = ids[ids.length - 1];
@@ -558,7 +631,8 @@ export function readLine(line: string, visit: Visit, currentId: string | undefin
   for (const { id, text, when } of times) {
     const live = questionsIn(reading.visit, concernOf(reading.visit, id)!);
     const q = live.find((x) => x.id === "injury-date") ?? live.find((x) => x.id === "onset")!;
-    if (dated.has(`${id}:${q.id}`)) {
+    // "swelling, today" is not said to have started today.
+    if (dated.has(`${id}:${q.id}`) || (q.id === "onset" && when.kind === "date" && when.date === today)) {
       keep(id, text);
       continue;
     }
@@ -578,7 +652,8 @@ export function readLine(line: string, visit: Visit, currentId: string | undefin
 function describesCurrent(visit: Visit, id: string | undefined, tokens: string[]): boolean {
   const concern = id && concernOf(visit, id);
   if (!concern) return false;
-  if (tokens[0] === "back" && tokens[1] === "of") return true;
+  const lead = tokens.findIndex((t) => t !== "pain" && t !== "in");
+  if (tokens[lead] === "back" && tokens[lead + 1] === "of") return true;
   const spot = longest(tokens, 0, regionOf(concern.region).spots);
   // "heel pain" in a foot is the same foot. "l knee, back pain" is not the knee.
   if (spot && regionAt(tokens, 0)?.region === concern.region && !SIDES[tokens[0]]) return true;

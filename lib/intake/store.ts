@@ -1,7 +1,9 @@
 import { isOption, isQuestion } from "./questions";
 import { REGIONS } from "./regions";
 import type { Visit } from "./types";
+import { SIMULATED_TODAY } from "@/lib/simulation/today";
 import { emptyVisit } from "./visit";
+import { validDate } from "./when";
 
 // Where a visit is kept while it is being collected: in this browser tab, one entry for each
 // patient. It survives a reload and a look at the chart, and it is gone when the tab closes.
@@ -42,46 +44,59 @@ export function readVisit(patientId: string): Visit {
 }
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-const isText = (x: unknown) => typeof x === "string";
+const isText = (x: unknown) => typeof x === "string" && x.length > 0;
 const isMaybe = (x: unknown, test: (x: unknown) => boolean) => x === undefined || test(x);
-const isOptions = (x: unknown) => Array.isArray(x) && x.every(isOption);
 const isSide = (x: unknown) => x === "left" || x === "right" || x === "both";
 const isPlace = (x: unknown) =>
   isRecord(x) && REGIONS.some((r) => r.id === x.region) && isMaybe(x.side, isSide) && isMaybe(x.area, isText);
 const isWhen = (x: unknown) =>
   isRecord(x) &&
   (x.kind === "date"
-    ? typeof x.date === "string" && /^\d{4}(-\d{2}){0,2}$/.test(x.date)
-    : x.kind === "ago" && ["day", "week", "month", "year"].includes(x.unit as string) && isMaybe(x.count, Number.isInteger));
-const isAnswer = (x: unknown) =>
-  isRecord(x) &&
-  ["answered", "denied", "unsure", "declined"].includes(x.state as string) &&
-  isOptions(x.picks) &&
-  isMaybe(x.denied, isOptions) &&
-  isMaybe(x.each, (e) => isRecord(e) && Object.entries(e).flat().every((id) => isOption(id as string))) &&
-  isMaybe(x.when, isWhen) &&
-  isMaybe(x.words, isText) &&
-  isMaybe(x.line, isText) &&
-  isMaybe(x.place, isPlace);
-const isAnswers = (x: unknown) => isRecord(x) && Object.entries(x).every(([id, a]) => isQuestion(id) && isAnswer(a));
+    ? typeof x.date === "string" && /^\d{4}(-\d{2}){0,2}$/.test(x.date) && Number(x.date.slice(5, 7) || 1) <= 12 && Boolean(validDate(x.date, SIMULATED_TODAY))
+    : x.kind === "ago" && ["day", "week", "month", "year"].includes(x.unit as string) && isMaybe(x.count, (n) => Number.isInteger(n) && (n as number) > 0));
+const isAnswer = (question: unknown, x: unknown) => {
+  if (typeof question !== "string" || !isQuestion(question) || !isRecord(x)) return false;
+  const from = (list: unknown, q = question) => Array.isArray(list) && list.every((id) => isOption(q, id));
+  const picked = Array.isArray(x.picks) && x.picks.length > 0;
+  const says = picked || (Array.isArray(x.denied) && x.denied.length > 0) || x.when || x.words || (isRecord(x.each) && Object.keys(x.each).length);
+  return (
+    (["unsure", "declined"].includes(x.state as string) || (x.state === "denied" && picked) || (x.state === "answered" && Boolean(says))) &&
+    from(x.picks) &&
+    isMaybe(x.denied, (d) => from(d)) &&
+    isMaybe(x.each, (e) => isRecord(e) && from(Object.keys(e), "treatments") && from(Object.values(e))) &&
+    isMaybe(x.when, isWhen) &&
+    isMaybe(x.words, isText) &&
+    isMaybe(x.line, isText) &&
+    isMaybe(x.place, isPlace)
+  );
+};
+const isAnswers = (x: unknown) => isRecord(x) && Object.entries(x).every(([id, a]) => isAnswer(id, a));
 
 export function isVisit(x: unknown): x is Visit {
   if (!isRecord(x) || x.version !== 1 || !Number.isInteger(x.next) || !Array.isArray(x.concerns)) return false;
-  const ids = x.concerns.map((c) => (isRecord(c) ? c.id : undefined));
+  const { concerns } = x;
+  const ids = concerns.map((c) => (isRecord(c) ? c.id : undefined));
+  // The next number must not name something that is there already.
+  const unused = (n: unknown) => typeof n === "number" && n < (x.next as number);
+  // Shared answers are held by one concern, never reached through another.
+  const holds = (id: unknown, group: string) => {
+    const c = concerns.find((c) => isRecord(c) && c.id === id);
+    return isRecord(c) && isRecord(c.shared) && !c.shared[group];
+  };
   return (
     new Set(ids).size === ids.length &&
     isMaybe(x.primary, (p) => ids.includes(p)) &&
     isMaybe(x.informant, (i) => ["patient", "parent", "other"].includes(i as string)) &&
-    x.concerns.every(
+    concerns.every(
       (c) =>
         isPlace(c) &&
-        isText(c.id) &&
+        typeof c.id === "string" && /^c\d+$/.test(c.id) && unused(+c.id.slice(1)) &&
         isAnswers(c.answers) &&
-        isMaybe(c.kept, isAnswers) &&
+        isMaybe(c.kept, (k) => Array.isArray(k) && k.every((a) => isRecord(a) && isAnswer(a.id, a.answer))) &&
         isRecord(c.shared) &&
-        Object.entries(c.shared).every(([g, id]) => (g === "event" || g === "care") && ids.includes(id)) &&
+        Object.entries(c.shared).every(([g, id]) => (g === "event" || g === "care") && holds(id, g)) &&
         Array.isArray(c.notes) &&
-        c.notes.every((n: unknown) => isRecord(n) && Number.isInteger(n.id) && isText(n.text)),
+        c.notes.every((n: unknown) => isRecord(n) && Number.isInteger(n.id) && unused(n.id) && isText(n.text)),
     )
   );
 }

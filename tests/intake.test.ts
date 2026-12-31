@@ -585,6 +585,34 @@ describe("a concern's own answers", () => {
   });
 });
 
+it("completes a place without setting its answers aside", () => {
+  const visit = press(start("knee", undefined), "surgery", "no-surgery");
+  const unnamed = { ...visit, concerns: visit.concerns.map((c) => ({ ...c, side: undefined })) };
+  const open = press({ ...unnamed, concerns: unnamed.concerns.map((c) => ({ ...c, answers: {} })) }, "surgery", "no-surgery");
+  expect(texts(setPlace(open, "c1", { side: "left" }))).toEqual(["Denies surgery on the left knee."]);
+});
+
+it("keeps an answer that was set aside when the question is answered again", () => {
+  let visit = setPlace(press(start(), "surgery", "no-surgery"), "c1", { side: "right" });
+  visit = press(visit, "surgery", "had-surgery");
+  expect(preview(visit).concerns[0].aside.map((a) => a.text).join()).toMatch(/left knee/);
+  expect(texts(visit)).toEqual(["Reports surgery on the right knee."]);
+});
+
+it("moves the event to the concern it is shared with, if only the later one has it", () => {
+  const { visit } = type("l knee, r wrist, fell yesterday, same fall");
+  expect(texts(visit, 0)).toContain("Fell.");
+  expect(texts(visit, 1)).toContain("Fell.");
+});
+
+it("does not carry a response over to another treatment", () => {
+  let visit = press(press(start(), "treatments", "tylenol"), "response", "no-relief");
+  visit = press(press(visit, "treatments", "tylenol"), "treatments", "ice");
+  expect(texts(visit)).toEqual(["Tried ice."]);
+  expect(topics(visit)).toContain("whether treatment helped");
+  expect(texts(press(press(visit, "treatments", "ice"), "treatments", "tylenol"))).toEqual(["Tried Tylenol (no relief)."]);
+});
+
 it("does not extend a response to a treatment added later", () => {
   let visit = press(press(start(), "treatments", "ice"), "response", "good");
   visit = press(visit, "treatments", "injection");
@@ -630,6 +658,62 @@ describe("shorthand that is not fully understood", () => {
     "neck, no neck stiffness",
   ])("keeps the words and records nothing: %s", (line) => {
     expect(read(line)).toMatchObject({ said: [], kept: [line.split(", ")[1]], items: [{ question: "Concern" }] });
+  });
+
+  // What each line may say, and nothing more.
+  it.each<[string, string[]]>([
+    ["l knee, denies fevers, chills, swelling, bruising", []],
+    ["l knee, denies swelling, stiffness, bruising", ["Denies swelling."]],
+    ["l knee, denies locking, swelling", []],
+    ["l knee, denies injury, surgery", ["Denies injury."]],
+    ["l knee, denies surgery, injections", ["Denies surgery on the left knee."]],
+    ["l knee, has not tried ice, tylenol", []],
+    ["l knee, denies fall, mva", []],
+    ["l knee, no er, uc", []],
+    ["l knee, seen at uc and er", []],
+    ["low back, pain down r leg and l leg", []],
+    ["l knee, no swelling with bruising", []],
+    ["l knee, fell yesterday, twisted knee", ["Fell.", "Injury date Dec 29, 2026."]],
+    ["l knee, slipped, hit knee", ["Fell."]],
+    ["l knee, twisted ankle", []],
+    ["l knee, rolled car yesterday", []],
+    ["r shoulder, slipped out of place", []],
+    ["l knee, fell at store went to dr yesterday", ["Fell."]],
+    ["l knee, fell skiing now 8/10", ["Fell."]],
+    ["l knee, fell getting off work", ["Fell."]],
+    ["l knee, saw dr smith, 12/20", []],
+    ["l knee, pain today", []],
+    ["l knee, s/p surgery 12/1", []],
+    ["l knee, seen at uc, mri 2020", ["Seen at an urgent care clinic."]],
+    ["l knee, has pcp", []],
+    ["l knee, has surgery 1/15", []],
+    ["l knee, declined surgery", []],
+    ["l knee, fell, on ice", ["Fell, on ice."]],
+    ["l knee, at rest", []],
+    ["l elbow, no hard lifting", []],
+    ["r hand, a little swelling", []],
+    ["l calf, tingling l foot", []],
+    ["l knee, sore back", []],
+    ["l knee, pain in back of knee", []],
+    ["l knee, toe touch weight bearing", []],
+    ["r hip, back to work", []],
+    // Still read, because they can mean one thing.
+    ["l knee, denies swelling, reports bruising", ["Reports bruising, denies swelling."]],
+    ["l knee, no injury, lateral, swelling", ["Denies injury.", "Pain: outer side.", "Reports swelling."]],
+    ["l knee, trouble with stairs", ["Difficulty with stairs."]],
+    ["l knee, pt fell yesterday", ["Fell.", "Injury date Dec 29, 2026."]],
+  ])("reads no more than was said: %s", (line, said) => {
+    const { visit, kept } = type(line);
+    expect(visit.concerns).toHaveLength(1);
+    expect(texts(visit)).toEqual(said);
+    // Every clause is either in the review or kept.
+    if (!said.length) expect(kept).toHaveLength(line.split(", ").length - 1);
+  });
+
+  it("asks which knee when both are open", () => {
+    const { visit } = type("l knee, swelling, r knee, bruising");
+    expect(type("knee stiffness", visit).kept.map((k) => k.text)).toEqual(["knee stiffness"]);
+    expect(texts(type("l knee pain and r wrist pain").visit, 1)).toEqual(["Pain: exact spot not recorded."]);
   });
 
   it("does not decide what follows a denial", () => {
@@ -688,6 +772,13 @@ describe("a damaged saved visit", () => {
       [{ ...c, shared: { event: "c9" } }],
       [{ ...c, notes: [{ text: "x" }] }],
       [c, c],
+      [{ ...c, region: "other", side: undefined, area: "" }],
+      [{ ...c, answers: { mechanism: { state: "answered", picks: [] } } }],
+      [{ ...c, answers: { mechanism: { state: "answered", picks: ["ice"] } } }],
+      [{ ...c, answers: { onset: { state: "answered", picks: [], when: { kind: "date", date: "2026-99-99" } } } }],
+      [{ ...c, answers: { onset: { state: "answered", picks: [], when: { kind: "date", date: "2027-01-01" } } } }],
+      [{ ...c, id: "c7" }],
+      [{ ...c, shared: { event: "c1" } }],
     ])
       expect(isVisit({ ...good, concerns })).toBe(false);
     expect(isVisit({ ...good, next: "2" })).toBe(false);

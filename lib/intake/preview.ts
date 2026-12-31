@@ -164,9 +164,8 @@ export function buildPreview(visit: Visit, registration?: Registration, mentione
 
 function describeAside(concern: Concern, id: string, a: Answer): string {
   const q = questionOf({ ...concern, ...(a.place ? { side: undefined, area: undefined, ...a.place } : {}) }, id);
-  const treatments = concern.answers.treatments ?? concern.kept?.treatments;
   const text =
-    a.each && treatments
+    a.each
       ? join(Object.entries(a.each).map(([t, r]) => `${lower(optionOf(q, t).label)} ${lower(optionOf(q, r).label)}`))
       : describeAnswer(q, a);
   return [text || q.label, a.words && `“${a.words}”`].filter(Boolean).join(" ");

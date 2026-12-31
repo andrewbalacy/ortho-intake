@@ -16,10 +16,10 @@ export default function OnFile() {
   const shown = orthopedic.slice(0, 4);
   return (
     <section className="on-file" aria-label="On file, not from today">
-      <h4>
+      <h3>
         <CategoryIcon of="history" />
         On file, not from today
-      </h4>
+      </h3>
       {!chart.records.Condition ? (
         <p>The condition list could not be read.</p>
       ) : shown.length === 0 ? (
