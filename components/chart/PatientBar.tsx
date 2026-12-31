@@ -20,7 +20,7 @@ import SelectButton from "./SelectButton";
 export default function PatientBar() {
   const { chart } = useChart();
   const { openPatientPicker } = useShell();
-  const onOverview = useSource().view === "/";
+  const { view } = useSource();
   const { patient, allergies } = chart.intake;
   const kind = allergyKind(allergies);
   const { title, detail } = describeAllergies(allergies);
@@ -63,7 +63,7 @@ export default function PatientBar() {
       </div>
       <section
         ref={header}
-        className={`patient-bar ${onOverview ? "is-full" : ""}`}
+        className={`patient-bar ${view === "/" ? "is-full" : view === "/visit" ? "is-brief" : ""}`}
         aria-label="Selected patient"
       >
         <div className="phone-only">

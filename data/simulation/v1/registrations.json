@@ -1,0 +1,99 @@
+{
+  "sim-k1": {
+    "reason": "Hurt my right knee playing soccer",
+    "by": "patient"
+  },
+  "sim-k2": {
+    "reason": "Left knee has been hurting for months",
+    "by": "patient"
+  },
+  "sim-k3": {
+    "reason": "Both knees are bad again",
+    "by": "patient"
+  },
+  "sim-k4": {
+    "reason": "Slipped on ice, left knee and right wrist hurt",
+    "by": "patient"
+  },
+  "sim-k5": {
+    "reason": "My new knee feels stiff and my surgeon's office is closed",
+    "by": "patient"
+  },
+  "sim-s1": {
+    "reason": "Right shoulder hurts when I lift my arm",
+    "by": "patient"
+  },
+  "sim-s2": {
+    "reason": "Want someone to explain my shoulder MRI",
+    "by": "patient"
+  },
+  "sim-s3": {
+    "reason": "Shoulder popped out again, back in now",
+    "by": "patient"
+  },
+  "sim-s4": {
+    "reason": "Left shoulder pain",
+    "by": "front-desk",
+    "side": "left"
+  },
+  "sim-l1": {
+    "reason": "Threw my back out",
+    "by": "patient"
+  },
+  "sim-l2": {
+    "reason": "Back pain going into both legs",
+    "by": "patient"
+  },
+  "sim-l3": {
+    "reason": "Same back pain, wants to know the options",
+    "by": "patient"
+  },
+  "sim-n1": {
+    "reason": "Neck has been stiff for a while",
+    "by": "patient"
+  },
+  "sim-w1": {
+    "reason": "Fell on my right wrist while traveling, was told to follow up",
+    "by": "patient"
+  },
+  "sim-w2": {
+    "reason": "Left hand goes numb and I drop things",
+    "by": "patient"
+  },
+  "sim-w3": {
+    "reason": "Jammed his finger at basketball",
+    "by": "parent"
+  },
+  "sim-w4": {
+    "reason": "Left wrist hurts",
+    "by": "patient"
+  },
+  "sim-f1": {
+    "reason": "Rolled my ankle at practice",
+    "by": "patient"
+  },
+  "sim-f2": {
+    "reason": "Bottom of my left foot has hurt for a year",
+    "by": "patient"
+  },
+  "sim-h1": {
+    "reason": "Pain in my groin when I walk",
+    "by": "patient"
+  },
+  "sim-h2": {
+    "reason": "Checking on my hip, usual clinic is closed this week",
+    "by": "patient"
+  },
+  "sim-e1": {
+    "reason": "Right elbow, and my left big toe while I'm here",
+    "by": "patient"
+  },
+  "sim-c1": {
+    "reason": "Fell off a step stool, ribs and knee hurt",
+    "by": "patient"
+  },
+  "sim-c2": {
+    "reason": "Slipped in the shower, hit my head and hurt my wrist",
+    "by": "patient"
+  }
+}

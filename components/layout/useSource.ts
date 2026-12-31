@@ -21,7 +21,13 @@ export function useSource() {
     view: simulated ? pathname.slice(SIMULATION_PATH.length) || "/" : pathname, // as in VIEWS
     // A view of the same source, for one patient.
     href: (view: string, patientId?: string | null) => viewHref(pathIn(source, view), patientId),
-    // The same view in the other source. No patient goes along: none exists in both.
-    hrefIn: (other: SourceId, view: string) => pathIn(other, view),
+    // Where a patient opens first: the active visit, if there is one.
+    home: simulated ? "/visit" : "/",
+    // The same view in the other source. No patient goes along: none exists in both. The
+    // simulation opens on the visit, which the sandbox does not have.
+    hrefIn: (other: SourceId, view: string) =>
+      other === "simulation" && view === "/"
+        ? pathIn(other, "/visit")
+        : pathIn(other, other === "sandbox" && view === "/visit" ? "/" : view),
   };
 }

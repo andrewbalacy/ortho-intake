@@ -15,7 +15,7 @@ interface Props {
 }
 
 export default function PatientList({ patients, defaultPatientId }: Props) {
-  const { view: shown, href } = useSource();
+  const { view: shown, href, home } = useSource();
   const currentPatientId = useSearchParams().get("patient") ?? defaultPatientId;
   const { closePatientPicker, announce } = useShell();
   const [query, setQuery] = useState("");
@@ -24,8 +24,8 @@ export default function PatientList({ patients, defaultPatientId }: Props) {
   const matches = patients.filter((p) =>
     [p.name, p.mrn, p.id].some((text) => text.toLowerCase().includes(term)),
   );
-  // About shows no patient, so choosing one there opens Chart Overview.
-  const view = shown === "/about" ? "/" : shown;
+  // About shows no patient, so choosing one there opens the first view.
+  const view = shown === "/about" ? home : shown;
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const links = [...e.currentTarget.querySelectorAll<HTMLElement>("a")];

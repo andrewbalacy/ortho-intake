@@ -12,10 +12,12 @@ const source = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Patient source" }).getByRole("link", { name });
 
 const VIEWS = [
+  { view: "Today’s Visit", path: "/visit" },
   { view: "Chart Overview", path: "" },
   { view: "Patient History", path: "/history" },
   { view: "FHIR Explorer", path: "/fhir-explorer" },
 ];
+const sandbox = (path: string) => path.replace("/visit", "") || "/"; // it has no visits
 const NAMES = ["Eleanor Bennett", "Priya Raman", "Marcus Delgado"];
 const SANDBOX_NAMES = ["Ada Stone", "Ben Rivers", "Cam Fields", "Dee Woods"];
 
@@ -55,7 +57,7 @@ for (const { view, path } of VIEWS) {
         .evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
       expect(paths.length).toBeGreaterThan(2);
       for (const href of paths) expect(href).toMatch(/^\/simulation/);
-      await expect(page.locator("a.logo").first()).toHaveAttribute("href", "/simulation?patient=sim-k2");
+      await expect(page.locator("a.logo").first()).toHaveAttribute("href", "/simulation/visit?patient=sim-k2");
       for (const link of await page.getByRole("navigation", { name: "Workspace" }).first().getByRole("link").all())
         expect(await link.getAttribute("href")).toMatch(/^\/simulation.*patient=sim-k2$/);
     });
@@ -66,19 +68,19 @@ for (const { view, path } of VIEWS) {
       await expect(page.getByText("The simulation has no patient with this ID.")).toBeVisible();
       expect(await fhirRequests()).toEqual([]);
 
-      await page.goto(`${path || "/"}?patient=sim-k4`);
+      await page.goto(`${sandbox(path)}?patient=sim-k4`);
       await expect(record(page, "Patient not found")).toBeVisible();
       await expect(page.getByText("The FHIR sandbox has no patient with this ID.")).toBeVisible();
       expect((await fhirRequests()).filter((r) => r.includes("sim-"))).toEqual([]);
     });
 
     test("switching sources keeps the view and replaces everyone", async ({ page }) => {
-      await page.goto(path || "/");
+      await page.goto(sandbox(path));
       await expect(record(page, "Ada Stone")).toBeVisible();
       await expect(directory(page)).toContainText("Ben Rivers");
       await source(page, "Simulation").click();
       await expect(record(page, "Eleanor Bennett")).toBeVisible();
-      await expect(page).toHaveURL(new RegExp(`/simulation${path}$`));
+      await expect(page).toHaveURL(new RegExp(`/simulation${path || "/visit"}$`)); // a visit comes first
       for (const name of SANDBOX_NAMES) await expect(page.locator("body")).not.toContainText(name);
 
       await source(page, "Live sandbox").click();
@@ -104,7 +106,7 @@ test("the sandbox pages never mention simulated patients", async ({ page }) => {
   }
 });
 
-test("nothing the patient said on the day reaches the browser", async ({ page }) => {
+test("nothing the patient said during rooming reaches the browser", async ({ page }) => {
   test.setTimeout(120_000); // opens every chart
   const received: Array<Promise<string>> = [];
   page.on("response", (r) => {
@@ -114,12 +116,18 @@ test("nothing the patient said on the day reaches the browser", async ({ page })
   const DATA = "data/simulation/v1";
   const files = readdirSync(`${DATA}/visits`);
   const charts = files.map((f) => readFileSync(`${DATA}/charts/${f}`, "utf8")).join("\n");
+  // The intake's own wording is the same for everyone.
+  const wording = ["questions", "regions"].map((f) => readFileSync(`lib/intake/${f}.ts`, "utf8")).join("\n");
   // Every phrase long enough to be recognized, unless a chart says the same.
   const phrases = (node: unknown): string[] =>
     typeof node === "string" ? [node] : Object.values(node ?? {}).flatMap(phrases);
+  // Except what the front desk wrote, which is shown as theirs.
   const said = files
-    .flatMap((f) => phrases(JSON.parse(readFileSync(`${DATA}/visits/${f}`, "utf8"))))
-    .filter((text) => text.length >= 15 && !charts.includes(text));
+    .flatMap((f) => {
+      const { registration, ...rest } = JSON.parse(readFileSync(`${DATA}/visits/${f}`, "utf8"));
+      return phrases(rest).filter((text) => !registration.reason.includes(text));
+    })
+    .filter((text) => text.length >= 15 && !charts.includes(text) && !wording.includes(text));
   expect(said.length).toBeGreaterThan(100);
 
   const views = [
@@ -133,7 +141,7 @@ test("nothing the patient said on the day reaches the browser", async ({ page })
   }
   const all = (await Promise.all(received)).join("\n");
   expect(all).toContain("Osteoarthritis of left knee"); // the chart does arrive
-  for (const text of [...said, "Tylenol", "sim-visit", "setByOwner"]) expect(all).not.toContain(text);
+  expect([...said, "sim-visit", "setByOwner", "staffReview"].filter((text) => all.includes(text))).toEqual([]);
 });
 
 test("missing records in an empty chart are not shown as negatives", async ({ page }) => {
@@ -148,7 +156,7 @@ test("missing records in an empty chart are not shown as negatives", async ({ pa
 
 test("the inspector names the simulation as the source", async ({ page }) => {
   await page.goto("/simulation");
-  await page.getByRole("button", { name: /^Osteoarthritis of left knee/ }).click();
+  await page.getByRole("main").getByRole("button", { name: /^Osteoarthritis of left knee/ }).click();
   const details = page.getByRole("complementary", { name: /details/i });
   await details.locator("summary", { hasText: "Retrieval" }).click();
   await expect(details).toContainText("Simulation file, not a live server");

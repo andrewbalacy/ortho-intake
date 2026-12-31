@@ -12,14 +12,14 @@ interface Props {
 }
 
 export default function ViewNav({ className, patients }: Props) {
-  const { view: current, href } = useSource();
+  const { view: current, href, simulated } = useSource();
   const patientId = useSearchParams().get("patient");
 
   return (
     <nav className={className} aria-label="Workspace">
       <ul>
         <li>{patients}</li>
-        {VIEWS.map((view) => (
+        {VIEWS.filter((v) => simulated || !v.simulated).map((view) => (
           <li key={view.href}>
             <Link
               href={href(view.href, patientId)}

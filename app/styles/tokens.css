@@ -67,9 +67,10 @@
   --cat-encounters: #7fc4ff;
   --cat-history: #a3a9ff;
   --cat-fhir: #58d0dc;
-  /* Reserved. OrthoIntake does not request these yet, so nothing uses them. */
+  /* Today's Visit marks its steps with these two. */
   --cat-medications: #d8a3cf;
   --cat-vitals: #ff9db1;
+  /* Reserved. OrthoIntake does not request these yet, so nothing uses them. */
   --cat-imaging: #9fb2d6;
   --cat-procedures: #a9b6c3;
 
