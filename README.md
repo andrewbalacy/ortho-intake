@@ -71,7 +71,7 @@ npm run dev
 
 Run `npm test` for the regression tests, which use synthetic records only. They include every simulated chart, and failed, empty, incomplete and malformed answers from both sources.
 
-`npm run test:e2e` checks patient switching, loading, failures, details, search, the timeline, the simulation, whole visits and automated accessibility rules in a real browser, against a production build and a stand-in FHIR server. It needs `npx playwright install chromium` once.
+`npm run test:e2e` checks patient switching, loading, failures, details, search, the timeline, the simulation, whole visits and automated accessibility rules in a real browser, against a production build and a stand-in FHIR server. It needs `npx playwright install chromium` once. `LIVE_URL=<site> npm run test:live` runs the simulation's journeys against a deployed site and checks that the sandbox and the simulation share nothing. The "Live site" workflow does the same from GitHub, started by hand.
 
 Optional environment variables: `FHIR_BASE_URL`, `FHIR_PATIENT_ID` (the patient shown first) and `FHIR_TIMEOUT_MS` (default 10000).
 

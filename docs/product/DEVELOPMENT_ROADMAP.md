@@ -35,9 +35,9 @@ PR numbers are independent of assignment IDs. The order changed on December 31, 
 | --- | --- | --- |
 | 001–002 | FHIR foundation and the Lifeline Evolution interface | Released |
 | 003 | Controlled orthopedic simulation cohort | Released |
-| 004 | Today's Visit: rapid orthopedic intake | Built. Release approved, PR 27 |
-| 004B | Rooming refinement: history preview, chart discrepancies, Rooming Mode, resets | Built. Release approved, PR 28 |
-| Front desk (was 008) | Plain-language pre-intake, reviewed by the medical assistant | Built. Release approved, PR 29 |
+| 004 | Today's Visit: rapid orthopedic intake | Released, PR 27 |
+| 004B | Rooming refinement: history preview, chart discrepancies, Rooming Mode, resets | Released, PR 28 |
+| Front desk (was 008) | Plain-language pre-intake, reviewed by the medical assistant | Released, PR 29 |
 | 005 | Body map for symptoms | In review, PR 30. Its merge needs separate approval |
 | 006 | Voice documentation | Proposal only. Not authorized to build |
 | 007 | Digital summary and provider handoff | Not started |
@@ -196,8 +196,7 @@ Maintain a discovery decision log, reproducible synthetic scenarios, usability t
 
 As of December 31, 2026:
 
-- **Released:** the Lifeline Evolution interface, data corrections 1 to 15, and the simulation at `/simulation`. The charts of all 24 simulated patients pass the official HL7 FHIR R4 validator without errors.
-- **Approved for release:** 004, 004B and the front desk pre-intake, in PRs 27, 28 and 29, merged in that order once their checks pass.
+- **Released:** the Lifeline Evolution interface, data corrections 1 to 15, and the simulation at `/simulation`, with 004, 004B and the front desk pre-intake. The charts of all 24 simulated patients pass the official HL7 FHIR R4 validator without errors.
 - **Needs separate approval to merge:** 005, the body map.
 - **Proposal only:** 006, voice documentation.
 - **Not done:** no clinician has reviewed the simulated cases, no staff have tested the intake, and no screen reader test has been done. Task times are estimates, not measurements.
