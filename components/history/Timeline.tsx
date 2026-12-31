@@ -21,7 +21,7 @@ import {
   type Timeline as TimelineModel,
   type TimelineView,
 } from "@/lib/chart/timeline";
-import { eventDate, NOT_RECORDED } from "@/lib/chart/resources";
+import { eventDate, NOT_RECORDED, statusOf } from "@/lib/chart/resources";
 import { datePosition, plural, yearOf } from "@/lib/dates";
 import { conditionName } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
@@ -176,7 +176,7 @@ export default function Timeline({
           </div>
           {Condition ? (
             <>
-              <ConditionGroup title="Status active" kind="active" rows={rows.active} timeline={t} />
+              <ConditionGroup title="Active" kind="active" rows={rows.active} timeline={t} />
               <ConditionGroup title="No recorded status" kind="unknown" rows={rows.unrecorded} timeline={t} />
               <ConditionGroup title="Not active" kind="inactive" rows={rows.other} timeline={t} />
               {Object.values(rows).every((group) => group.length === 0) && (
@@ -415,7 +415,10 @@ function ConditionGroup({
                   )}
                   {conditionName(row.condition)}
                 </b>
-                <small>{span(row)}</small>
+                <small>
+                  {span(row)}
+                  {statusNote(row)}
+                </small>
               </span>
               <Track row={row} timeline={timeline} />
             </SelectButton>
@@ -424,6 +427,12 @@ function ConditionGroup({
       </ul>
     </>
   );
+}
+
+// The group heading says "Active", so a more specific recorded status is named beside the dates.
+function statusNote({ condition, group }: ConditionRow): string {
+  const status = statusOf(condition);
+  return group === "active" && status !== "active" ? `, status ${status}` : "";
 }
 
 function span({ condition }: ConditionRow): string {
