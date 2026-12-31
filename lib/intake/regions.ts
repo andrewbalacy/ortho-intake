@@ -35,7 +35,7 @@ const WEIGHT: Option = {
   label: "Bearing weight",
   say: ["weight bearing", "weightbearing", "wb", "bear weight", "weight bear", "weight"],
 };
-const STAIRS: Option = { id: "stairs", label: "Stairs", say: ["steps"] };
+const STAIRS: Option = { id: "stairs", label: "Stairs", hpi: "using stairs", say: ["steps"] };
 const STANDING: Option = { id: "standing", label: "Standing", say: ["stand"] };
 const SITTING: Option = { id: "sitting", label: "Sitting", say: ["sit"] };
 const SLEEPING: Option = { id: "sleeping", label: "Sleeping", say: ["sleep"] };
@@ -59,10 +59,10 @@ export const REGIONS: Region[] = [
     limb: "leg",
     wording: "documented",
     spots: [
-      { id: "knee-front", label: "Front", say: ["anterior", "kneecap"], text: "front" },
-      { id: "knee-inner", label: "Inner side", say: ["medial", "inside", "inner"] },
-      { id: "knee-outer", label: "Outer side", say: ["lateral", "outside", "outer"] },
-      { id: "knee-back", label: "Back", say: ["posterior"], text: "back of the knee" },
+      { id: "knee-front", label: "Front", hpi: "anterior aspect", say: ["anterior", "kneecap"], text: "front" },
+      { id: "knee-inner", label: "Inner side", hpi: "medial aspect", say: ["medial", "inside", "inner"] },
+      { id: "knee-outer", label: "Outer side", hpi: "lateral aspect", say: ["lateral", "outside", "outer"] },
+      { id: "knee-back", label: "Back", hpi: "posterior aspect", say: ["posterior"], text: "back of the knee" },
     ],
     symptoms: [
       SWELLING,
@@ -83,7 +83,7 @@ export const REGIONS: Region[] = [
     travels: "leg",
     wording: "documented",
     spots: [
-      { id: "lumbar-middle", label: "Middle", say: ["midline", "central"] },
+      { id: "lumbar-middle", label: "Middle", hpi: "midline", say: ["midline", "central"] },
       { id: "lumbar-left", label: "Left side", say: ["left", "l"] },
       { id: "lumbar-right", label: "Right side", say: ["right", "r"] },
       { id: "lumbar-buttock", label: "Buttock", say: ["buttocks"] },
@@ -100,10 +100,10 @@ export const REGIONS: Region[] = [
     limb: "arm",
     wording: "documented",
     spots: [
-      { id: "shoulder-front", label: "Front", say: ["anterior"] },
-      { id: "shoulder-outer", label: "Outer side", say: ["lateral", "side", "outer", "outside"] },
-      { id: "shoulder-back", label: "Back", say: ["posterior"], text: "back of the shoulder" },
-      { id: "shoulder-top", label: "Top", say: ["superior"] },
+      { id: "shoulder-front", label: "Front", hpi: "anterior aspect", say: ["anterior"] },
+      { id: "shoulder-outer", label: "Outer side", hpi: "lateral aspect", say: ["lateral", "side", "outer", "outside"] },
+      { id: "shoulder-back", label: "Back", hpi: "posterior aspect", say: ["posterior"], text: "back of the shoulder" },
+      { id: "shoulder-top", label: "Top", hpi: "superior aspect", say: ["superior"] },
     ],
     symptoms: [
       { id: "neck-symptoms", label: "Neck symptoms", wide: true, say: ["neck pain", "neck stiffness"] },
@@ -111,7 +111,7 @@ export const REGIONS: Region[] = [
       STIFFNESS,
       SWELLING,
       CATCHING,
-      { id: "loose", label: "Feels loose", say: ["loose", "unstable", "instability"] },
+      { id: "loose", label: "Feels loose", hpi: "a feeling of looseness", say: ["loose", "unstable", "instability"] },
     ],
     limits: [
       {
@@ -120,7 +120,7 @@ export const REGIONS: Region[] = [
         say: ["raising", "raise", "overhead", "lifting arm", "reaching"],
       },
       { id: "carrying", label: "Lifting or carrying", wide: true, say: ["lifting", "lift", "carrying", "carry"] },
-      { id: "lying-on-it", label: "Lying on it", say: ["lying", "sleeping", "sleep", "laying"] },
+      { id: "lying-on-it", label: "Lying on it", hpi: "lying on the affected side", say: ["lying", "sleeping", "sleep", "laying"] },
     ],
   },
   {
@@ -132,10 +132,10 @@ export const REGIONS: Region[] = [
     limb: "hand",
     wording: "documented",
     spots: [
-      { id: "wrist-thumb", label: "Thumb side", say: ["radial"] },
-      { id: "wrist-little", label: "Little finger side", say: ["ulnar", "pinky side"] },
-      { id: "wrist-palm", label: "Palm side", say: ["volar", "palmar"] },
-      { id: "wrist-back", label: "Back", say: ["dorsal", "top"], text: "back of the wrist" },
+      { id: "wrist-thumb", label: "Thumb side", hpi: "radial aspect", say: ["radial"] },
+      { id: "wrist-little", label: "Little finger side", hpi: "ulnar aspect", say: ["ulnar", "pinky side"] },
+      { id: "wrist-palm", label: "Palm side", hpi: "volar aspect", say: ["volar", "palmar"] },
+      { id: "wrist-back", label: "Back", hpi: "dorsal aspect", say: ["dorsal", "top"], text: "back of the wrist" },
     ],
     symptoms: COMMON,
     limits: [GRIPPING, LIFTING, TWISTING, { id: "pushing-up", label: "Pushing up", say: ["pushing", "push"] }, { id: "typing", label: "Typing", say: ["type"] }],
@@ -155,8 +155,8 @@ export const REGIONS: Region[] = [
       { id: "hand-middle", label: "Middle", say: ["middle finger"], text: "middle finger" },
       { id: "hand-ring", label: "Ring", say: ["ring finger"], text: "ring finger" },
       { id: "hand-little", label: "Little", say: ["little finger", "pinky", "small finger"], text: "little finger" },
-      { id: "hand-palm", label: "Palm", say: ["palmar", "volar"] },
-      { id: "hand-back", label: "Back", say: ["dorsal"], text: "back of the hand" },
+      { id: "hand-palm", label: "Palm", hpi: "volar aspect", say: ["palmar", "volar"] },
+      { id: "hand-back", label: "Back", hpi: "dorsal aspect", say: ["dorsal"], text: "back of the hand" },
     ],
     symptoms: COMMON,
     limits: [
@@ -176,11 +176,11 @@ export const REGIONS: Region[] = [
     limb: "foot",
     wording: "draft",
     spots: [
-      { id: "ankle-outer", label: "Outer side", text: "outer side of the foot or ankle", say: ["outer ankle", "lateral", "outer", "outer side", "outside"] },
-      { id: "ankle-inner", label: "Inner side", text: "inner side of the foot or ankle", say: ["inner ankle", "medial", "inner", "inner side", "inside"] },
+      { id: "ankle-outer", label: "Outer side", hpi: "lateral aspect", text: "outer side of the foot or ankle", say: ["outer ankle", "lateral", "outer", "outer side", "outside"] },
+      { id: "ankle-inner", label: "Inner side", hpi: "medial aspect", text: "inner side of the foot or ankle", say: ["inner ankle", "medial", "inner", "inner side", "inside"] },
       { id: "foot-heel", label: "Heel", say: [] },
-      { id: "foot-bottom", label: "Bottom", say: ["sole", "plantar", "arch"], text: "bottom of the foot" },
-      { id: "foot-top", label: "Top", say: ["dorsal"], text: "top of the foot" },
+      { id: "foot-bottom", label: "Bottom", hpi: "plantar aspect", say: ["sole", "plantar", "arch"], text: "bottom of the foot" },
+      { id: "foot-top", label: "Top", hpi: "dorsal aspect", say: ["dorsal"], text: "top of the foot" },
       { id: "foot-toes", label: "Toes", say: ["toe", "big toe"] },
     ],
     symptoms: COMMON,
@@ -196,11 +196,11 @@ export const REGIONS: Region[] = [
     wording: "documented",
     spots: [
       { id: "hip-groin", label: "Groin", say: ["anterior"] },
-      { id: "hip-outer", label: "Outer side", say: ["lateral", "outer", "outside", "side"] },
+      { id: "hip-outer", label: "Outer side", hpi: "lateral aspect", say: ["lateral", "outer", "outside", "side"] },
       { id: "hip-buttock", label: "Buttock", say: ["posterior", "buttocks"] },
     ],
     symptoms: [STIFFNESS, WEAKNESS, CATCHING, BRUISING],
-    limits: [WALKING, WEIGHT, STAIRS, SITTING, { id: "socks", label: "Socks and shoes", wide: true, say: ["socks", "shoes"], text: "putting on socks and shoes" }, { id: "lying-on-it", label: "Lying on it", say: ["lying", "laying"] }],
+    limits: [WALKING, WEIGHT, STAIRS, SITTING, { id: "socks", label: "Socks and shoes", wide: true, say: ["socks", "shoes"], text: "putting on socks and shoes" }, { id: "lying-on-it", label: "Lying on it", hpi: "lying on the affected side", say: ["lying", "laying"] }],
   },
   {
     id: "cervical",
@@ -212,7 +212,7 @@ export const REGIONS: Region[] = [
     travels: "arm",
     wording: "draft",
     spots: [
-      { id: "cervical-middle", label: "Middle", say: ["midline", "central"] },
+      { id: "cervical-middle", label: "Middle", hpi: "midline", say: ["midline", "central"] },
       { id: "cervical-left", label: "Left side", say: ["left", "l"] },
       { id: "cervical-right", label: "Right side", say: ["right", "r"] },
     ],
@@ -228,10 +228,10 @@ export const REGIONS: Region[] = [
     limb: "hand",
     wording: "draft",
     spots: [
-      { id: "elbow-outer", label: "Outer side", say: ["lateral", "outer", "outside"] },
-      { id: "elbow-inner", label: "Inner side", say: ["medial", "inner", "inside"] },
-      { id: "elbow-back", label: "Back", say: ["posterior", "tip"], text: "back of the elbow" },
-      { id: "elbow-front", label: "Front", say: ["anterior"] },
+      { id: "elbow-outer", label: "Outer side", hpi: "lateral aspect", say: ["lateral", "outer", "outside"] },
+      { id: "elbow-inner", label: "Inner side", hpi: "medial aspect", say: ["medial", "inner", "inside"] },
+      { id: "elbow-back", label: "Back", hpi: "posterior aspect", say: ["posterior", "tip"], text: "back of the elbow" },
+      { id: "elbow-front", label: "Front", hpi: "anterior aspect", say: ["anterior"] },
     ],
     symptoms: COMMON,
     limits: [LIFTING, GRIPPING, BENDING, STRAIGHTENING, TWISTING],
@@ -245,9 +245,9 @@ export const REGIONS: Region[] = [
     areas: ["ribs", "rib", "head", "chest", "forearm", "upper arm", "thigh", "shin", "calf", "upper back", "face", "nose", "pelvis"],
     wording: "draft",
     spots: [
-      { id: "other-front", label: "Front", say: [] },
-      { id: "other-back", label: "Back", say: [], text: "at the back" },
-      { id: "other-side", label: "Side", say: [] },
+      { id: "other-front", label: "Front", hpi: "front", say: [] },
+      { id: "other-back", label: "Back", hpi: "back", say: [], text: "at the back" },
+      { id: "other-side", label: "Side", hpi: "side", say: [] },
     ],
     symptoms: COMMON,
     limits: [WALKING, LIFTING, SLEEPING],

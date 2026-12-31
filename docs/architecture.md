@@ -131,6 +131,16 @@ The automated accessibility rules (`e2e/accessibility.spec.ts`) run on both sour
 - `lib/intake/visit.ts` holds every change to a visit as a function that returns a new one. Quick Capture, Guided Capture and shorthand all use these, so a visit does not depend on how it was entered.
 - `lib/intake/shorthand.ts` reads typed clinic shorthand from a word list. A phrase is recorded only when every word in it is understood and it can mean one thing. Anything else is kept as a note, word for word.
 - `lib/intake/preview.ts` turns answers into fixed sentences. It adds nothing, and each line leads back to its answer.
+- `lib/intake/hpi.ts` writes the same answers as a history of the present illness: one paragraph for each event, the primary concern first, in the terms of a chart. Each option carries its own term (`hpi`), such as "medial aspect" for the inner side of the knee, and the pattern keeps denials with the body side they were about. A test with generated visits checks that every answer in effect is in the text and that nothing else is.
+- `lib/intake/discrepancy.ts` compares what the patient denies about a place with the conditions the chart names for it.
+
+Staff can reword the HPI. The wording is stored beside the answers with the generated sentences it was based on, so a later change to an answer is listed next to it. Neither text replaces the other without a press. What was not asked is listed beside the HPI and in the copied text, so that a gap is not read as a no.
+
+A discrepancy needs a recorded denial and a condition whose name mentions the same place and no other side. A chart that does not mention a problem is only incomplete, so a problem the patient reports is never one. It stays "possible" until someone records what the patient said when asked again: "confirmed contradiction" if the denial stands, "not resolved" if they are unsure. Neither the answer nor the chart changes. This is a word match on free text. It can miss a condition that is named differently, and finding nothing does not show that the two agree.
+
+Reset clears one concern or the whole visit, after a dialog that says what goes. What another concern shares with the one being cleared moves to that other concern first. Undo brings back either, with text that was typed and not recorded yet, until the page is reloaded.
+
+On phones the visit opens in Rooming Mode. The app's navigation, patient bar and data strip are replaced by one line with the patient, the simulation label and allergies, and the concerns move next to the steps at the bottom. The chart opens over the visit. Rooming Mode can be left, and the choice is kept in the browser.
 
 A question without an answer is "not asked", and the preview says so. "Denies" appears only when someone recorded a no, with what it covers. An injury date and the start of symptoms are separate questions. Two concerns share an event or a treatment history only after someone says that they do. The answers are then stored once and linked, until someone chooses to answer separately. If the region or side of a concern is corrected, answers about the first place, such as surgery there, are set aside and the question is open again.
 

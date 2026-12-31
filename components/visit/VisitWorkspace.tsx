@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/layout/ShellContext";
 import { Icon } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
+import { useMedia } from "@/components/ui/useMedia";
 import { formatDate } from "@/lib/dates";
 import { buildPreview } from "@/lib/intake/preview";
 import { optionOf, PADS, STEPS, titleOf, type Question, type StepId } from "@/lib/intake/questions";
+import { recordOutcome } from "@/lib/intake/discrepancy";
 import { eventIn, regionsIn } from "@/lib/intake/shorthand";
-import { setPrefs } from "@/lib/intake/store";
+import { keepUnrecorded, readUnrecorded, setPrefs } from "@/lib/intake/store";
 import type { Answer, Group, Informant, Registration, Visit } from "@/lib/intake/types";
 import {
   addConcern,
@@ -16,26 +18,32 @@ import {
   answerIn,
   concernOf,
   confirmReason,
+  emptyVisit,
   lacksSide,
   markSeparate,
   needsRelation,
   openQuestions,
   questionsIn,
   removeNote,
+  resetConcern,
   setAnswer,
   setPlace,
   share,
   unshare,
 } from "@/lib/intake/visit";
 import { SIMULATED_TODAY } from "@/lib/simulation/today";
+import ChartCheck from "./ChartCheck";
 import ConcernEditor from "./ConcernEditor";
 import OnFile from "./OnFile";
 import PlacePicker, { type Place } from "./PlacePicker";
 import QuestionRow, { focusQuestion, shownQuestions, type Given } from "./QuestionRow";
 import Relation from "./Relation";
+import ResetDialog from "./ResetDialog";
 import Review from "./Review";
+import RoomingBar from "./RoomingBar";
 import SharedAnswers from "./SharedAnswers";
 import ShorthandLine from "./ShorthandLine";
+import { useDiscrepancies } from "./useDiscrepancies";
 import { usePrefs, useVisit } from "./useVisit";
 
 const padOf = (step: StepId) => PADS.find((p) => p.steps.includes(step))!;
@@ -43,17 +51,31 @@ const padOf = (step: StepId) => PADS.find((p) => p.steps.includes(step))!;
 // Today's visit. One set of answers with two ways to collect it: Quick Capture shows the
 // whole sheet on a wide screen and one screenful at a time on a phone, Guided Capture goes
 // step by step with suggested wording. Which one is on changes nothing that was recorded.
-export default function VisitWorkspace({ patientId, registration }: { patientId: string; registration?: Registration }) {
+export default function VisitWorkspace({
+  patientId,
+  registration,
+}: {
+  patientId: string;
+  registration?: Registration;
+}) {
   const { announce } = useShell();
   const { visit, change, undoable, undo } = useVisit(patientId);
-  const { mode, review } = usePrefs();
+  const { mode, review, rooming: roomingPref } = usePrefs();
   const guided = mode === "guided";
+  // On a phone the visit takes the whole screen: the app's own navigation steps aside, and
+  // the concerns move down to the thumb.
+  const rooming = useMedia("(width < 760px)", false) && roomingPref === "on";
+  const comparison = useDiscrepancies(visit);
 
   const [currentId, setCurrentId] = useState<string>();
   const [step, setStep] = useState<StepId>("what");
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [typing, setTyping] = useState(false); // the shorthand line, on narrow screens
+  const [resetting, setResetting] = useState(false);
+  const [cleared, setCleared] = useState<{ what: string; visit: Visit; n: number; shorthand: string; drafts: Drafts }>(); // shown until the next change
+  const [shorthand, setShorthand] = useState(() => readUnrecorded(patientId).shorthand); // typed and not recorded yet
+  const [drafts, setDrafts] = useState<Drafts>(() => readUnrecorded(patientId).notes); // the same for "Anything else", by concern
   const [sheet, setSheet] = useState(false); // the review, on narrow screens
   const [opened, setOpened] = useState<string[]>([]); // shared answers being changed
   const [untucked, setUntucked] = useState<string[]>([]); // optional questions that were opened
@@ -63,7 +85,8 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
   const [, wake] = useState(0);
   const paging = useRef(false);
 
-  const current = (currentId && concernOf(visit, currentId)) || concernOf(visit, visit.primary ?? "") || visit.concerns[0];
+  const current =
+    (currentId && concernOf(visit, currentId)) || concernOf(visit, visit.primary ?? "") || visit.concerns[0];
   const choosing = picking || !current;
   const mentioned = useMemo(() => regionsIn(registration?.reason ?? ""), [registration]);
   const offers = mentioned.filter((m) => !visit.concerns.some((c) => c.region === m.region));
@@ -76,9 +99,19 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
       ? undefined
       : [happened ? `${first} (${happened})` : first, ...others].join(" and ");
   const preview = useMemo(
-    () => buildPreview(visit, registration, mentioned.map((m) => m.region)),
+    () =>
+      buildPreview(
+        visit,
+        registration,
+        mentioned.map((m) => m.region),
+      ),
     [visit, registration, mentioned],
   );
+
+  useEffect(() => keepUnrecorded(patientId, { shorthand, notes: drafts }), [patientId, shorthand, drafts]);
+  // The ID of a concern that was taken back is used again, and must not bring its text along.
+  if (Object.keys(drafts).some((id) => !concernOf(visit, id)))
+    setDrafts(Object.fromEntries(Object.entries(drafts).filter(([id]) => concernOf(visit, id))));
 
   // Goes to a question once the screen that holds it is there.
   useEffect(() => {
@@ -146,7 +179,10 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
 
   function onAnswer(q: Question, answer: Answer | undefined, given: Given) {
     if (!current) return;
-    const after = change((v) => setAnswer(v, current.id, q, answer), given.merge && `${current.id}:${q.id}:${given.merge}`);
+    const after = change(
+      (v) => setAnswer(v, current.id, q, answer),
+      given.merge && `${current.id}:${q.id}:${given.merge}`,
+    );
     if (given.final) advance(after, current.id, q.id, given.keyboard);
   }
 
@@ -189,6 +225,35 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
     if (keyboard || rail.current?.offsetParent) aim(next.id);
   }
 
+  // Everything on the screen that is not part of the visit starts over with it.
+  function reset(what: string, change1: (v: Visit) => Visit) {
+    const after = change(change1);
+    setCleared({ what, visit: after, n: (cleared?.n ?? 0) + 1, shorthand, drafts });
+    // Text of a concern that is still there has nothing to do with the reset.
+    const kept = Object.entries(drafts).filter(([id]) => concernOf(after, id)?.answers && id !== current?.id);
+    setDrafts(Object.fromEntries(kept));
+    if (!after.concerns.length) setShorthand("");
+    setResetting(false);
+    setPicking(false);
+    setEditing(false);
+    setTyping(false);
+    setOpened([]);
+    setUntucked([]);
+    setStep("what");
+    target.current = null;
+    announce(`${what} reset. Undo brings it back.`);
+  }
+
+  function undoLast() {
+    const back = cleared?.visit === visit ? cleared : undefined;
+    undo();
+    announce(back ? `${back.what} is back` : "Last change undone");
+    if (!back) return;
+    setShorthand(shorthand || back.shorthand);
+    setDrafts({ ...back.drafts, ...Object.fromEntries(Object.entries(drafts).filter(([, text]) => text)) });
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.visit [aria-label="Reset"]')?.focus());
+  }
+
   const isTucked = (q: Question) =>
     Boolean(q.tucked && current) &&
     !guided &&
@@ -197,6 +262,9 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
 
   const summary = (
     <Review
+      visit={visit}
+      change={change}
+      comparison={comparison}
       preview={preview}
       registration={registration}
       onOpen={open}
@@ -215,59 +283,123 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
     return n ? `, ${n} not asked` : ", complete";
   };
 
+  const concerns = (
+    <div className="concerns" role="group" aria-label="Concerns today">
+      {[...visit.concerns]
+        .sort((a, b) => +a.id.slice(1) - +b.id.slice(1))
+        .map((c) => {
+          const on = c.id === current?.id && !picking;
+          return (
+            <span key={c.id} className="concern" data-on={on}>
+              <button
+                type="button"
+                className="concern-name"
+                aria-pressed={on}
+                aria-expanded={rooming && on ? editing : undefined}
+                onClick={() => {
+                  setCurrentId(c.id);
+                  setPicking(false);
+                  setEditing(rooming && on && !editing);
+                  // Where this concern was left: first how it is related, then its first gap.
+                  if (c.id !== current?.id)
+                    goTo(needsRelation(visit, c) ? "what" : (openQuestions(visit, c)[0]?.step ?? "what"));
+                }}
+              >
+                {titleOf(c)}
+                {rooming && on && <Icon name="down" />}
+                {visit.concerns.length > 1 && c.id === visit.primary && <small>Primary</small>}
+              </button>
+              {on && !rooming && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={`Change ${titleOf(c).toLowerCase()}`}
+                  aria-expanded={editing}
+                  onClick={() => setEditing(!editing)}
+                >
+                  <Icon name="more" />
+                </button>
+              )}
+            </span>
+          );
+        })}
+      {visit.concerns.length > 0 && (
+        <button type="button" className="concern-add" aria-pressed={picking} onClick={() => setPicking(!picking)}>
+          <Icon name={picking ? "close" : "add"} />
+          <span>{picking ? "Cancel" : "Add"}</span>
+        </button>
+      )}
+    </div>
+  );
+  const undoButton = (
+    <>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Undo"
+        disabled={!undoable}
+        onClick={undoLast}
+      >
+        <Icon name="undo" />
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Reset"
+        aria-haspopup="dialog"
+        disabled={!visit.concerns.length && !visit.informant}
+        onClick={() => setResetting(true)}
+      >
+        <Icon name="reset" />
+      </button>
+    </>
+  );
+  const typeButton = (
+    <button
+      type="button"
+      className={rooming ? "icon-button" : "rail-item"}
+      aria-pressed={typing}
+      aria-label="Type"
+      onClick={() => {
+        setTyping(!typing);
+        if (!typing) requestAnimationFrame(() => document.getElementById("shorthand")?.focus());
+      }}
+    >
+      <Icon name="type" />
+      {!rooming && "Type"}
+    </button>
+  );
+  const compare = (question: string) => {
+    const d = comparison.found.find((x) => x.concernId === current?.id && x.question === question);
+    return (
+      d && (
+        <ChartCheck
+          of={d}
+          place={titleOf(current!).toLowerCase()}
+          onOutcome={(outcome) => change((v) => recordOutcome(v, d.concernId, d.question, outcome))}
+          onChange={() => aim(d.question)}
+        />
+      )
+    );
+  };
+  const left = preview.open + preview.concerns.filter((c) => c.noSide || c.unrelated).length;
+
   return (
-    <div className="visit" data-mode-is={mode} data-review={review} data-typing={typing}>
-      <section className="visit-stage" aria-labelledby="visit-title" data-choosing={choosing}>
+    <div className="visit" data-mode-is={mode} data-review={review} data-typing={typing} data-rooming={roomingPref}>
+      <RoomingBar comparison={comparison} />
+      <section
+        className="visit-stage"
+        aria-labelledby="visit-title"
+        data-choosing={choosing}
+        data-idle={!choosing && !typing && offers.length === 0}
+      >
         <div className="visit-head">
           <h2 id="visit-title" className={visit.concerns.length ? "sr-only" : undefined}>
             Today’s Visit <small>{formatDate(SIMULATED_TODAY)}</small>
           </h2>
-          <div className="concerns" role="group" aria-label="Concerns today">
-          {visit.concerns.map((c) => {
-            const on = c.id === current?.id && !picking;
-            return (
-              <span key={c.id} className="concern" data-on={on}>
-                <button
-                  type="button"
-                  className="concern-name"
-                  aria-pressed={on}
-                  onClick={() => {
-                    setCurrentId(c.id);
-                    setPicking(false);
-                    setEditing(false);
-                    // Where this concern was left: first how it is related, then its first gap.
-                    if (c.id !== current?.id)
-                      goTo(needsRelation(visit, c) ? "what" : (openQuestions(visit, c)[0]?.step ?? "what"));
-                  }}
-                >
-                  {titleOf(c)}
-                  {visit.concerns.length > 1 && c.id === visit.primary && <small>Primary</small>}
-                </button>
-                {on && (
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`Change ${titleOf(c).toLowerCase()}`}
-                    aria-expanded={editing}
-                    onClick={() => setEditing(!editing)}
-                  >
-                    <Icon name="more" />
-                  </button>
-                )}
-              </span>
-            );
-          })}
-          {visit.concerns.length > 0 && (
-            <button type="button" className="concern-add" aria-pressed={picking} onClick={() => setPicking(!picking)}>
-              <Icon name={picking ? "close" : "add"} />
-              <span>{picking ? "Cancel" : "Add"}</span>
-            </button>
-          )}
-        </div>
+          {!rooming && concerns}
           <div className="visit-tools">
-            <button type="button" className="icon-button" aria-label="Undo" disabled={!undoable} onClick={undo}>
-              <Icon name="undo" />
-            </button>
+            {!rooming && undoButton}
             <div className="segments" role="group" aria-label="Capture mode">
               {(["quick", "guided"] as const).map((m) => (
                 <button key={m} type="button" aria-pressed={mode === m} onClick={() => setPrefs({ mode: m })}>
@@ -283,8 +415,13 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
               onClick={() => setPrefs({ review: review === "open" ? "closed" : "open" })}
             >
               <Icon name="review" />
-              Review
+              HPI
             </button>
+            {roomingPref === "off" && (
+              <button type="button" className="button phone-only" onClick={() => setPrefs({ rooming: "on" })}>
+                Rooming Mode
+              </button>
+            )}
           </div>
         </div>
 
@@ -314,6 +451,8 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
         )}
 
         <ShorthandLine
+          text={shorthand}
+          setText={setShorthand}
           visit={visit}
           concernId={current?.id}
           onRecord={(reading) => {
@@ -329,6 +468,16 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
       </section>
 
       <div className="visit-work" ref={work}>
+        {cleared?.visit === visit && (
+          <div className="cleared">
+            <Icon name="reset" />
+            <p>{cleared.what} was reset.</p>
+            <button type="button" className="button" autoFocus onClick={undoLast}>
+              <Icon name="undo" />
+              Undo reset
+            </button>
+          </div>
+        )}
         {choosing ? (
           <section className="pick" aria-labelledby="pick-title">
             <h2 id="pick-title">{current ? "What else bothers them?" : "What bothers them most?"}</h2>
@@ -337,19 +486,19 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
         ) : (
           <>
             {editing && (
-              <ConcernEditor
-                visit={visit}
-                concern={current}
-                onChange={change}
-                onClose={() => setEditing(false)}
-              />
+              <ConcernEditor visit={visit} concern={current} onChange={change} onClose={() => setEditing(false)} />
             )}
             {lacksSide(current) && !editing && (
               <div className="ask-side" role="group" aria-label={`Which ${titleOf(current).toLowerCase()}`}>
                 <b>Which side?</b>
                 <div className="chips">
                   {(["left", "both", "right"] as const).map((side) => (
-                    <button key={side} type="button" className="chip" onClick={() => change((v) => setPlace(v, current.id, { side }))}>
+                    <button
+                      key={side}
+                      type="button"
+                      className="chip"
+                      onClick={() => change((v) => setPlace(v, current.id, { side }))}
+                    >
                       {side[0].toUpperCase() + side.slice(1)}
                     </button>
                   ))}
@@ -377,7 +526,7 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
               </ol>
             )}
 
-            <div className="sheet-of-steps" key={current.id}>
+            <div className="sheet-of-steps" key={`${current.id}:${cleared?.n}`}>
               {STEPS.map((s) => {
                 const here = questions.filter((q) => q.step === s.id);
                 // Shared answers are read out once, where their first question stands.
@@ -414,41 +563,51 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
                       {here
                         .filter((q) => !isHidden(current, q) && !isTucked(q))
                         .map((q) => (
-                          <QuestionRow
-                            key={q.id}
-                            q={q}
-                            answer={answerIn(visit, current, q)}
-                            guided={guided}
-                            parts={q.id === "response" ? treatmentsOf(visit, current) : undefined}
-                            onAnswer={(a, given) => onAnswer(q, a, given)}
-                          />
+                          <Fragment key={q.id}>
+                            <QuestionRow
+                              q={q}
+                              answer={answerIn(visit, current, q)}
+                              guided={guided}
+                              parts={q.id === "response" ? treatmentsOf(visit, current) : undefined}
+                              onAnswer={(a, given) => onAnswer(q, a, given)}
+                            />
+                            {compare(q.id)}
+                          </Fragment>
                         ))}
                       {here.some((q) => !isHidden(current, q) && isTucked(q)) && (
                         <div className="tucked">
-                          {here.filter((q) => !isHidden(current, q) && isTucked(q)).map((q) => (
-                            <button
-                              key={q.id}
-                              type="button"
-                              className="chip is-quiet"
-                              onClick={() => {
-                                setUntucked([...untucked, `${current.id}:${q.id}`]);
-                                aim(q.id);
-                              }}
-                            >
-                              <Icon name="add" />
-                              {q.label}
-                            </button>
-                          ))}
+                          {here
+                            .filter((q) => !isHidden(current, q) && isTucked(q))
+                            .map((q) => (
+                              <button
+                                key={q.id}
+                                type="button"
+                                className="chip is-quiet"
+                                onClick={() => {
+                                  setUntucked([...untucked, `${current.id}:${q.id}`]);
+                                  aim(q.id);
+                                }}
+                              >
+                                <Icon name="add" />
+                                {q.label}
+                              </button>
+                            ))}
                         </div>
                       )}
-                      {s.id === "tried" && <OfferCare visit={visit} current={current} onUse={(id) => relate(id, ["care"], false)} />}
+                      {s.id === "tried" && (
+                        <OfferCare visit={visit} current={current} onUse={(id) => relate(id, ["care"], false)} />
+                      )}
                       {s.id === "before" && <OnFile />}
                     </div>
                   </section>
                 );
               })}
               <div className="step-end">
-                <AddNote onAdd={(text) => change((v) => addNote(v, current.id, text))} />
+                <AddNote
+                  text={drafts[current.id] ?? ""}
+                  setText={(text) => setDrafts({ ...drafts, [current.id]: text })}
+                  onAdd={(text) => change((v) => addNote(v, current.id, text))}
+                />
                 <label className="informant">
                   Answers from
                   <select
@@ -469,13 +628,21 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
         )}
       </div>
 
-      <aside id="visit-review" className="visit-review" aria-label="Review">
-        <h2>Collected so far</h2>
+      <aside id="visit-review" className="visit-review" aria-label="HPI preview">
+        <h2>HPI preview</h2>
         {summary}
       </aside>
 
       <div className="rail" ref={rail} role="group" aria-label="Go to">
-        {current && !choosing && visit.concerns.length > 1 && <p className="rail-concern">{titleOf(current)}</p>}
+        {rooming
+          ? (visit.concerns.length > 0 || undoable) && (
+              <div className="dock">
+                {concerns}
+                {current && typeButton}
+                {undoButton}
+              </div>
+            )
+          : current && !choosing && visit.concerns.length > 1 && <p className="rail-concern">{titleOf(current)}</p>}
         {guided ? (
           <>
             <button
@@ -504,18 +671,7 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
           </>
         ) : (
           <>
-            <button
-              type="button"
-              className="rail-item"
-              aria-pressed={typing}
-              onClick={() => {
-                setTyping(!typing);
-                if (!typing) requestAnimationFrame(() => document.getElementById("shorthand")?.focus());
-              }}
-            >
-              <Icon name="type" />
-              Type
-            </button>
+            {!rooming && typeButton}
             {PADS.map((p) => (
               <button
                 key={p.id}
@@ -528,22 +684,46 @@ export default function VisitWorkspace({ patientId, registration }: { patientId:
                 onClick={() => goTo(p.steps[0])}
               >
                 <span className="dot" />
-                {p.label}
+                {p.short ?? p.label}
               </button>
             ))}
           </>
         )}
-        <button type="button" className="rail-item is-review" aria-haspopup="dialog" onClick={() => setSheet(true)}>
+        <button
+          type="button"
+          className="rail-item is-review"
+          data-open={comparison.open || undefined}
+          aria-haspopup="dialog"
+          aria-label={`HPI preview${current ? `, ${left} not asked` : ""}${comparison.open ? `, ${comparison.open} to clarify` : ""}`}
+          onClick={() => setSheet(true)}
+        >
           <Icon name="review" />
-          Review
+          HPI
         </button>
       </div>
 
+      {resetting && (
+        <ResetDialog
+          visit={visit}
+          concern={choosing ? undefined : current}
+          onClose={() => setResetting(false)}
+          onConcern={(c) => {
+            setCurrentId(c.id);
+            reset(titleOf(c), (v) => resetConcern(v, c.id));
+          }}
+          onVisit={() => reset("The visit", () => emptyVisit(patientId))}
+        />
+      )}
       {sheet && (
-        <Modal label="Review" className="sheet visit-sheet" onClose={() => setSheet(false)}>
+        <Modal label="HPI preview" className="sheet visit-sheet" onClose={() => setSheet(false)}>
           <div className="panel-head">
-            <h2>Collected so far</h2>
-            <button type="button" className="icon-button" aria-label="Close review" onClick={() => setSheet(false)}>
+            <h2>HPI preview</h2>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Close HPI preview"
+              onClick={() => setSheet(false)}
+            >
               <Icon name="close" />
             </button>
           </div>
@@ -561,7 +741,15 @@ function treatmentsOf(visit: Visit, concern: Visit["concerns"][number]) {
 
 // Treatments of a related concern, offered once and taken only by pressing. Never offered to
 // a concern that was marked as separate.
-function OfferCare({ visit, current, onUse }: { visit: Visit; current: Visit["concerns"][number]; onUse: (id: string) => void }) {
+function OfferCare({
+  visit,
+  current,
+  onUse,
+}: {
+  visit: Visit;
+  current: Visit["concerns"][number];
+  onUse: (id: string) => void;
+}) {
   const from = current.shared.event && concernOf(visit, current.shared.event);
   if (!from || current.shared.care || current.answers.treatments || current.answers.seen) return null;
   if (!from.answers.treatments && !from.answers.seen) return null;
@@ -573,8 +761,9 @@ function OfferCare({ visit, current, onUse }: { visit: Visit; current: Visit["co
   );
 }
 
-function AddNote({ onAdd }: { onAdd: (text: string) => void }) {
-  const [text, setText] = useState("");
+type Drafts = Record<string, string>;
+
+function AddNote({ text, setText, onAdd }: { text: string; setText: (text: string) => void; onAdd: (text: string) => void }) {
   return (
     <form
       className="add-note"

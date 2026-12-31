@@ -249,6 +249,61 @@
   margin-top: 3px;
 }
 
+/* Starting over */
+
+.cleared {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  margin-bottom: var(--space-16);
+  padding: var(--space-8) var(--space-16);
+  border-radius: 14px;
+  background: var(--lifeline);
+}
+.cleared p {
+  flex: 1;
+}
+.reset-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  overflow: auto;
+  border-radius: var(--corner-large);
+}
+.reset-dialog .panel-head {
+  padding: var(--space-12) var(--space-12) 0 var(--space-12);
+}
+.reset-choices {
+  display: grid;
+  gap: var(--space-16);
+  padding: var(--space-8) 20px 20px;
+}
+.reset-choice {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.reset-choice h3 {
+  font: 600 var(--type-finding) var(--sans);
+}
+.reset-choice p {
+  font: var(--type-support) var(--sans);
+}
+.reset-choice .button {
+  justify-self: start;
+  min-height: 44px;
+  border-color: var(--status-failed);
+  color: var(--status-failed);
+}
+@media (width < 760px) {
+  .reset-dialog {
+    margin: auto 16px 16px;
+  }
+}
+
 /* Choices. Quiet until chosen, so the eye goes to what was answered. */
 
 .chips {
@@ -661,11 +716,16 @@
 .review-empty {
   color: var(--muted);
 }
-.review-concern h3 {
+.review-part {
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--line);
+  font: 600 var(--type-heading) var(--sans);
+}
+.review-concern h4 {
   font: 600 19px/26px var(--sans);
   letter-spacing: -0.02em;
 }
-.review-concern h3 small {
+.review-concern h4 small {
   margin-left: var(--space-8);
   color: var(--muted);
   letter-spacing: 0;
@@ -759,7 +819,115 @@
   max-width: 44ch;
 }
 
+/* The HPI: read as a paragraph, reworded in place */
+
+.hpi {
+  display: grid;
+  gap: var(--space-12);
+}
+.hpi-text {
+  display: grid;
+  gap: var(--space-12);
+}
+.hpi :is(.hpi-text, textarea) {
+  font: 400 17px/27px var(--sans);
+  text-wrap: pretty;
+}
+.hpi textarea {
+  width: 100%;
+  padding: var(--space-12);
+  border: 1px solid var(--action);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  resize: vertical;
+}
+.hpi-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.hpi-tools .text-button {
+  padding: 0 var(--space-8);
+}
+.hpi-changed {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  border: 1px solid var(--status-unknown);
+  border-radius: 14px;
+  font: var(--type-support) var(--sans);
+}
+.hpi-changed p:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* Today's denial beside what the chart lists. The outline carries the state with its title,
+   never a color alone. */
+
+.chart-check {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--status-unknown);
+  border-radius: 16px;
+  background: var(--card);
+  font: var(--type-support) var(--sans);
+}
+.chart-check:not([data-outcome="open"]) {
+  border-color: var(--edge);
+}
+.chart-check-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.chart-check dl {
+  display: grid;
+  gap: var(--space-4);
+}
+.chart-check dl > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: baseline;
+}
+.chart-check dt {
+  color: var(--muted);
+}
+.chart-check-record {
+  width: calc(100% + 16px);
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font: 500 var(--type-support) var(--sans);
+}
+.chart-check-record small {
+  display: block;
+  color: var(--muted);
+}
+
 /* The rail, on narrow workspaces */
+
+.rooming-bar {
+  display: none;
+}
+.rail-item[data-open]::after {
+  content: attr(data-open);
+  position: absolute;
+  top: 4px;
+  right: 50%;
+  translate: 24px 0;
+  min-width: 18px;
+  border-radius: 9px;
+  background: var(--status-unknown);
+  color: #2f1c00;
+  font: 600 13px/18px var(--sans);
+  text-align: center;
+}
 
 .rail-concern {
   flex: 1 0 100%;
@@ -780,6 +948,7 @@
   background: var(--card);
 }
 .rail-item {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -1173,6 +1342,218 @@
   .place-sides input {
     font-size: 16px;
   }
+}
+
+@media (width < 760px) {
+  .visit[data-rooming="off"] .visit-tools {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+/* Rooming Mode, on phones: one line for the patient and allergies on top, the concerns and the
+   steps under the thumb, and the questions between them. The app's own navigation and the
+   patient bar step aside, because the line on top says the same. The footer is in the sheet. The notice that the patient
+   is simulated always stays. */
+@media (width < 760px) {
+  body:has(.visit[data-rooming="on"]) .nav-bottom,
+  body:has(.visit[data-rooming="on"]) .footer:not(.rooming-chart .footer),
+  body:has(.visit[data-rooming="on"]) :is(.patient-bar, .patient-strip) {
+    display: none;
+  }
+  body:has(.visit[data-rooming="on"]) .synthetic-strip {
+    display: block;
+  }
+  :is(.page, .page-main):has(.visit[data-rooming="on"]) {
+    padding-bottom: 0;
+  }
+  html:has(.visit[data-rooming="on"]) {
+    scroll-padding-top: 108px;
+    scroll-padding-bottom: 128px;
+  }
+  .visit[data-rooming="on"] {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 24px); /* so a short step does not lift the controls off the thumb */
+    gap: var(--space-8);
+    .rooming-bar {
+      position: sticky;
+      top: 24px; /* under the notice */
+      z-index: 18;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: var(--space-8);
+      margin: 0 calc(-1 * var(--gutter));
+      padding: 6px var(--space-12);
+      border-bottom: 1px solid var(--edge);
+      background: var(--side);
+      color: var(--stage-ink);
+      --muted: var(--stage-muted);
+      --hover: var(--stage-hover);
+      --focus: var(--stage-ortho);
+    }
+    .rooming-patient,
+    .rooming-allergies {
+      display: grid;
+      align-content: center;
+      width: auto;
+      min-height: 46px;
+      margin: 0;
+      padding: 2px var(--space-8);
+      border-radius: 12px;
+    }
+    .rooming-patient {
+      flex: 1 1 auto;
+    }
+    .rooming-patient h1 {
+      font: 600 18px/21px var(--sans);
+      letter-spacing: -0.015em;
+      overflow-wrap: anywhere;
+    }
+    .rooming-bar small {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      overflow: hidden;
+      color: var(--stage-muted);
+      font: 500 13px/18px var(--sans);
+      white-space: nowrap;
+    }
+    .rooming-bar small .icon {
+      width: 14px;
+      height: 14px;
+    }
+    .rooming-allergies {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      flex: 0 1 auto;
+      max-width: 54%;
+      border: 1px solid var(--stage-line);
+    }
+    /* A list of allergies is cut at two lines and opens in full. "Unknown", "none" and a
+       conflict are never cut. */
+    .rooming-allergies b {
+      display: -webkit-box;
+      overflow: hidden;
+      font: 600 15px/18px var(--sans);
+      -webkit-box-orient: vertical;
+      overflow-wrap: anywhere;
+    }
+    .rooming-allergies.is-documented b {
+      -webkit-line-clamp: 2;
+    }
+    .rooming-allergies small {
+      white-space: normal;
+    }
+    .rooming-allergies.is-documented {
+      border-color: var(--allergy);
+      background: var(--allergy);
+      color: var(--allergy-ink);
+    }
+    .rooming-allergies.is-documented :is(small, .glyph) {
+      color: var(--allergy-ink);
+    }
+    .visit-stage {
+      margin-top: var(--space-4);
+    }
+    .visit-stage[data-idle="true"],
+    .visit-stage[data-choosing="false"] .visit-tools {
+      display: none;
+    }
+    .rail {
+      bottom: 0;
+      margin-top: auto;
+      padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    }
+    .rail-item.is-pad,
+    .rail-item.is-review {
+      flex: 1 1 0;
+      min-width: 52px;
+      font-size: clamp(12px, 3.5vw, 14px);
+    }
+    .dock {
+      display: flex;
+      flex: 1 0 100%;
+      align-items: center;
+      gap: 2px;
+    }
+    .dock > .icon-button {
+      width: 40px;
+      height: 44px;
+    }
+    .dock > .icon-button[aria-pressed="true"] {
+      background: var(--selected);
+      color: var(--ink);
+    }
+    .dock .concerns {
+      display: flex;
+      flex: 1;
+      flex-wrap: nowrap;
+      gap: var(--space-4);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .dock .concern {
+      flex: none;
+      border-radius: 14px;
+    }
+    .dock .concern[data-on="true"] {
+      background: var(--fill);
+      color: var(--on-fill);
+    }
+    .dock .concern-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 0 10px;
+      font: 600 16px/24px var(--sans);
+      letter-spacing: -0.01em;
+      text-decoration: none;
+    }
+    .dock .concern[data-on="true"] .concern-name {
+      color: var(--on-fill);
+    }
+    .dock .concern-name .icon {
+      width: 14px;
+      height: 14px;
+    }
+    .dock .concern-add {
+      flex: none;
+      padding: 0 10px;
+    }
+  }
+  .hpi textarea {
+    min-height: 40dvh;
+  }
+}
+.rooming-chart {
+  display: grid;
+  gap: var(--space-12);
+}
+.rooming-chart small {
+  display: block;
+  color: var(--muted);
+}
+.rooming-chart .row > span {
+  flex: 1;
+}
+.rooming-chart nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+}
+.rooming-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--line);
+}
+.rooming-options .segments {
+  flex: 1 0 100%;
 }
 
 /* The patient bar on this page is one quiet row, because the visit needs the room. */

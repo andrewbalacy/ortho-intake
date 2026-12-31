@@ -1,4 +1,4 @@
-import { optionOf, questionsFor, titleOf, type Option, type Question } from "./questions";
+import { MECHANISMS, optionOf, questionsFor, titleOf, type Option, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Group, Place, Side, Visit, When } from "./types";
 
@@ -76,6 +76,11 @@ function inEffect(concern: Concern, id: string): Answer | undefined {
   // A response counts while one of the treatments it is about is still recorded.
   const tried = id === "response" && answer?.each && concern.answers.treatments?.picks;
   if (tried && tried.length && !tried.some((t) => answer.each![t])) return undefined;
+  // "Tripped" belongs to a fall. It does not carry over when the mechanism is corrected.
+  if (id === "details" && answer?.picks.length) {
+    const offered = MECHANISMS.find((m) => concern.answers.mechanism?.picks.includes(m.id))?.details ?? [];
+    if (!answer.picks.every((p) => offered.some((o) => o.id === p))) return undefined;
+  }
   const at = answer?.place;
   if (!at) return answer;
   const same = at.region === concern.region && (PLACED[id] === "region" || (at.side === concern.side && at.area === concern.area));
@@ -151,7 +156,8 @@ export const setPlace = (
     // Naming the side for the first time completes the place. It does not correct it.
     const completes = !c.side && place.side && (place.region ?? c.region) === c.region && !c.area === !(place.area ?? c.area);
     const next = { ...c, ...place };
-    if (!completes) return next;
+    // What was asked again was asked about the old place.
+    if (!completes) return without(next, "checked");
     const answers = Object.fromEntries(
       Object.entries(c.answers).map(([k, a]) => [k, a.place && !a.place.side && a.place.region === c.region ? { ...a, place: placeIn(next) } : a]),
     );
@@ -160,17 +166,18 @@ export const setPlace = (
 
 export const setPrimary = (visit: Visit, id: string): Visit => ({ ...visit, primary: id });
 
-// Answers other concerns share with this one stay with them.
-export function removeConcern(visit: Visit, id: string): Visit {
-  const gone = concernOf(visit, id);
-  if (!gone) return visit;
-  let rest = visit.concerns.filter((c) => c.id !== id);
+// Answers other concerns share with this one stay with them: the first of them holds them now.
+function handOver(visit: Visit, gone: Concern): Concern[] {
+  let rest = visit.concerns.filter((c) => c.id !== gone.id);
   for (const group of ["event", "care"] as const) {
-    const heir = rest.find((c) => c.shared[group] === id);
+    const heir = rest.find((c) => c.shared[group] === gone.id);
     if (!heir) continue;
     const inherited = pick(gone.answers, group);
-    rest = rest.map((c) => {
-      if (c.shared[group] !== id) return c;
+    rest = rest.map((from) => {
+      if (from.shared[group] !== gone.id) return from;
+      // Whoever said it first, it is held here now and is not given back again.
+      const gave = from.gave?.filter((g) => g !== group);
+      const c = from.gave ? { ...without(from, "gave"), ...(gave?.length ? { gave } : {}) } : from;
       if (c.id !== heir.id) return { ...c, shared: { ...c.shared, [group]: heir.id } };
       const shared = without(c.shared, group);
       const own = Object.entries(pick(c.answers, group)).map(([id, answer]) => ({ id, answer }));
@@ -182,12 +189,65 @@ export function removeConcern(visit: Visit, id: string): Visit {
       };
     });
   }
+  // Whoever was still to be asked how it is related stays behind the others, where that is asked.
+  // Relating a concern to the one that goes was also the answer about the others, so it is not
+  // asked again.
+  const waits = (c: Concern) => needsRelation(visit, concernOf(visit, c.id)!);
+  const concerns = [...rest.filter((c) => !waits(c)), ...rest.filter(waits)];
+  return concerns.map((c) => (!waits(c) && needsRelation({ ...visit, concerns }, c) ? { ...c, settled: true } : c));
+}
+
+// Answers that another concern now holds are still the same answers, so wording of the HPI that
+// was based on them is not out of date.
+function follow(visit: Visit, group: Group, from: string, to: string): Visit {
+  if (!visit.hpi) return visit;
+  const rename = (key: string) => {
+    const [concern, question] = key.split(":");
+    return concern === from && GROUP_OF[question] === group ? `${to}:${question}` : key;
+  };
+  const traces = visit.hpi.from.map((trace) => {
+    const at = trace.indexOf("|");
+    return trace.slice(0, at).split(" ").map(rename).join(" ") + trace.slice(at);
+  });
+  return { ...visit, hpi: { ...visit.hpi, from: traces } };
+}
+
+export function removeConcern(visit: Visit, id: string): Visit {
+  const gone = concernOf(visit, id);
+  if (!gone) return visit;
+  const rest = handOver(visit, gone);
+  const kept = (["event", "care"] as const).reduce((v, g) => {
+    const heir = visit.concerns.find((c) => c.shared[g] === id);
+    return heir ? follow(v, g, id, heir.id) : v;
+  }, visit);
   return {
-    ...visit,
+    ...(rest.length ? kept : without(visit, "hpi")),
     concerns: rest,
     primary: visit.primary === id ? rest[0]?.id : visit.primary,
   };
 }
+
+// Starts one concern over. Its place stays, and so does all that the others count on. It goes
+// last in the list, so that it is the one asked how it is related, and not the others. Staff
+// wording of the HPI goes too, because it may repeat what was just cleared.
+export function resetConcern(visit: Visit, id: string): Visit {
+  const old = concernOf(visit, id);
+  if (!old) return visit;
+  const { region, side, area } = old;
+  const fresh: Concern = { id, region, ...(side ? { side } : {}), ...(area ? { area } : {}), answers: {}, shared: {}, notes: [] };
+  return { ...without(visit, "hpi"), concerns: [...handOver(visit, old), fresh] };
+}
+
+// What a reset would clear, for saying so beforehand.
+export function countOf(visit: Visit, concerns: Concern[] = visit.concerns) {
+  return {
+    answers: concerns.reduce((n, c) => n + Object.keys(c.answers).length + (c.kept?.length ?? 0), 0),
+    notes: concerns.reduce((n, c) => n + c.notes.length, 0),
+  };
+}
+// The concerns that keep answers this one holds for them.
+export const countingOn = (visit: Visit, id: string): Concern[] =>
+  visit.concerns.filter((c) => c.shared.event === id || c.shared.care === id);
 
 const pick = (answers: Concern["answers"], group: Group) =>
   Object.fromEntries(Object.entries(answers).filter(([id]) => GROUP_OF[id] === group));
@@ -211,7 +271,7 @@ export function share(visit: Visit, id: string, withId: string, groups: Group[])
     return owner && !giver.shared[g] && !Object.keys(pick(owner.answers, g)).length && Object.keys(pick(giver.answers, g)).length;
   });
   return {
-    ...visit,
+    ...gifts.reduce((v, g) => follow(v, g, id, shared[g]), visit),
     concerns: visit.concerns.map((from) => {
       const receives = gifts.filter((g) => shared[g] === from.id);
       const c =
@@ -281,7 +341,9 @@ export function setAnswer(
         picks: [],
         each: Object.fromEntries(before.map((t) => [t, response.picks[0]])),
       };
-    return { ...c, answers, ...(kept ? { kept } : {}) };
+    const said = (a: Answer | undefined) => JSON.stringify([a?.state, a?.picks, a?.denied]);
+    const checked = said(old) === said(answer) ? c.checked : c.checked && without(c.checked, q.id);
+    return { ...without(c, "checked"), answers, ...(kept ? { kept } : {}), ...(checked && Object.keys(checked).length ? { checked } : {}) };
   });
 }
 
@@ -418,7 +480,7 @@ export function relatedTo(visit: Visit, concern: Concern): Related[] {
 
 // Whether someone still has to say if this concern is related to an earlier one.
 export const needsRelation = (visit: Visit, concern: Concern): boolean =>
-  !concern.separate && !concern.shared.event && relatedTo(visit, concern).length > 0;
+  !concern.separate && !concern.settled && !concern.shared.event && relatedTo(visit, concern).length > 0;
 
 // "Other" areas may have no side at all, so nothing is missing there.
 export const lacksSide = (concern: Concern): boolean =>

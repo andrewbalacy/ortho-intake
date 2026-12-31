@@ -37,15 +37,15 @@ export interface Preview {
   open: number;
 }
 
-const INFORMANTS: Record<Informant, string> = {
+export const INFORMANTS: Record<Informant, string> = {
   patient: "the patient",
   parent: "a parent or guardian",
   other: "someone else with the patient",
 };
 
-const lower = (text: string) => (/^(X-ray|MRI|CT|Tylenol)/.test(text) ? text : text[0].toLowerCase() + text.slice(1));
+export const lower = (text: string) => (/^(X-ray|MRI|CT|Tylenol)/.test(text) ? text : text[0].toLowerCase() + text.slice(1));
 const sentence = (text: string) => text[0].toUpperCase() + text.slice(1) + (/[.!?”]$/.test(text) ? "" : ".");
-const join = (items: string[], word = "and") =>
+export const join = (items: string[], word = "and") =>
   items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} ${word} ${items.at(-1)}`;
 
 const optionText = (q: Question, id: string) => {

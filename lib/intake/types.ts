@@ -45,10 +45,17 @@ export interface Concern {
   answers: Record<string, Answer>;
   shared: Partial<Record<Group, string>>; // the concern whose answers count here as well
   separate?: true; // confirmed as unrelated to the others
+  settled?: true; // related to one that was cleared since, so its relation was asked already
   notes: Note[];
   gave?: Group[]; // shared answers that were first said about this concern
+  checked?: Partial<Record<Compared, Outcome>>; // answers that differ from the chart, asked again
   kept?: Array<{ id: string; answer: Answer }>; // answers of its own that others took the place of
 }
+
+// Answers that are compared with the chart, and what the patient said when asked again. "stands"
+// repeats the answer. Neither changes the answer or the chart.
+export type Compared = "prior" | "surgery";
+export type Outcome = "stands" | "unsure";
 
 export type Informant = "patient" | "parent" | "other";
 
@@ -59,6 +66,7 @@ export interface Visit {
   primary?: string;
   informant?: Informant;
   next: number; // the next unused ID
+  hpi?: { text: string; from: string[] }; // staff wording, and the generated sentences it was based on
 }
 
 export interface Registration {
