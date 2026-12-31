@@ -32,7 +32,7 @@ export function recordedDeath(patient: FHIRPatient): Death | undefined {
 
 // Whole years between two recorded dates. A date without a day or month could put the
 // age off by one, so none is given. Reads the text, so time zones cannot shift it.
-function ageOn(birthDate: string | undefined, date: string): number | undefined {
+export function ageOn(birthDate: string | undefined, date: string): number | undefined {
   const [birth, end] = [birthDate, date].map((d) => /^(\d{4})-(\d{2}-\d{2})/.exec(d ?? ""));
   if (!birth || !end) return undefined;
   return +end[1] - +birth[1] - (end[2] < birth[2] ? 1 : 0);

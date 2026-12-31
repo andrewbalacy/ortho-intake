@@ -7,6 +7,7 @@ OrthoIntake is a Next.js App Router application. The server reads FHIR resources
 ```
 FHIR sandbox (read-only GET)
       ↓
+lib/fhir/source.ts         where records come from: the live sandbox today
 lib/fhir/service.ts        one chart per patient; each request can fail on its own
       ↓
 lib/fhir/transforms.ts     deterministic extraction (what the intake says)

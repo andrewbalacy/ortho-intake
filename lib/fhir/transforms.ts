@@ -73,11 +73,12 @@ function extractAppointmentType(encounter?: FHIREncounter | null): string {
 export function transformPatient(
   patient: FHIRPatient,
   mostRecentEncounter?: FHIREncounter | null,
+  asOf?: string,
 ): Patient {
   return {
     fhirId: patient.id,
     name: extractName(patient),
-    age: calculateAge(patient.birthDate),
+    age: calculateAge(patient.birthDate, asOf),
     death: recordedDeath(patient),
     birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
@@ -88,11 +89,11 @@ export function transformPatient(
   };
 }
 
-export function transformPatientSummary(patient: FHIRPatient): PatientSummary {
+export function transformPatientSummary(patient: FHIRPatient, asOf?: string): PatientSummary {
   return {
     id: patient.id,
     name: extractName(patient),
-    age: calculateAge(patient.birthDate),
+    age: calculateAge(patient.birthDate, asOf),
     death: recordedDeath(patient),
     birthDate: patient.birthDate,
     sex: formatSex(patient.gender),
