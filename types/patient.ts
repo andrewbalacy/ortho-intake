@@ -35,10 +35,21 @@ export interface Allergy {
   substance: string;
 }
 
+// A recorded statement that no allergies are known, of any kind or in one category.
+export interface AllergyDenial {
+  scope: "all" | "partial";
+  statement: string;
+}
+
 // Missing records are never reported as a negative finding: "no-information" and
 // "unavailable" are distinct from an explicitly documented "none-known".
 export type AllergyStatus =
-  | { status: "documented"; allergies: Allergy[]; incomplete: boolean }
+  | {
+      status: "documented";
+      allergies: Allergy[];
+      incomplete: boolean;
+      denial?: AllergyDenial; // a current record that denies what the others document
+    }
   | { status: "none-known"; scope: "all" | "partial"; statement: string }
   | { status: "no-information" }
   | { status: "unavailable"; gap?: ListGap }; // gap: the request worked, but the list may be cut off

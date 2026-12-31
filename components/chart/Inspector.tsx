@@ -38,7 +38,7 @@ import {
 } from "@/lib/chart/resources";
 import { formatDate, plural } from "@/lib/dates";
 import { DETAILS_WIDTH, setLayout } from "@/lib/layout";
-import { describeAllergies } from "@/lib/fhir/allergies";
+import { describeAllergies, describeDenial } from "@/lib/fhir/allergies";
 import { conditionName, encounterReason, isListedCondition } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { useChart } from "./ChartContext";
@@ -477,7 +477,10 @@ function AllergyDetails() {
   const { chart } = useChart();
   const { allergies } = chart.intake;
   const sources = chart.records.AllergyIntolerance ?? [];
-  const meaning = ALLERGY_MEANING[allergies.status];
+  const denial = allergies.status === "documented" && allergies.denial;
+  const meaning = denial
+    ? `${describeDenial(denial)} OrthoIntake shows the recorded allergies and does not decide which record is right. Ask the patient.`
+    : ALLERGY_MEANING[allergies.status];
   const withheld = allergies.status === "unavailable" && allergies.gap;
 
   return (
