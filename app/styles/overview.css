@@ -502,3 +502,11 @@
     border-top: 0;
   }
 }
+/* A 1280 window with its panels closed: all four drawers still fit on one line. */
+@container main (980px <= width < 1100px) {
+  .drawer-tab {
+    gap: var(--space-8);
+    padding: 0 14px;
+    font-size: 15px;
+  }
+}
