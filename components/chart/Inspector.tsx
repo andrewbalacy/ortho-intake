@@ -394,6 +394,9 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
         "No end date is recorded. The status is as of retrieval and does not show that the condition was continuous.",
       group === "unrecorded" &&
         "No clinical status code is recorded, so OrthoIntake lists it apart from active and past conditions. Ask the patient whether it is current.",
+      group === "active" &&
+        statusOf(condition) !== "active" &&
+        `The recorded status is ${statusOf(condition)}. FHIR defines that as a kind of active, so OrthoIntake lists it with the active conditions.`,
       group === "other" && "Chart Overview groups this under Not active because of its status.",
       orthopedic &&
         "The orthopedic label is a word match on the condition name, not part of the source record.",

@@ -5,7 +5,6 @@ import { matches } from "@/lib/chart/filters";
 import { fieldsOf } from "@/lib/chart/resources";
 import { buildTimeline, conditionRows, DEFAULT_VIEW } from "@/lib/chart/timeline";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
-import type { FHIRCondition } from "@/lib/fhir/types";
 import { renderHistory, renderOverview, section, textOf } from "./render";
 
 // All records below are invented for these tests.
@@ -56,7 +55,7 @@ describe.each(MISSING)("a condition with %s", (_, missing) => {
     const rowsShown = /No recorded status <span>1<\/span><\/h3><ul class="condition-rows">.*?<\/ul>/;
     expect(textOf(rowsShown.exec(html)?.[0] ?? "")).toContain("Gout");
     const history = textOf(html);
-    expect(history).not.toContain("Status active");
+    expect(history).not.toMatch(/ Active 1 /);
     expect(history).toMatch(/No recorded status 1 .*Gout/);
     expect(history).toMatch(/ Active 0 No recorded status 1 Not active 0 /);
   });
@@ -137,9 +136,4 @@ it("stays listed after its onset when a shorter range is shown, and is still not
   expect(rows.unrecorded.map((r) => r.index)).toEqual([0]);
   expect(rows.active).toEqual([]);
   expect(rows.hidden).toBe(0);
-});
-
-it("leaves recurrence and relapse where they were", async () => {
-  const { chart } = await load(condition("A", status("recurrence")), condition("B", status("relapse")));
-  expect((chart.records.Condition as FHIRCondition[]).map((c) => matches(c, "other"))).toEqual([true, true]);
 });
