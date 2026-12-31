@@ -83,19 +83,19 @@ export async function fetchPatientList(): Promise<{
   );
 
   const scored: PatientSummary[] = patients.map((patient, i) => {
-    const condBundle =
-      conditionResults[i].status === "fulfilled"
-        ? conditionResults[i].value
-        : { resourceType: "Bundle" as const, entry: [] };
-
-    const conditionNames = transformConditions(condBundle).map((c) => c.name);
-    const relevanceScore = scorePatient(conditionNames);
+    const result = conditionResults[i];
+    // null: the conditions could not be read, which is not the same as no match.
+    const relevanceScore =
+      result.status === "fulfilled"
+        ? scorePatient(transformConditions(result.value).map((c) => c.name))
+        : null;
 
     return { ...transformPatientSummary(patient), relevanceScore };
   });
 
-  // Higher relevance first; ties preserve original order.
-  scored.sort((a, b) => b.relevanceScore - a.relevanceScore);
+  // Higher relevance first; ties preserve original order. Patients whose conditions could
+  // not be read are listed with the unmatched ones, and say so.
+  scored.sort((a, b) => (b.relevanceScore ?? 0) - (a.relevanceScore ?? 0));
   return { patients: scored, defaultPatientId };
 }
 
