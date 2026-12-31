@@ -174,12 +174,12 @@
   --label-column: 112px;
 }
 .facts > div {
-  font-size: 15px;
+  font-size: 16px;
   display: grid;
   grid-template-columns: var(--label-column) 1fr;
   gap: var(--space-12);
   padding: var(--space-4) 0;
-  font: 15px/22px var(--sans);
+  font: 16px/23px var(--sans);
 }
 .facts dt {
   color: var(--muted);
@@ -241,7 +241,7 @@
 }
 .field-path {
   color: var(--muted);
-  font: 12px/17px var(--mono);
+  font: 13px/18px var(--mono);
   overflow-wrap: anywhere;
 }
 .fields button {
@@ -296,7 +296,7 @@
   border: 1px solid var(--line);
   border-radius: var(--corner);
   background: var(--field);
-  font: 12px/18px var(--mono);
+  font: 13px/20px var(--mono);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

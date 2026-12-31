@@ -69,7 +69,7 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
                 .encounters.map((i) => swatchClass(Encounter[i]))
                 .sort()
                 .map((c, i) => (
-                  <i key={i} className={`block is-${c}`} style={{ height }} />
+                  <i key={i} className={`block is-${c}`} style={{ height: `calc(${height}px * var(--grow, 1))` }} />
                 ))}
             </span>
           ))}

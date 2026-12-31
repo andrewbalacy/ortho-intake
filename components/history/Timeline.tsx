@@ -332,7 +332,11 @@ function EncounterLane({
       {!encounters && <StateMessage kind="failed" title="Encounters could not be loaded" />}
       <div
         className="lane"
-        style={{ height: encounters ? Math.max(76, most * (height + 2) + 16) : 44 }}
+        style={{
+          height: encounters
+            ? `calc(${Math.max(76, most * (height + 2) + 16)}px * var(--grow, 1))`
+            : 44,
+        }}
         role="slider"
         tabIndex={0}
         aria-label="Year"
@@ -361,7 +365,7 @@ function EncounterLane({
                   .encounters.map((i) => swatchClass(encounters[i]))
                   .sort()
                   .map((pattern, i) => (
-                    <i key={i} className={`block is-${pattern}`} style={{ height }} />
+                    <i key={i} className={`block is-${pattern}`} style={{ height: `calc(${height}px * var(--grow, 1))` }} />
                   ))}
               </div>
             ))}

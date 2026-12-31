@@ -75,11 +75,11 @@
   margin-bottom: var(--space-8);
 }
 .raw .json {
-  max-height: 620px;
+  max-height: max(620px, 100dvh - 320px);
 }
 
 .record-list ul {
-  max-height: min(640px, 70vh);
+  max-height: max(440px, 100dvh - 320px);
   margin: 0 -8px;
   overflow: auto;
   scrollbar-width: thin;
@@ -135,6 +135,7 @@
     align-content: center;
     gap: 0 5px;
     padding: 0 var(--space-4);
+    font-size: clamp(13px, 4.2cqi, 15px); /* "AllergyIntolerance 50" stays on one line */
   }
   .explorer,
   .explorer.has-list {
@@ -161,5 +162,15 @@
   }
   .record-list ul {
     max-height: 300px;
+  }
+}
+@container main (width >= 1400px) {
+  .explorer.has-list {
+    grid-template-columns: 320px minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+}
+@container main (width < 340px) {
+  .tabs .icon {
+    display: none;
   }
 }

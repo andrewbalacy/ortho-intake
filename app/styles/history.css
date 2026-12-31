@@ -193,7 +193,7 @@
 }
 .lane .block {
   width: 100%;
-  max-width: 34px;
+  max-width: calc(34px * var(--grow, 1));
 }
 
 .plot h3,
@@ -203,7 +203,7 @@
   align-items: center;
   gap: 6px;
   padding: var(--space-12) 0 var(--space-4);
-  font: 600 15px/22px var(--sans);
+  font: 600 16px/23px var(--sans);
 }
 .plot h3 span,
 .undated h3 span {
@@ -266,7 +266,7 @@ button.condition-row[aria-pressed="true"] {
   padding-right: 4px;
   background: var(--lifeline);
   color: var(--muted);
-  font: 13px/20px var(--sans);
+  font: 14px/20px var(--sans);
 }
 .mark-onset,
 .mark-end {
@@ -447,6 +447,18 @@ button.condition-row[aria-pressed="true"] {
   .year-body > :not(.details-section),
   .year-body > .details-section:only-of-type {
     grid-column: 1 / -1;
+  }
+}
+/* A large window draws the encounters larger and gives a long year another column. */
+@container main (width >= 1500px) {
+  .lane {
+    --grow: 1.4;
+  }
+  .year-body .details-section:only-of-type .rows:has(li:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .year-body .details-section:only-of-type .rows li:nth-child(3) {
+    border-top: 0;
   }
 }
 @container main (width < 600px) {

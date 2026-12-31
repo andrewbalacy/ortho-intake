@@ -100,6 +100,54 @@ test("layout choices are kept without any patient data", async ({ page }) => {
   await expect(page.locator("#directory")).toBeHidden();
 });
 
+test("the workspace fills large windows, whichever panels are open", async ({ page }) => {
+  // The space left empty on each side of the workspace, and whether the page scrolls sideways.
+  const room = () =>
+    page.evaluate(() => {
+      const edges = (selector: string) =>
+        [...document.querySelectorAll<HTMLElement>(selector)]
+          .filter((e) => e.offsetWidth > 0)
+          .map((e) => e.getBoundingClientRect());
+      const content = edges(".overview")[0];
+      const left = Math.max(...edges(".sidebar, .directory-panel").map((e) => e.right));
+      const right = Math.min(innerWidth, ...edges(".inspector").map((e) => e.left));
+      return {
+        largest: Math.max(content.left - left, right - content.right),
+        sideways: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+  const fills = async () => {
+    const { largest, sideways } = await room();
+    expect(largest).toBeLessThanOrEqual(48);
+    expect(sideways).toBe(false);
+  };
+
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await expect(finding(page)).toBeVisible();
+    const directory = page.locator("#directory");
+    if (await directory.isVisible())
+      await page.getByRole("button", { name: "Patients", exact: true }).click();
+    await expect(directory).toBeHidden();
+    await fills();
+    await finding(page).click();
+    await expect(panel(page)).toBeVisible();
+    await fills();
+    await page.getByRole("button", { name: "Patients", exact: true }).click();
+    await expect(directory).toBeVisible();
+    await fills();
+    await page.getByRole("button", { name: "Collapse navigation" }).click();
+    await fills();
+  }
+});
+
 for (const [device, width, height] of [
   ["phone", 390, 844],
   ["tablet", 834, 1112],

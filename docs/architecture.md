@@ -88,7 +88,7 @@ A failed request or a list cut at the request limit is stated beside the finding
 
 ### Layout is decided by CSS
 
-Three frames (phone, tablet from 760px, desktop from 1180px) come from media queries, so the server can render without knowing the screen. Inside a frame, content follows the room it has through container queries, so an open side panel rearranges it the way a smaller window would. JavaScript only decides behaviour: whether details open beside the record or over it. Patient History sends both of its timelines, and styles show the right one until the page is live.
+Three frames (phone, tablet from 760px, desktop from 1180px) come from media queries, so the server can render without knowing the screen. Inside a frame, content follows the room it has through container queries, so an open side panel rearranges it the way a smaller window would. The workspace fills the room beside the navigation and panels, up to 2,880 pixels. From 1,400 pixels of room, lists use more columns and the timeline is drawn larger, so lines of text do not stretch. JavaScript only decides behaviour: whether details open beside the record or over it. Patient History sends both of its timelines, and styles show the right one until the page is live.
 
 ## Adding a module
 

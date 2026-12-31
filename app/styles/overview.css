@@ -59,7 +59,7 @@
   display: flex !important;
   flex-wrap: wrap;
   gap: 0 var(--space-16);
-  font: 400 15px/22px var(--sans);
+  font: 400 16px/23px var(--sans);
   margin-top: 6px;
   color: var(--ink);
 }
@@ -151,7 +151,7 @@
 .lifeline-plot {
   position: relative;
   display: block;
-  height: calc(var(--stack) + 42px); /* the tallest year, then the line and its years */
+  height: calc(var(--stack) * var(--grow, 1) + 42px); /* the tallest year, then the line and its years */
   margin-top: var(--space-8);
 }
 .lifeline-plot::after {
@@ -175,7 +175,7 @@
 .lifeline-year .block {
   flex: none;
   width: 100%;
-  max-width: 22px;
+  max-width: calc(22px * var(--grow, 1));
   border-radius: 3px;
 }
 .lifeline-tick {
@@ -245,7 +245,7 @@
   gap: 10px;
   margin-bottom: var(--space-12);
   color: var(--muted);
-  font: 500 15px/22px var(--sans);
+  font: 500 16px/23px var(--sans);
 }
 .statement .fine {
   font: var(--type-support) var(--sans);
@@ -263,7 +263,7 @@
   letter-spacing: -0.035em;
 }
 .visit-hero small {
-  font: 400 15px/22px var(--sans);
+  font: 400 16px/23px var(--sans);
 }
 .visit-hero .visit-class {
   display: flex !important;
@@ -285,7 +285,7 @@
   padding: 0 var(--space-16);
   border-radius: 24px;
   background: var(--field);
-  font: 600 15px/22px var(--sans);
+  font: 600 16px/23px var(--sans);
 }
 .drawer-tab:hover {
   background: var(--selected);
@@ -435,5 +435,70 @@
 @container main (520px <= width < 640px) {
   .drawer-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A large window: the record's span is drawn larger, and lists use columns, so that no line
+   of text has to stretch to fill the width. */
+@container main (width >= 1400px) {
+  .drawer .rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 56px;
+  }
+  .drawer .rows li:nth-child(2) {
+    border-top: 0;
+  }
+}
+@container main (width >= 1500px) {
+  .lifeline {
+    --grow: 1.6;
+    padding: 20px 28px var(--space-16);
+  }
+  .statement {
+    --lead: 500 34px/1.14 var(--sans);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 2fr);
+    padding: 32px 0;
+  }
+  .statement > section {
+    padding: 0 36px;
+  }
+  .confirm-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 var(--space-32);
+  }
+  .confirm-list:has(li:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .confirm-list li:nth-child(2),
+  .confirm-list:not(:has(li:nth-child(4))) li {
+    border-top: 0;
+  }
+  /* The arrow stays beside the words it belongs to. */
+  .statement .row > span {
+    flex: 0 1 auto;
+  }
+}
+@container main (width >= 2100px) {
+  .overview {
+    gap: 28px;
+  }
+  .lifeline {
+    --grow: 2.4;
+    padding: 28px 40px 24px;
+  }
+  .statement {
+    --lead: 500 40px/1.14 var(--sans);
+    padding: 44px 0;
+  }
+  .statement > section {
+    padding: 0 48px;
+  }
+  .drawer .rows:has(li:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .drawer .rows li:nth-child(3) {
+    border-top: 0;
   }
 }

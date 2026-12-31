@@ -30,15 +30,16 @@
   --type-title: 40px/46px;
   --type-name: 18px/24px;
   --type-heading: 20px/28px;
-  --type-finding: 16px/24px;
-  --type-body: 15px/23px;
-  --type-support: 14px/20px;
-  --type-meta: 13px/18px;
+  --type-finding: 17px/25px;
+  --type-body: 16px/24px;
+  --type-support: 15px/21px;
+  --type-meta: 14px/19px;
 
   /* Shell */
-  --nav-expanded: 236px;
+  --gutter: clamp(24px, 2vw, 40px); /* either side of the workspace */
+  --nav-expanded: clamp(240px, 8vw + 138px, 264px);
   --nav-collapsed: 88px;
-  --directory: 268px;
+  --directory: clamp(264px, 10vw + 136px, 304px);
   --details-width: 400px;
 
   /* Dark: near-black teal, with each level a step lighter than the one under it */
@@ -185,5 +186,6 @@
   :root {
     --type-display: 42px/46px;
     --type-title: 30px/36px;
+    --gutter: 16px;
   }
 }

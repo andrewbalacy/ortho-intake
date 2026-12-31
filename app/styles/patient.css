@@ -129,8 +129,8 @@ button.row.allergy-status[aria-pressed="true"] {
   align-items: center;
   gap: var(--space-16);
   height: 52px;
-  margin: 0 calc(-1 * var(--space-32));
-  padding: 0 var(--space-32);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter);
   border-bottom: 1px solid var(--edge);
   background: var(--canvas);
   font: var(--type-body) var(--sans);
@@ -192,10 +192,6 @@ button.row.allergy-status[aria-pressed="true"] {
   .patient-strip {
     top: 24px;
   }
-  .patient-strip > div {
-    margin: 0 calc(-1 * var(--space-16));
-    padding: 0 var(--space-16);
-  }
   .patient-strip span:not(.strip-allergy) {
     display: none;
   }
@@ -208,5 +204,26 @@ button.row.allergy-status[aria-pressed="true"] {
   .patient-strip,
   .synthetic-strip {
     display: none;
+  }
+}
+@container main (width >= 2100px) {
+  .patient-bar {
+    padding: 36px 0 28px;
+  }
+  .patient-bar.is-full h1 {
+    font-size: 68px;
+  }
+}
+/* With panels open, the facts keep to one line before the allergy status takes more room. */
+@container main (760px <= width < 980px) {
+  .patient-bar {
+    column-gap: var(--space-24);
+  }
+  .patient-facts {
+    column-gap: 14px;
+    font-size: 16px;
+  }
+  .allergy-status {
+    flex-basis: 370px;
   }
 }
