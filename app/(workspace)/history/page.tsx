@@ -7,5 +7,5 @@ export default async function PatientHistoryPage({
   searchParams: Promise<{ patient?: string }>;
 }) {
   const { patient } = await searchParams;
-  return <HistoryView data={await fetchChart(patient, 50)} />;
+  return <HistoryView data={await fetchChart(patient)} />;
 }

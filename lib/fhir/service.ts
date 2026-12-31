@@ -28,6 +28,10 @@ import { scorePatient } from "@/lib/relevance";
 // Reason for Visit, appointment type, and encounter history.
 const ENCOUNTER_FETCH_COUNT = 50;
 
+// Without a count, the server decides how many conditions it returns, which can differ
+// from one request to another. Every view and the patient list use this one.
+const CONDITION_FETCH_COUNT = 50;
+
 // Resolves which patient to load.
 // Priority: explicit ID argument → FHIR_PATIENT_ID env var → first sandbox patient.
 async function resolvePatient(patientId?: string): Promise<FHIRPatient> {
@@ -74,7 +78,7 @@ export async function fetchPatientList(): Promise<{
   // Fetch conditions for all candidates in parallel; individual failures are tolerated.
   const conditionResults = await Promise.allSettled(
     patients.map((p) =>
-      fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${p.id}&_count=50`),
+      fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${p.id}&_count=${CONDITION_FETCH_COUNT}`),
     ),
   );
 
@@ -110,14 +114,15 @@ function toGroup<T>(result: PromiseSettledResult<FHIRBundle<T>>): ResourceGroup<
 
 // Fetches one patient's raw resources and derives the intake values from them.
 // Individual failures are tolerated and reported as unavailable, never as empty.
-// conditionCount limits the conditions requested. Without it, the server decides.
-export async function fetchChart(patientId?: string, conditionCount?: number): Promise<ChartData> {
+// Every view uses this one loader, so they always agree.
+export async function fetchChart(patientId?: string): Promise<ChartData> {
   const patient = await resolvePatient(patientId);
   const pid = patient.id;
-  const conditionLimit = conditionCount ? `&_count=${conditionCount}` : "";
 
   const [conditionsResult, allergiesResult, encountersResult] = await Promise.allSettled([
-    fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${pid}${conditionLimit}`),
+    fhirFetch<FHIRBundle<FHIRCondition>>(
+      `/Condition?patient=${pid}&_count=${CONDITION_FETCH_COUNT}`,
+    ),
     fhirFetch<FHIRBundle<FHIRAllergyIntolerance>>(`/AllergyIntolerance?patient=${pid}&_count=50`),
     fhirFetch<FHIRBundle<FHIREncounter>>(
       `/Encounter?patient=${pid}&_count=${ENCOUNTER_FETCH_COUNT}`,
