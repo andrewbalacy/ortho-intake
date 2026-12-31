@@ -12,7 +12,7 @@ const pathIn = (source: SourceId, view: string): string =>
 // Which source the page shows. The address alone decides, so a label, a link and the
 // records under them cannot belong to different sources.
 export function useSource() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/"; // null only when rendered outside the app, in tests
   const simulated = pathname === SIMULATION_PATH || pathname.startsWith(`${SIMULATION_PATH}/`);
   const source: SourceId = simulated ? "simulation" : "sandbox";
   return {
