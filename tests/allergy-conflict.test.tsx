@@ -3,7 +3,7 @@ import { allergyKind } from "@/lib/chart/chart";
 import { interpretAllergies } from "@/lib/fhir/allergies";
 import { fetchChart } from "@/lib/fhir/service";
 import type { FHIRAllergyIntolerance, FHIRBundle } from "@/lib/fhir/types";
-import { renderExplorer, renderHistory, renderOverview, section } from "./render";
+import { renderDetails, renderExplorer, renderHistory, renderOverview, section } from "./render";
 
 // All records below are invented for these tests.
 const record = (text: string, code?: string, more: object = {}) => ({
@@ -62,7 +62,10 @@ describe("an allergy beside a record that no allergies are known", () => {
       expect(bar).toContain(CONFLICT);
       expect(bar).not.toContain("No known allerg");
     }
-    expect(ask).toContain("Allergies Records conflict. One says that no allergies are known");
+    expect(ask).toContain("Allergies Records conflict. One says that no allergies are known. No reaction recorded");
+    const details = renderDetails(data, { kind: "allergies" });
+    expect(details).toContain("Records conflict 1 on record. Another record says");
+    expect(details).toContain("does not decide which record is right");
   });
 
   it("keeps the notice when the list may also be incomplete", () => {
@@ -75,10 +78,11 @@ describe("an allergy beside a record that no allergies are known", () => {
 });
 
 it("does not claim a conflict when the denial covers one category", async () => {
-  const { ask, bars } = await load(PENICILLIN, NO_DRUG);
+  const { data, ask, bars } = await load(PENICILLIN, NO_DRUG);
   for (const bar of bars)
     expect(bar).toContain("Another record says “No known drug allergy”, so the records may conflict.");
-  expect(ask).toContain("Records may conflict. One says “No known drug allergy”");
+  expect(ask).toContain("Records may conflict. One says “No known drug allergy”.");
+  expect(renderDetails(data, { kind: "allergies" })).toContain("Records may conflict");
 });
 
 it("reports the wider of two denials", () => {

@@ -493,7 +493,7 @@ function AllergyDetails() {
         </Section>
       )}
       {allergies.status === "documented" && allergies.denial && (
-        <Section title="Conflicting records">
+        <Section title={allergies.denial.scope === "all" ? "Records conflict" : "Records may conflict"}>
           <p>
             {describeAllergies(allergies).detail} OrthoIntake shows the recorded allergies and does
             not decide which record is right.

@@ -255,9 +255,11 @@ function allergyAsk(chart: Chart): string {
   switch (allergies.status) {
     case "documented":
       if (allergies.denial)
-        return allergies.denial.scope === "all"
-          ? "Records conflict. One says that no allergies are known"
-          : `Records may conflict. One says “${allergies.denial.statement}”`;
+        return `${
+          allergies.denial.scope === "all"
+            ? "Records conflict. One says that no allergies are known."
+            : `Records may conflict. One says “${allergies.denial.statement}”.`
+        } ${detail.slice(detail.lastIndexOf(". ") + 2)}`;
       return `Verify the list. ${detail.slice(detail.lastIndexOf(". ") + 2)}`;
     case "none-known":
       return allergies.scope === "all"
