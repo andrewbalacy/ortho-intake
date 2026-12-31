@@ -81,6 +81,12 @@ describe("a denial in free text", () => {
     "NKA, verified",
     "None",
     "Patient denies allergies",
+    "Allergies: none known",
+    "Patient reports no allergies",
+    "Denied allergies",
+    "Not allergic to anything",
+    "Without known allergies",
+    "N.K.A.",
   ];
 
   it.each(TEXTS)("is not repeated as the status when the list has a gap: %s", async (text) => {
@@ -92,7 +98,17 @@ describe("a denial in free text", () => {
   });
 
   it("never hides an allergen", async () => {
-    for (const text of ["No known allergies except penicillin", "Nortriptyline", "Nonoxynol-9"]) {
+    for (const text of [
+      "No known allergies except penicillin",
+      "Nortriptyline",
+      "Nonoxynol-9",
+      "Penicillin, no known reaction",
+      "Penicillin allergy, no other known allergies",
+      "Penicillin (family denies)",
+      "Latex, no documented severity",
+      "No. 5 yellow dye",
+      "Без орехов",
+    ]) {
       const { bars } = await load(response([record(text)], { total: 9 }));
       for (const bar of bars) expect(bar).toContain(text);
     }
