@@ -394,6 +394,94 @@ describe("what must not go wrong on the way into the visit", () => {
     expect(facts.find((f) => f.key === "when:all")?.status).toBe("unverified");
   });
 
+  // One rule for every line about an event: "verified" is what the front desk recorded for each
+  // of the complaints it is about. Anything else that rooming chose is corrected or asked.
+  const three = (what: Array<Cause | undefined>) => {
+    let a = setSame(answers([["hand", "left"], ["knee", "left"], ["neck"]]), "no");
+    what.forEach((w, i) => w && (a = setEvent(a, `d${i + 1}`, { what: w })));
+    return entryOf(a);
+  };
+  const edit = (v: Visit, entry: DeskEntry, key: string, change: (a: DeskAnswers) => DeskAnswers) => correct(v, entry, key, change(checkOf(v, entry).answers));
+  const line = (v: Visit, entry: DeskEntry, key: string) => checkedFacts(checkOf(v, entry), entry).find((f) => f.key === key);
+
+  it("does not call a choice for joined complaints verified when it was recorded for only one of them", () => {
+    const entry = three(["twist", undefined, "none"]);
+    let v = edit(visit(), entry, "same", (a) => setSame(a, "yes"));
+    v = edit(v, entry, "what:all", (a) => setEvent(a, "all", { what: "twist" }));
+    v = verify(edit(v, entry, "places", (a) => pickPart(a, "neck")), entry);
+    expect(line(v, entry, "what:all")).toMatchObject({ text: "Twist", status: "corrected", wrote: "Left hand: twist" });
+  });
+
+  it("does not call an untouched line corrected after every registered place was replaced", () => {
+    const entry = three(["none", undefined, "twist"]);
+    let v = edit(visit(), entry, "places", (a) => pickPart(a, "knee", "left"));
+    v = edit(v, entry, "places", (a) => pickPart(a, "neck"));
+    v = edit(v, entry, "places", (a) => pickPart(a, "hip", "right", true)); // may be given the neck's number
+    v = edit(v, entry, "places", (a) => pickPart(a, "hand", "left"));
+    expect(line(v, entry, "what:all")).toMatchObject({ text: "No known injury", status: "unverified" });
+    expect(line(verify(v, entry), entry, "what:all")?.status).toBe("verified");
+  });
+
+  it("does not compare a new place with the registered one whose number it took", () => {
+    const entry = three(["fall", undefined, "twist"]);
+    let v = edit(visit(), entry, "places", (a) => pickPart(a, "neck"));
+    v = edit(v, entry, "places", (a) => pickPart(a, "hip", "right"));
+    v = edit(v, entry, "what:d3", (a) => setEvent(a, "d3", { what: "impact" }));
+    expect(checkOf(v, entry).answers.complaints.at(-1)).toMatchObject({ id: "d3", part: "hip" });
+    expect(line(v, entry, "what:d3")).toMatchObject({ status: "asked" });
+  });
+
+  it("holds the rule through random edits, joins, removals and additions", () => {
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const one = <T,>(list: readonly T[]) => list[random(list.length)];
+    const parts = ["hand", "knee", "neck", "wrist"] as const;
+    const press = (a: DeskAnswers, part: string, extra?: true) => pickPart(a, part, part === "neck" ? undefined : "left", extra);
+    const whats = ["fall", "twist", "none", "unsure"] as const;
+    let compared = 0;
+    for (let run = 0; run < 3000; run++) {
+      let a: DeskAnswers = { complaints: [], events: {} };
+      for (const p of parts.slice(0, 1 + random(3))) a = press(a, p);
+      if (a.complaints.length > 1) a = setSame(a, one(["yes", "no", "unsure"]));
+      for (const s of desk.scopesOf(a)) if (random(5)) a = setEvent(a, s, { what: one(whats) });
+      const entry = entryOf(a);
+      const said = (part: string) => {
+        const c = a.complaints.find((x) => x.part === part);
+        return c && (a.same === "no" && a.complaints.length > 1 ? a.events[c.id]?.what : a.events.all?.what);
+      };
+      let v = visit();
+      let chose = false; // whether rooming has chosen any cause at all
+      for (let i = 0; i < 6; i++) {
+        const now = checkOf(v, entry).answers;
+        const kind = random(3);
+        if (kind === 0 && desk.mainOf(now).length > 1) v = edit(v, entry, "same", (x) => setSame(x, one(["yes", "no", "unsure"])));
+        else if (kind === 1 && desk.mainOf(now).length) {
+          const scope = one(desk.scopesOf(now));
+          v = edit(v, entry, `what:${scope}`, (x) => setEvent(x, scope, { what: one(whats) }));
+          chose = true;
+        } else {
+          const part = one(parts);
+          v = edit(v, entry, "places", (x) => press(x, part, a.complaints.some((c) => c.part === part) ? undefined : true));
+        }
+      }
+      const { answers: end } = checkOf(v, entry);
+      for (const f of checkedFacts(checkOf(v, entry), entry).filter((x) => x.key.startsWith("what:") && !x.open)) {
+        const scope = f.key.slice(5);
+        const about = desk.mainOf(end).filter((c) => scope === "all" || c.id === scope).map((c) => said(c.part));
+        const { what } = end.events[scope];
+        // One event was recorded for the whole visit, or one for each complaint.
+        const recorded = (scope === "all" && a.events.all?.what === what) || (about.length > 0 && about.every((x) => x === what));
+        const plain = f.status === "verified" || f.status === "unverified";
+        compared++;
+        if (plain && chose && end.events[scope].rooming?.includes("what")) expect(recorded).toBe(true);
+        if (!chose && about.every((x) => x === undefined || x === what)) expect(f.status === "corrected" && recorded).toBe(false);
+        if (f.status === "corrected") expect(f.wrote).not.toBe("nothing about this");
+      }
+      expect(isVisit(JSON.parse(JSON.stringify(v)))).toBe(true);
+    }
+    expect(compared).toBeGreaterThan(1000);
+  });
+
   it("does not call a place that was removed and added again a correction", () => {
     const entry = entryOf(ELEANOR);
     let v = correct(visit(), entry, "places", pickPart(ELEANOR, "knee", "left"));

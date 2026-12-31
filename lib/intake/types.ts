@@ -122,7 +122,8 @@ export interface DeskAnswers {
   words?: string; // the reason for the visit as it was written down
   complaints: Complaint[];
   same?: YesNo; // whether one incident caused them all
-  events: Record<string, { what?: Cause; when?: Began }>; // "all", or one for each separate complaint
+  // "rooming" names what the medical assistant chose, so that it is known wherever the event goes.
+  events: Record<string, { what?: Cause; when?: Began; rooming?: Array<"what" | "when"> }>; // "all", or one for each separate complaint
   seen?: YesNo;
   seenAt?: SeenAt;
   seenWhen?: Began;
