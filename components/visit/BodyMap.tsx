@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { drawingOf, drawingsFor, SYMPTOMS, type Zone } from "@/lib/intake/body/drawings";
@@ -80,7 +80,12 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
       tray.current?.scrollIntoView({ block: "nearest" });
     });
   };
-  const toTray = () => requestAnimationFrame(() => tray.current?.focus());
+  // With the same update that changes the answers, so that a fast key press is never lost.
+  const [focused, setFocused] = useState(0);
+  const toTray = () => setFocused((n) => n + 1);
+  useLayoutEffect(() => {
+    if (focused) tray.current?.focus();
+  }, [focused]);
 
   function place(at: [number, number], zone?: Zone, on = view) {
     if (aiming && now) {

@@ -334,6 +334,10 @@
   }
 }
 @media (width < 360px) {
+  .body-name .chip {
+    padding: 0 10px;
+    font-size: 14px;
+  }
   .body-views .chip {
     padding: 0 3px;
     font-size: 13px;
@@ -345,9 +349,8 @@
     scroll-padding-bottom: 72px; /* the buttons that stay at the bottom */
   }
   .body-map .body-stage {
-    flex: none;
-    height: 26dvh;
-    min-height: 156px;
+    flex: 0 1 26dvh; /* gives way when the names need another row */
+    min-height: 130px;
   }
   .body-drawing {
     touch-action: pan-y;

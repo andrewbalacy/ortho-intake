@@ -38,6 +38,8 @@ async function screen(page: Page, x: number, y: number) {
     return { x: p.x, y: p.y };
   }, [x, y]);
 }
+// Fonts are drawn a little wider on some systems. A layout that only just fits is not enough.
+const widerLetters = (page: Page) => page.addStyleTag({ content: "* { letter-spacing: 0.4px }" });
 const tap = async (page: Page, x: number, y: number) => {
   const p = await screen(page, x, y);
   await page.mouse.click(p.x, p.y);
@@ -325,6 +327,7 @@ test("a name is only accepted while it is on the screen", async ({ page }) => {
 for (const [width, height] of [[844, 390], [640, 360]]) test(`a phone on its side, ${width} by ${height}, shows the drawing and the answers together`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   await start(page, "sim-k4", "Knee", "Left");
+  await widerLetters(page);
   await openMap(page);
   await tap(page, 104, 206);
   for (const name of ["Pain", "Remove", "Done"]) await expect(map(page).getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
@@ -354,6 +357,7 @@ for (const width of [320, 390])
     test("the map fits, with large targets and no scrolling", async ({ page }) => {
       for (const [who, region, side] of [["sim-k4", "Knee", "Left"], ["sim-l1", "Low back", undefined], ["sim-w2", "Hand or fingers", "Left"], ["sim-s1", "Shoulder", "Right"], ["sim-k3", "Knee", "Both"]] as const) {
         await start(page, who, region, side);
+        await widerLetters(page);
         await openMap(page);
         if (side === "Both") {
           await say(page, "Left");
