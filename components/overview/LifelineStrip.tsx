@@ -40,6 +40,12 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
             {Condition ? plural(listed, "condition") : "conditions unavailable"}
             {gap && ` (${gap})`}
           </small>
+          {gapLabel(chart, "Encounter") && (
+            <small>
+              <StatusGlyph kind="unknown" />
+              Encounter list {gapLabel(chart, "Encounter")}
+            </small>
+          )}
           {pins.length > 0 && (
             <small>
               <CategoryIcon of="orthopedics" />

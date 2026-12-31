@@ -290,23 +290,21 @@ function allergyAsk(chart: Chart): string {
 export function dataSummary(chart: Chart) {
   const failed = RESOURCE_TYPES.filter((t) => retrievalOf(chart, t) === "failed");
   const empty = RESOURCE_TYPES.filter((t) => retrievalOf(chart, t) === "empty");
-  const limited = chart.limits.Encounter !== undefined;
   const gap = (
     [
       ["conditions", gapLabel(chart, "Condition")],
       ["allergies", gapLabel(chart, "AllergyIntolerance")],
+      ["encounters", gapLabel(chart, "Encounter")],
     ] as const
   )
     .filter(([, label]) => label)
     .map((part) => part.join(" "))
     .join(", ");
-  const kind = failed.length ? "failed" : gap || limited || empty.length ? "unknown" : "retrieved";
+  const kind = failed.length ? "failed" : gap || empty.length ? "unknown" : "retrieved";
   const title = failed.length
     ? `${failed.length} of 4 requests failed`
     : gap
-      ? `4 requests worked, ${gap}${limited ? ", encounters cut at the limit" : ""}`
-      : limited
-      ? "4 requests worked, encounters cut at the limit"
+      ? `4 requests worked, ${gap}`
       : empty.length
         ? `4 requests worked, ${empty.length} came back empty`
         : "4 requests worked";
