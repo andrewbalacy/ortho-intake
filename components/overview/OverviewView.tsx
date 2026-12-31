@@ -126,9 +126,12 @@ function Overview() {
               The request failed, so past visits are unknown.
             </StateMessage>
           ) : last === null ? (
-            <StateMessage kind="unknown" title="No dated encounter on file">
-              The request worked. This does not mean no care took place.
-            </StateMessage>
+            <>
+              <StateMessage kind="unknown" title="No dated encounter on file">
+                The request worked. This does not mean no care took place.
+              </StateMessage>
+              <LimitNote chart={chart} />
+            </>
           ) : (
             <>
               <SelectButton selection={record("Encounter", b.lastVisit!)} className="visit-hero">

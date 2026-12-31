@@ -26,7 +26,6 @@ export interface Chart {
     AllergyIntolerance: FHIRAllergyIntolerance[] | null;
   };
   errors: Partial<Record<ResourceType, string>>;
-  limits: Partial<Record<ResourceType, number>>; // request limits that were reached
   gaps: Partial<Record<ResourceType, ListGap>>; // lists that are, or may be, incomplete
 }
 
@@ -45,8 +44,11 @@ export function buildChart(data: ChartData): Chart {
       Encounter: encounters.error,
       AllergyIntolerance: allergies.error,
     },
-    limits: { Encounter: encounters.limit },
-    gaps: { Condition: conditions.gap, AllergyIntolerance: allergies.gap },
+    gaps: {
+      Condition: conditions.gap,
+      Encounter: encounters.gap,
+      AllergyIntolerance: allergies.gap,
+    },
   };
 }
 
@@ -55,16 +57,15 @@ export function buildChart(data: ChartData): Chart {
 export function limitNote(chart: Chart, type: ResourceType): string | undefined {
   if (type === "Condition") return gapNote(chart, type, "condition");
   if (type === "AllergyIntolerance") return gapNote(chart, type, "allergy record");
-  const limit = chart.limits[type];
-  return limit === undefined
-    ? undefined
-    : `${plural(chart.records[type]!.length, type.toLowerCase())} retrieved, and each request stops at ${limit}. Others may exist, including later ones.`;
+  if (type !== "Encounter") return undefined;
+  const note = gapNote(chart, type, "encounter");
+  return note && `${note} A missing encounter may be later than those shown.`;
 }
 
 // Says whether more records are known to exist or only might, and how that is known.
 function gapNote(
   { gaps, records }: Chart,
-  type: "Condition" | "AllergyIntolerance",
+  type: "Condition" | "Encounter" | "AllergyIntolerance",
   noun: string,
 ): string | undefined {
   const gap = gaps[type];

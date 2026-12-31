@@ -100,13 +100,6 @@ export async function fetchPatientList(): Promise<{
   return { patients: scored, defaultPatientId };
 }
 
-// A full page, or a link to another one, means the server may hold more.
-function reachedLimit(bundle: FHIRBundle<unknown>, limit: number): boolean {
-  return (
-    (bundle.entry ?? []).length >= limit || (bundle.link ?? []).some((l) => l.relation === "next")
-  );
-}
-
 // Reads whether the list may be cut off, then drops anything that is not one of its records.
 function checked<T extends { resourceType: string }>(
   result: PromiseSettledResult<FHIRBundle<T>>,
@@ -150,6 +143,7 @@ export async function fetchChart(patientId?: string): Promise<ChartData> {
   );
   const conditionGap = checked(conditionsResult, "Condition", CONDITION_FETCH_COUNT);
   const allergyGap = checked(allergiesResult, "AllergyIntolerance", ALLERGY_FETCH_COUNT);
+  const encounterGap = checked(encountersResult, "Encounter", ENCOUNTER_FETCH_COUNT);
 
   // null marks a failed request, which is not an empty chart.
   const conditions =
@@ -165,14 +159,7 @@ export async function fetchChart(patientId?: string): Promise<ChartData> {
     patient,
     conditions: { ...toGroup(conditionsResult), gap: conditionGap },
     allergies: { ...toGroup(allergiesResult), gap: allergyGap },
-    encounters: {
-      ...toGroup(encountersResult),
-      limit:
-        encountersResult.status === "fulfilled" &&
-        reachedLimit(encountersResult.value, ENCOUNTER_FETCH_COUNT)
-          ? ENCOUNTER_FETCH_COUNT
-          : undefined,
-    },
+    encounters: { ...toGroup(encountersResult), gap: encounterGap },
     intake: {
       patient: transformPatient(patient, latestEncounter),
       conditions,
