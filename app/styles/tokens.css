@@ -1,104 +1,189 @@
-/* The only place colours are defined: one set of names, two modes. Components use the
+/* The only place colors, spacing, corners and type sizes are defined. Components use the
    names, so a change here reaches every view.
 
-   Deep teal and mint carry the brand and selection. Blue, violet and coral tell encounter
-   classes apart. Amber means missing or unknown, red means a failed request. Each of
-   these is always paired with a shape and with words. */
+   Color has three separate jobs:
+   - Brand (--action, --selected): deep teal and mint, for selection and main actions only.
+   - Category (--cat-*): what kind of record something is. Shown on icons.
+   - Status (--status-*): what is known about it. Shown on status symbols, beside words.
+   A category color never stands for a status, nor a status color for a category. */
 
 :root {
-  /* Dark */
+  /* Spacing, named by size */
+  --space-4: 4px; /* inside a label or tag */
+  --space-8: 8px; /* closely related elements */
+  --space-12: 12px; /* compact rows, gaps between cards */
+  --space-16: 16px; /* padding inside a component */
+  --space-24: 24px; /* between sections */
+  --space-32: 32px; /* between major areas */
+
+  /* Corners */
+  --corner-small: 6px; /* tags, icon tiles */
+  --corner: 12px; /* controls, rows */
+  --corner-large: 24px; /* cards, menus, sheets */
+
+  /* Control heights */
+  --control: 36px;
+  --row: 48px;
+
+  /* Type: size and line height */
+  --type-display: 60px/62px; /* the patient's name */
+  --type-title: 40px/46px;
+  --type-name: 18px/24px;
+  --type-heading: 20px/28px;
+  --type-finding: 16px/24px;
+  --type-body: 15px/23px;
+  --type-support: 14px/20px;
+  --type-meta: 13px/18px;
+
+  /* Shell */
+  --nav-expanded: 236px;
+  --nav-collapsed: 88px;
+  --directory: 268px;
+  --details-width: 400px;
+
+  /* Dark: near-black teal, with each level a step lighter than the one under it */
   color-scheme: dark;
   --canvas: #061a1b;
+  --side: #0c2627;
   --card: #0c2627;
-  --edge: transparent; /* outline of cards and controls that sit on the canvas */
   --field: #123233;
-  --hover: #1a4041;
-  --selected: #17413f;
-  --line: #1f4040;
+  --hover: #163a3b;
+  --selected: #1b4a49;
+  --line: #1c3c3d;
+  --edge: #1c3c3d; /* outline of cards and controls */
   --ink: #eefaf4;
   --muted: #9fbdb5;
   --action: #b9f4d5;
   --on-action: #06292a;
-  --focus: #ffffff;
+  --focus: #b9f4d5;
+  --shadow: 0 16px 40px #0007;
 
-  --briefing: #134a4c;
-  --orthopedic: #123b3a;
-  --orthopedic-ink: #b9f4d5;
+  --cat-brand: #b9f4d5;
+  --cat-patients: #8ab4ff;
+  --cat-conditions: #b9a3ff;
+  --cat-orthopedics: #63dcb0;
+  --cat-allergies: #ffcd7a;
+  --cat-encounters: #7fc4ff;
+  --cat-history: #a3a9ff;
+  --cat-fhir: #58d0dc;
+  /* Reserved. OrthoIntake does not request these yet, so nothing uses them. */
+  --cat-medications: #d8a3cf;
+  --cat-vitals: #ff9db1;
+  --cat-imaging: #9fb2d6;
+  --cat-procedures: #a9b6c3;
 
-  --documented: #b9f4d5;
-  --unknown: #ffc76b;
-  --failed: #ff9e92;
-  --retrieved: #8be3b4;
+  --status-retrieved: #86d9a0;
+  --status-unknown: #ffb068;
+  --status-failed: #ff9187;
+  --status-quiet: #9cafac; /* not requested, resolved or inactive */
+  --status-active: #e9f0ee;
 
-  --allergy-documented: #b9f4d5;
-  --on-allergy-documented: #07292a;
-  --allergy-unknown: #ffc76b;
-  --on-allergy-unknown: #2f1c00;
-  --allergy-failed: #ff9e92;
-  --on-allergy-failed: #3d0b05;
+  --json-key: #8fd3dc;
+  --json-string: #e9f0ee;
+  --json-other: #b9a3ff;
+  --json-hit: #1d4540;
+  --year-marker: #b9f4d514;
 
-  --ambulatory: #8fbcff;
-  --inpatient: #b7a6ff;
-  --emergency: #ffa48f;
-
-  --json-key: #c3b5ff;
-  --json-string: #b9f4d5;
-  --json-other: #9cc4ff;
-  --json-hit: #1c4a4b;
-  --year-marker: #b9f4d51c;
+  --raise: none; /* cards sit just above the canvas */
+  --allergy: #ffc76b;
+  --allergy-edge: #ffc76b;
+  --allergy-ink: #2f1c00;
+  --visit-ambulatory: #8fbcff;
+  --visit-inpatient: #b7a6ff;
+  --visit-emergency: #f7a8cf;
+  --visit-other: #a3bab4;
+  --stage: #134a4c;
+  --stage-ink: #eefff7;
+  --stage-muted: #b3dccd;
+  --stage-line: #2a6163;
+  --stage-hover: #1b5759;
+  --stage-ortho: #b9f4d5;
+  --lifeline: #0a2223; /* the ground of the timeline */
+  --raised: #123132; /* a panel on that ground */
+  --fill: #b9f4d5;
+  --on-fill: #06292a;
 }
 
 [data-mode="light"] {
+  /* Light: a neutral canvas and white surfaces, with mint kept for what is selected */
   color-scheme: light;
-  --canvas: #f8fbfa;
+  --canvas: #faf9f3;
+  --side: #0f4f51;
   --card: #ffffff;
-  --edge: #e0ebe6;
-  --field: #f1f7f4;
-  --hover: #e7f3ed;
-  --selected: #d9f4e7;
-  --line: #e0ebe6;
+  --field: #edf6ef;
+  --hover: #e4f3ea;
+  --selected: #cdf0de;
+  --line: #e3ebe2;
+  --edge: #dfe8de;
   --ink: #07292a;
-  --muted: #47635f;
+  --muted: #47615e;
   --action: #0f5f5e;
   --on-action: #ffffff;
-  --focus: #07292a;
+  --focus: #0f5f5e;
+  --shadow: 0 16px 40px #12272a26;
 
-  --briefing: #0f4f51;
-  --orthopedic: #eaf8f1;
-  --orthopedic-ink: #0c5f5c;
+  --cat-brand: #0f5557;
+  --cat-patients: #2563eb;
+  --cat-conditions: #7340d8;
+  --cat-orthopedics: #08704f;
+  --cat-allergies: #8f6400;
+  --cat-encounters: #0272a8;
+  --cat-history: #4f46d8;
+  --cat-fhir: #0b7285;
+  --cat-medications: #94458a;
+  --cat-vitals: #be2d52;
+  --cat-imaging: #4c6291;
+  --cat-procedures: #556371;
 
-  --documented: #0c5f5c;
-  --unknown: #8a5200;
-  --failed: #b3261e;
-  --retrieved: #0f6b45;
+  --status-retrieved: #237a3b;
+  --status-unknown: #a84b00;
+  --status-failed: #b3261e;
+  --status-quiet: #566465;
+  --status-active: #101e1f;
 
-  --allergy-documented: #bdf0d8;
-  --allergy-unknown: #ffdb9e;
-  --allergy-failed: #ffc4bb;
+  --json-key: #0b6474;
+  --json-string: #101e1f;
+  --json-other: #7340d8;
+  --json-hit: #c9f1de;
+  --year-marker: #0f55570f;
 
-  --ambulatory: #3f78e0;
-  --inpatient: #7a62e0;
-  --emergency: #d9553c;
-
-  --json-key: #5a3fc0;
-  --json-string: #0c5f5c;
-  --json-other: #2453cf;
-  --json-hit: #b9f4d5;
-  --year-marker: #0f5f5e14;
+  --raise: 0 2px 4px #07292a08, 0 14px 36px #07292a0f;
+  --allergy: #ffd184;
+  --allergy-edge: #ffd184;
+  --allergy-ink: #2f1c00;
+  --visit-ambulatory: #2f66d0;
+  --visit-inpatient: #6d4fd6;
+  --visit-emergency: #b8327a;
+  --visit-other: #556764;
+  --stage: #0f4f51;
+  --stage-ink: #eefff7;
+  --stage-muted: #b9ddd0;
+  --stage-line: #2b6769;
+  --stage-hover: #1a5d5f;
+  --stage-ortho: #b9f4d5;
+  --lifeline: #dcf4e7;
+  --raised: #ffffff;
+  --fill: #0f5f5e;
+  --on-fill: #ffffff;
 }
 
-/* The briefing is deep teal in both modes, so everything inside it uses the dark set. */
-.briefing {
-  --edge: transparent;
-  --ink: #ffffff;
-  --muted: #bfe0d6;
-  --line: #ffffff24;
-  --hover: #ffffff14;
-  --selected: #ffffff21;
-  --field: #ffffff14;
-  --action: #b9f4d5;
-  --focus: #ffffff;
-  --documented: #b9f4d5;
-  --unknown: #ffc76b;
-  --failed: #ffb0a6;
+[data-nav="expanded"] {
+  --nav: var(--nav-expanded);
+}
+[data-nav="collapsed"] {
+  --nav: var(--nav-collapsed);
+}
+
+/* Large type steps down with the window. */
+@media (width < 1180px) {
+  :root {
+    --type-display: 48px/52px;
+    --type-title: 34px/40px;
+  }
+}
+@media (width < 760px) {
+  :root {
+    --type-display: 42px/46px;
+    --type-title: 30px/36px;
+  }
 }

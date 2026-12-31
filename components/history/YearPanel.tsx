@@ -1,26 +1,45 @@
 "use client";
 
-import { Swatch, swatchClass } from "@/components/chart/ClassSwatch";
+import { VisitRow } from "@/components/overview/parts";
 import SelectButton from "@/components/chart/SelectButton";
-import { Icon } from "@/components/ui/Icon";
+import { CategoryIcon, Icon, type Category } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import { record, type Chart } from "@/lib/chart/chart";
-import { className, eventDate, nameOf, summaryOf } from "@/lib/chart/resources";
-import { describeYear, openBefore, recordsIn, type Timeline } from "@/lib/chart/timeline";
+import { eventDate } from "@/lib/chart/resources";
+import {
+  describeYear,
+  openBefore,
+  recordsIn,
+  type Timeline,
+  type YearRecords,
+} from "@/lib/chart/timeline";
 import { formatDate, plural, yearOf } from "@/lib/dates";
 import { conditionName } from "@/lib/fhir/transforms";
 
 interface Props {
   chart: Chart;
   timeline: Timeline;
+  open: boolean;
+  onToggle: () => void;
+  hidden?: YearRecords; // the same year before filters
   onYear: (year: number) => void;
 }
 
 // Everything retrieved that is dated in one year.
-export default function YearPanel({ chart, timeline, onYear }: Props) {
+export default function YearPanel({
+  chart,
+  timeline,
+  open: shown,
+  onToggle,
+  hidden,
+  onYear,
+}: Props) {
   const { year, recordedYears } = timeline;
   const { encounters, onsets, ends } = recordsIn(timeline, year);
   const open = openBefore(chart, year);
+  const total = (y?: YearRecords) =>
+    y ? y.encounters.length + y.onsets.length + y.ends.length : 0;
+  const filtered = total(hidden) - total({ encounters, onsets, ends });
   const { Encounter, Condition } = chart.records;
   const death = chart.intake.patient.death?.date;
 
@@ -54,60 +73,73 @@ export default function YearPanel({ chart, timeline, onYear }: Props) {
           <p>{describeYear(timeline, year)}</p>
         </div>
         <YearStep direction="next" year={recordedYears.find((y) => y > year)} onYear={onYear} />
+        <button
+          type="button"
+          className="icon-button year-toggle"
+          aria-expanded={shown}
+          aria-label="Year details"
+          title={shown ? "Hide year details" : "Show year details"}
+          onClick={onToggle}
+        >
+          <Icon name="down" />
+        </button>
       </div>
+      {shown && (
+        <div className="year-body">
+          {filtered > 0 && (
+            <p className="muted">
+              {filtered} dated {filtered === 1 ? "entry" : "entries"} hidden by filters.
+            </p>
+          )}
 
-      <YearGroup title="Encounters" items={encounters}>
-        {(i) => (
-          <li key={i}>
-            <SelectButton selection={record("Encounter", i)}>
-              <Swatch pattern={swatchClass(Encounter![i])} />
-              <span>
-                {nameOf("Encounter", Encounter![i])}
-                <small>
-                  {summaryOf("Encounter", Encounter![i])}, {className(Encounter![i]).toLowerCase()}
-                </small>
-              </span>
-            </SelectButton>
-          </li>
-        )}
-      </YearGroup>
-      <YearGroup title="Onset recorded" items={onsets}>
-        {conditionRow("onset")}
-      </YearGroup>
-      <YearGroup title="End recorded" items={ends}>
-        {conditionRow("abatement")}
-      </YearGroup>
+          <YearGroup title="Encounters" icon="encounters" items={encounters}>
+            {(i) => (
+              <li key={i}>
+                <VisitRow chart={chart} index={i} />
+              </li>
+            )}
+          </YearGroup>
+          <YearGroup title="Onset recorded" icon="conditions" items={onsets}>
+            {conditionRow("onset")}
+          </YearGroup>
+          <YearGroup title="End recorded" icon="conditions" items={ends}>
+            {conditionRow("abatement")}
+          </YearGroup>
 
-      {!Encounter && (
-        <StateMessage kind="failed" title="Encounters unavailable">
-          The request failed, so this year may be incomplete.
-        </StateMessage>
-      )}
-      {!Condition && (
-        <StateMessage kind="failed" title="Conditions unavailable">
-          The request failed, so this year may be incomplete.
-        </StateMessage>
-      )}
-      {!recordedYears.includes(year) && (
-        <p className="muted">
-          No retrieved records are dated {year}. That does not mean no care took place.
-        </p>
-      )}
-      {yearOf(death) === year && (
-        <p className="muted">The Patient record gives a date of death of {formatDate(death!)}.</p>
-      )}
+          {!Encounter && (
+            <StateMessage kind="failed" title="Encounters unavailable">
+              The request failed, so this year may be incomplete.
+            </StateMessage>
+          )}
+          {!Condition && (
+            <StateMessage kind="failed" title="Conditions unavailable">
+              The request failed, so this year may be incomplete.
+            </StateMessage>
+          )}
+          {!recordedYears.includes(year) && (
+            <p className="muted">
+              No retrieved records are dated {year}. That does not mean no care took place.
+            </p>
+          )}
+          {yearOf(death) === year && (
+            <p className="muted">
+              The Patient record gives a date of death of {formatDate(death!)}.
+            </p>
+          )}
 
-      {open.length > 0 && (
-        <details className="disclosure">
-          <summary>
-            {plural(open.length, "condition")} with an earlier onset and no end by {year}
-          </summary>
-          <p className="fine">
-            Listed from recorded dates only. The records do not show whether these were present
-            during {year}.
-          </p>
-          <ul className="rows">{open.map(conditionRow("onset", "Onset "))}</ul>
-        </details>
+          {open.length > 0 && (
+            <details className="disclosure">
+              <summary>
+                {plural(open.length, "condition")} with an earlier onset and no end by {year}
+              </summary>
+              <p className="fine">
+                Listed from recorded dates only. The records do not show whether these were present
+                during {year}.
+              </p>
+              <ul className="rows">{open.map(conditionRow("onset", "Onset "))}</ul>
+            </details>
+          )}
+        </div>
       )}
     </div>
   );
@@ -115,10 +147,12 @@ export default function YearPanel({ chart, timeline, onYear }: Props) {
 
 function YearGroup({
   title,
+  icon,
   items,
   children,
 }: {
   title: string;
+  icon: Category;
   items: number[];
   children: (index: number) => React.ReactNode;
 }) {
@@ -126,6 +160,7 @@ function YearGroup({
   return (
     <section className="details-section">
       <h3>
+        <CategoryIcon of={icon} />
         {title} <span>{items.length}</span>
       </h3>
       <ul className="rows">{items.map((i) => children(i))}</ul>
@@ -146,7 +181,7 @@ function YearStep({
   return (
     <button
       type="button"
-      className="round"
+      className="icon-button"
       disabled={year === undefined}
       aria-label={
         year === undefined ? `No ${none} year with records` : `${side} year with records, ${year}`

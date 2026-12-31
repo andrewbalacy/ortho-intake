@@ -18,6 +18,8 @@ export default function Modal({ label, className, onClose, children }: Props) {
     const dialog = ref.current!;
     const opener = document.activeElement;
     dialog.showModal();
+    // Ready to type, except where that would raise a keyboard over the list.
+    if (!matchMedia("(pointer: coarse)").matches) dialog.querySelector("input")?.focus();
     return () => {
       dialog.close();
       if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });

@@ -1,7 +1,7 @@
-import IntakeView from "@/components/intake/IntakeView";
+import OverviewView from "@/components/overview/OverviewView";
 import { fetchChart } from "@/lib/fhir/service";
 
-export default async function PatientIntakePage({
+export default async function ChartOverviewPage({
   searchParams,
 }: {
   searchParams: Promise<{ patient?: string }>;
@@ -9,5 +9,5 @@ export default async function PatientIntakePage({
   const { patient } = await searchParams;
 
   // Without a URL param, the service falls back to its default patient.
-  return <IntakeView data={await fetchChart(patient)} />;
+  return <OverviewView data={await fetchChart(patient)} />;
 }

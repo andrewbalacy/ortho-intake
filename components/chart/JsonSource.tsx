@@ -60,7 +60,13 @@ export default function JsonSource({ label, resource, highlight = [] }: Props) {
   }, [target]);
 
   return (
-    <pre ref={box} tabIndex={0} role="region" aria-label={`Source JSON for ${label}`} className="json">
+    <pre
+      ref={box}
+      tabIndex={0}
+      role="region"
+      aria-label={`Source JSON for ${label}`}
+      className="json"
+    >
       {lines.map((line, i) => (
         <span
           key={i}

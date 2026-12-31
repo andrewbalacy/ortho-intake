@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Host_Grotesk } from "next/font/google";
+import { LAYOUT_SCRIPT } from "@/lib/layout";
 import { MODE_SCRIPT } from "@/lib/mode";
 import "./globals.css";
 
@@ -20,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // The script below may change data-mode before React starts, so the two can differ.
+    // The script below may set the mode and layout before React starts, so the two can differ.
     <html
       lang="en"
       data-mode="dark"
@@ -28,7 +29,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${MODE_SCRIPT};${LAYOUT_SCRIPT}` }} />
       </head>
       <body>{children}</body>
     </html>

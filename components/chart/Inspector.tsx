@@ -4,11 +4,19 @@ import { useState } from "react";
 import Link from "next/link";
 import { useShell } from "@/components/layout/ShellContext";
 import { viewHref } from "@/components/layout/views";
-import { Icon } from "@/components/ui/Icon";
+import { useLayout } from "@/components/layout/useLayout";
+import {
+  CATEGORY_OF,
+  CategoryIcon,
+  Icon,
+  StatusGlyph,
+  VisitIcon,
+  type Category,
+} from "@/components/ui/Icon";
 import RetryButton from "@/components/ui/RetryButton";
-import { StatusGlyph } from "@/components/ui/Icon";
 import {
   allergyKind,
+  conditionKind,
   limitNote,
   record,
   retrievalOf,
@@ -29,12 +37,14 @@ import {
   usageOf,
 } from "@/lib/chart/resources";
 import { formatDate, plural } from "@/lib/dates";
+import { DETAILS_WIDTH, setLayout } from "@/lib/layout";
 import { describeAllergies } from "@/lib/fhir/allergies";
 import { conditionName, encounterReason, isListedCondition } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { useChart } from "./ChartContext";
 import FieldList from "./FieldList";
 import JsonSource from "./JsonSource";
+import { swatchClass } from "@/lib/chart/visitClass";
 import { Chip, retrievalStatus } from "./RetrievalChip";
 import SelectButton from "./SelectButton";
 
@@ -56,7 +66,12 @@ export default function Inspector({ selection }: { selection: Selection }) {
   if (selection.kind === "source") return <SourceDetails type={selection.type} />;
   if (!chart.records[selection.type]?.[selection.index]) {
     return (
-      <Details kind={selection.type} title="Unavailable" badge={<Chip kind="failed">Request failed</Chip>}>
+      <Details
+        icon={CATEGORY_OF[selection.type]}
+        kind={selection.type}
+        title="Unavailable"
+        badge={<Chip kind="failed">Request failed</Chip>}
+      >
         <Limits items={[FAILED]} />
       </Details>
     );
@@ -67,6 +82,7 @@ export default function Inspector({ selection }: { selection: Selection }) {
 // ---- Layout
 
 interface DetailsProps {
+  icon: Category;
   kind: string;
   title: string;
   badge?: React.ReactNode;
@@ -74,22 +90,27 @@ interface DetailsProps {
 }
 
 // The header every details panel shares, with its way back and its way out.
-export function Details({ kind, title, badge, children }: DetailsProps) {
+export function Details({ icon, kind, title, badge, children }: DetailsProps) {
   return (
     <>
       <DetailsToolbar />
       <header className="details-head">
-        <p>{kind}</p>
-        <h2>{title}</h2>
-        {badge}
+        <CategoryIcon of={icon} tile />
+        <div>
+          <p>{kind}</p>
+          <h2>{title}</h2>
+        </div>
+        {badge && <div className="chips">{badge}</div>}
       </header>
       {children}
     </>
   );
 }
 
+// Expanding makes the panel wider, or taller where it rises from the bottom.
 export function DetailsToolbar() {
-  const { canGoBack, back, close } = useChart();
+  const { chart, canGoBack, back, close } = useChart();
+  const expanded = useLayout().detailsWidth >= DETAILS_WIDTH.expanded;
   return (
     <div className="details-bar">
       {canGoBack ? (
@@ -98,11 +119,28 @@ export function DetailsToolbar() {
           Back
         </button>
       ) : (
-        <span />
+        <span className="details-bar-title">Details</span>
       )}
-      <button type="button" className="button details-close" onClick={close}>
-        Close
-        <span className="sr-only"> details</span>
+      <span className="details-patient">{chart.intake.patient.name}</span>
+      <button
+        type="button"
+        className="icon-button"
+        aria-pressed={expanded}
+        aria-label="Expand details"
+        title={expanded ? "Standard size" : "Expand"}
+        onClick={() =>
+          setLayout({ detailsWidth: expanded ? DETAILS_WIDTH.standard : DETAILS_WIDTH.expanded })
+        }
+      >
+        <Icon name={expanded ? "shrink" : "expand"} />
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Close details"
+        title="Close (Esc)"
+        onClick={close}
+      >
         <Icon name="close" />
       </button>
     </div>
@@ -118,11 +156,34 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+// Technical context stays one press away from the finding it explains.
+function Technical({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="disclosure technical">
+      <summary>
+        <span>
+          {title}
+          <small>{note}</small>
+        </span>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 function Limits({ items }: { items: Array<string | false | undefined> }) {
   const shown = items.filter((item) => typeof item === "string");
   if (shown.length === 0) return null;
   return (
-    <Section title="Limits">
+    <Section title="Keep in mind">
       <ul className="limits">
         {shown.map((item) => (
           <li key={item}>{item}</li>
@@ -207,13 +268,19 @@ function RecordDetails({ type, index }: { type: ResourceType; index: number }) {
   const { badge, facts, limits } = supporting(chart, type, index);
 
   return (
-    <Details kind={type} title={selectionTitle(chart, record(type, index))} badge={badge}>
+    <Details
+      icon={CATEGORY_OF[type]}
+      kind={type}
+      title={selectionTitle(chart, record(type, index))}
+      badge={badge}
+    >
       {facts.length > 0 && (
         <Section title="Supporting information">
           <Facts rows={facts} />
         </Section>
       )}
-      <Section title="Extracted values">
+      <Limits items={limits} />
+      <Technical title="Where each value came from" note={plural(fields.length, "field")}>
         <FieldList
           fields={fields}
           selected={field}
@@ -236,9 +303,10 @@ function RecordDetails({ type, index }: { type: ResourceType; index: number }) {
             />
           )}
         </details>
-      </Section>
-      <RetrievalSection type={type} index={index} />
-      <Limits items={limits} />
+      </Technical>
+      <Technical title="Retrieval" note="Succeeded">
+        <RetrievalSection type={type} index={index} />
+      </Technical>
       <OpenInExplorer type={type} index={index} />
     </Details>
   );
@@ -297,8 +365,13 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
   return {
     badge: (
       <>
-        <Chip kind={listed ? "documented" : "retrieved"}>Status: {statusOf(condition)}</Chip>
-        {orthopedic && <Chip>Orthopedic term</Chip>}
+        <Chip kind={conditionKind(condition)}>Status: {statusOf(condition)}</Chip>
+        {orthopedic && (
+          <Chip>
+            <CategoryIcon of="orthopedics" />
+            Orthopedic term
+          </Chip>
+        )}
       </>
     ),
     facts: [
@@ -312,8 +385,8 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
       end === NOT_RECORDED &&
         "No end date is recorded. The status is as of retrieval and does not show that the condition was continuous.",
       !condition.clinicalStatus &&
-        "No clinical status is recorded. Intake lists it so that it is not missed.",
-      !listed && "Intake leaves this out because its status is not active.",
+        "No clinical status is recorded. Chart Overview keeps it with the current conditions so that it is not missed.",
+      !listed && "Chart Overview groups this under Not active because of its status.",
       orthopedic &&
         "The orthopedic label is a word match on the condition name, not part of the source record.",
     ],
@@ -328,7 +401,12 @@ function encounterSupport(chart: Chart, index: number): Supporting {
     encounter.id && c.encounter?.reference?.endsWith(`/${encounter.id}`) ? [i] : [],
   );
   return {
-    badge: <Chip kind="documented">{encounterClass(encounter)}</Chip>,
+    badge: (
+      <Chip>
+        <VisitIcon of={swatchClass(encounter)} />
+        {encounterClass(encounter)}
+      </Chip>
+    ),
     facts: [
       ["Start", recordedOn(encounter.period?.start)],
       ["End", recordedOn(encounter.period?.end)],
@@ -352,7 +430,7 @@ function encounterSupport(chart: Chart, index: number): Supporting {
       !reason && "No reason is recorded for this encounter.",
       encounterDate(encounter)
         ? "Order comes from the start date, or the end date if there is no start."
-        : "No date is recorded, so this encounter is left out of intake and the timeline.",
+        : "No date is recorded, so Chart Overview only counts this encounter and the timeline leaves it out.",
     ],
   };
 }
@@ -397,6 +475,7 @@ function AllergyDetails() {
 
   return (
     <Details
+      icon="allergies"
       kind="Allergies"
       title={describeAllergies(allergies).title}
       badge={<Chip kind={allergyKind(allergies)}>{ALLERGY_LABEL[allergies.status]}</Chip>}
@@ -439,7 +518,12 @@ function SourceDetails({ type }: { type: ResourceType }) {
   const { chart } = useChart();
   const { kind, text } = retrievalStatus(chart, type);
   return (
-    <Details kind="Source records" title={type} badge={<Chip kind={kind}>{text}</Chip>}>
+    <Details
+      icon={CATEGORY_OF[type]}
+      kind="Source records"
+      title={type}
+      badge={<Chip kind={kind}>{text}</Chip>}
+    >
       <Section title="How it is used">
         <p>{usageOf(type)}</p>
       </Section>

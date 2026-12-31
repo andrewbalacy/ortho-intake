@@ -28,21 +28,22 @@ app/
 ├── styles/                 # tokens.css, then one file per area
 └── (workspace)/            # Every view; shares the shell and patient list
     ├── layout.tsx          # Patient list, fetched once and kept between pages
-    ├── page.tsx            # Patient Intake
+    ├── page.tsx            # Chart Overview, at / so existing links keep working
     ├── history/            # Patient History
     ├── fhir-explorer/      # FHIR Explorer
     └── about/
 components/
-├── layout/                 # Shell, navigation, patient list and picker, mode
+├── layout/                 # Shell, navigation, patient directory and picker, mode
 ├── chart/                  # Shared by the patient views: patient bar, details panel, field list, source JSON
-├── intake/                 # One card per module
-├── history/                # Timeline and year panel
+├── overview/               # Lifeline strip, briefing panel, drawers, and the record rows History shares
+├── history/                # Timeline, year panel, filters, and the upright timeline for phones
 ├── explorer/
 └── ui/                     # Primitives with no knowledge of clinical data
 lib/
 ├── fhir/                   # Fetching and extraction
 ├── chart/                  # View logic: selection, resource definitions, open questions, timeline
 ├── relevance/              # Orthopedic term matching
+├── layout.ts               # Which panels are open, kept in this browser
 └── dates.ts                # Formatting that keeps the recorded precision
 types/                      # Application types
 tests/                      # Unit and rendering tests (Vitest)
@@ -53,7 +54,7 @@ e2e/                        # Browser tests and the stand-in FHIR server (Playwr
 
 ### The URL is the only record of the selected patient
 
-Next.js treats a change of `?patient=` as the same page, so on its own it keeps the previous record on screen until the next one is ready. `WorkspaceShell` keys the page by patient to prevent that: `loading.tsx` shows at once, and a record or error from one patient cannot stay on screen for another. State that should outlive a change of patient (whether the details panel is open, which resource type the Explorer shows) lives in `ShellContext`.
+Next.js treats a change of `?patient=` as the same page, so on its own it keeps the previous record on screen until the next one is ready. `WorkspaceShell` keys the page by patient to prevent that: `loading.tsx` shows at once, and a record or error from one patient cannot stay on screen for another. State that should outlive a change of patient, such as which resource type the Explorer shows, lives in `ShellContext`. The selected finding does not: it belongs to one record, so details close when the patient changes.
 
 ### A failed request is null, never an empty list
 
@@ -67,13 +68,27 @@ Next.js treats a change of `?patient=` as the same page, so on its own it keeps 
 
 A line joins two marks only when both ends are recorded. A condition without an end gets a short dotted stub, not a bar to the present. Dates are read from the recorded text, so a year stays a year and no date shifts between time zones.
 
+### Three layers of information
+
+Chart Overview is arranged by what staff need, not by resource type.
+
+1. **Always visible:** identity, allergy status, orthopedic findings, last retrieved visit, what to confirm.
+2. **One press away:** other active conditions, historical conditions, earlier encounters. A closed drawer still shows its count.
+3. **On demand:** request results, field sources, source JSON.
+
+A failed request or a list cut at the request limit is stated beside the finding it affects, in layer 1, as well as in the data status. `lib/chart/briefing.ts` does the grouping and leaves no record out.
+
+### Layout choices are kept, patient data is not
+
+`lib/layout.ts` keeps which panels are open and the width of the details in `localStorage`. A script applies them before the first paint. Nothing about a patient, a search or a record is stored.
+
 ### One set of design tokens, two modes
 
-`app/styles/tokens.css` is the only place colours are defined, and Tailwind utilities read the same names. Status is always shown by shape and words as well as colour. Amber means missing or unknown, red means a failed request, and orthopedic terms use the brand colour because a word match says nothing about urgency.
+`app/styles/tokens.css` is the only place colours are defined, and Tailwind utilities read the same names. Status is always shown by shape and words as well as colour. Amber means missing or unknown, red means a failed request, and orthopedic terms have their own green because a word match says nothing about urgency. Colours for kinds of record and colours for statuses are separate sets.
 
 ### Layout is decided by CSS
 
-Three layouts (phone, tablet from 760px, desktop from 1300px) come from media queries, so the server can render without knowing the screen. JavaScript only decides behaviour: whether details open beside the record or over it.
+Three frames (phone, tablet from 760px, desktop from 1180px) come from media queries, so the server can render without knowing the screen. Inside a frame, content follows the room it has through container queries, so an open side panel rearranges it the way a smaller window would. JavaScript only decides behaviour: whether details open beside the record or over it. Patient History sends both of its timelines, and styles show the right one until the page is live.
 
 ## Adding a module
 
@@ -81,7 +96,7 @@ Medications, observations, imaging or procedures would each need:
 
 1. A request in `fetchChart` and an optional entry in `ChartData`.
 2. An entry in `lib/chart/resources.ts`: how the type is used, named, summarised and which fields are read from which paths. The details panel and the FHIR Explorer pick it up from there.
-3. A card in `components/intake/`.
+3. A place in one of the three layers of `components/overview/`.
 4. A check in `lib/chart/checks.ts`, if the module can leave something for staff to ask.
 
 Each specialty's terms are a `SpecialtyConfig` in `lib/relevance/`. SMART on FHIR would replace the base URL and add a token in `lib/fhir/client.ts`, the only place requests are made.

@@ -15,8 +15,6 @@ export interface ExplorerTarget {
 export interface Shell {
   openPatientPicker: () => void;
   closePatientPicker: () => void;
-  detailsOpen: boolean;
-  setDetailsOpen: (open: boolean) => void;
   explorer: ExplorerTarget;
   setExplorer: (target: ExplorerTarget) => void;
   announce: (message: string) => void; // for screen readers
@@ -27,8 +25,6 @@ const noop = () => {};
 export const ShellContext = createContext<Shell>({
   openPatientPicker: noop,
   closePatientPicker: noop,
-  detailsOpen: true,
-  setDetailsOpen: noop,
   explorer: { type: "Patient", index: 0 },
   setExplorer: noop,
   announce: noop,

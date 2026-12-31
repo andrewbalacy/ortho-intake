@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import Logo from "@/components/layout/Logo";
 import ModeToggle from "@/components/layout/ModeToggle";
 import { useShell } from "@/components/layout/ShellContext";
-import { Icon, StatusGlyph } from "@/components/ui/Icon";
+import SyntheticLabel from "@/components/layout/SyntheticLabel";
+import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import { allergyKind, record } from "@/lib/chart/chart";
 import { NOT_RECORDED } from "@/lib/chart/resources";
 import { formatDate } from "@/lib/dates";
@@ -12,14 +15,25 @@ import { describeAllergies } from "@/lib/fhir/allergies";
 import { useChart } from "./ChartContext";
 import SelectButton from "./SelectButton";
 
-// The same on every view and always on screen, so staff can see whose chart is open and
-// what is known about allergies.
+// Whose chart this is and what is known about allergies, at full size on top of every view.
+// Once it scrolls away, one line with the same two facts stays on screen.
 export default function PatientBar() {
   const { chart } = useChart();
   const { openPatientPicker } = useShell();
+  const onOverview = usePathname() === "/";
   const { patient, allergies } = chart.intake;
   const kind = allergyKind(allergies);
   const { title, detail } = describeAllergies(allergies);
+
+  const header = useRef<HTMLElement>(null);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), {
+      rootMargin: "-40px 0px 0px",
+    });
+    watch.observe(header.current!);
+    return () => watch.disconnect();
+  }, []);
 
   const facts = [
     describeAge(patient),
@@ -29,45 +43,69 @@ export default function PatientBar() {
   ];
 
   return (
-    <section className="patient-bar" aria-label="Selected patient">
-      <div className="phone-only">
-        <Logo markOnly />
+    <>
+      <div className="patient-strip" data-shown={away} aria-hidden="true">
+        <div>
+          <b>{patient.name}</b>
+          <span>
+            {facts[0]}, {facts[1]}
+          </span>
+          <span className={`strip-allergy is-${kind}`}>
+            <StatusGlyph kind={kind} />
+            {kind === "documented" ? `Allergies: ${title}` : title}
+          </span>
+          <SyntheticLabel />
+        </div>
       </div>
-      <div className="patient-id">
-        <h1>
-          <span className="wide-only">{patient.name}</span>
-          <button
-            type="button"
-            className="patient-switch narrow-only"
-            aria-label={`${patient.name}, change patient`}
-            onClick={openPatientPicker}
-          >
-            {patient.name}
-            <Icon name="down" />
-          </button>
-        </h1>
-        <SelectButton selection={record("Patient", 0)} className="patient-facts">
-          {facts.map((fact, i) => (
-            <span key={i}>
-              {fact}
-              {i < facts.length - 1 && <span className="sr-only">, </span>}
-            </span>
-          ))}
+      <section
+        ref={header}
+        className={`patient-bar ${onOverview ? "is-full" : ""}`}
+        aria-label="Selected patient"
+      >
+        <div className="phone-only">
+          <Logo markOnly />
+        </div>
+        <div className="phone-only patient-mode">
+          <ModeToggle />
+        </div>
+        <div className="patient-id">
+          <h1>
+            <button
+              type="button"
+              className="patient-switch"
+              aria-label={`${patient.name}, change patient`}
+              onClick={openPatientPicker}
+            >
+              {patient.name}
+              <Icon name="switch" />
+            </button>
+          </h1>
+          <div className="patient-line">
+            {patient.death && <p className="patient-death">{describeDeath(patient.death)}</p>}
+            <SelectButton selection={record("Patient", 0)} className="patient-facts">
+              {facts.map((fact, i) => (
+                <span key={i}>
+                  {fact}
+                  {i < facts.length - 1 && <span className="sr-only">, </span>}
+                </span>
+              ))}
+            </SelectButton>
+            <SyntheticLabel />
+          </div>
+        </div>
+        <SelectButton selection={{ kind: "allergies" }} className={`allergy-status is-${kind}`}>
+          <CategoryIcon of="allergies" tile />
+          <span>
+            <span className="sr-only">Allergies: </span>
+            <b>
+              <StatusGlyph kind={kind} />
+              {title}
+            </b>
+            <small>{detail}</small>
+          </span>
+          <Icon name="next" />
         </SelectButton>
-        {patient.death && <p className="patient-death">{describeDeath(patient.death)}</p>}
-      </div>
-      <div className="phone-only patient-mode">
-        <ModeToggle />
-      </div>
-      <SelectButton selection={{ kind: "allergies" }} className={`allergy-status is-${kind}`}>
-        <StatusGlyph kind={kind} />
-        <span>
-          <span className="sr-only">Allergies: </span>
-          <b>{title}</b>
-          <small>{detail}</small>
-        </span>
-        <Icon name="next" />
-      </SelectButton>
-    </section>
+      </section>
+    </>
   );
 }

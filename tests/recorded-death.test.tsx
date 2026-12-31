@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { renderHistory, renderIntake } from "./render";
+import { renderHistory, renderOverview } from "./render";
 import { describeAge, describeDeath, recordedDeath } from "@/lib/fhir/age";
 import { transformPatient, transformPatientSummary } from "@/lib/fhir/transforms";
 import type { FHIRPatient } from "@/lib/fhir/types";
@@ -62,7 +62,7 @@ it("shows the recorded death in the patient bar, the details and its year", () =
       chartContext: [],
     },
   };
-  expect(renderIntake(data)).toContain("Recorded as deceased Jul 21, 2006");
-  expect(renderIntake(data)).toContain("66 at death");
+  expect(renderOverview(data)).toContain("Recorded as deceased Jul 21, 2006");
+  expect(renderOverview(data)).toContain("66 at death");
   expect(renderHistory(data)).toContain("gives a date of death of Jul 21, 2006");
 });

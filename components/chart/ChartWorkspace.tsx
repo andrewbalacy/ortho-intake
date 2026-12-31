@@ -2,145 +2,125 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/layout/ShellContext";
-import { Icon } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { DOCKED, useMedia } from "@/components/ui/useMedia";
-import { buildChart, defaultSelection, selectionKey, type Selection } from "@/lib/chart/chart";
+import { buildChart, selectionKey, type Selection } from "@/lib/chart/chart";
 import type { ChartData } from "@/types/chart";
 import { ChartContext, type ChartState } from "./ChartContext";
+import DetailsResizer from "./DetailsResizer";
 import Footer from "./Footer";
 import Inspector, { selectionTitle } from "./Inspector";
 import PatientBar from "./PatientBar";
 
 interface Props {
   data: ChartData;
-  // Whether details sit beside the content on wide screens. Otherwise, and on every
-  // narrower screen, they open over it.
-  dock?: boolean;
-  // Shown in the docked panel while nothing is selected. Without it, the panel opens on
-  // the default finding.
-  home?: { title: string; content: React.ReactNode };
   children: React.ReactNode;
 }
 
 // The frame every patient view shares: patient identity and allergy status on top, the
-// view's content, and the details panel. Mounted once per patient.
-export default function ChartWorkspace({ data, dock = false, home, children }: Props) {
-  const { detailsOpen, setDetailsOpen, announce } = useShell();
+// view's content, and the details panel. The panel exists only while something is
+// selected: beside the content on wide screens, over it elsewhere. Mounted once per
+// patient, so no selection outlives a change of patient.
+export default function ChartWorkspace({ data, children }: Props) {
+  const { announce } = useShell();
   const chart = useMemo(() => buildChart(data), [data]);
-  const wide = useMedia(DOCKED);
-  const docked = dock && wide;
-  const hasHome = home !== undefined;
+  const docked = useMedia(DOCKED, true);
 
-  const [selection, setSelection] = useState<Selection | null>(() =>
-    hasHome ? null : defaultSelection(chart),
-  );
-  const [trail, setTrail] = useState<Array<Selection | null>>([]);
-  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [trail, setTrail] = useState<Selection[]>([]);
   const panel = useRef<HTMLElement>(null);
-  const reopen = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const takesFocus = useRef(false);
 
   const state = useMemo<ChartState>(() => {
-    const reset = hasHome ? null : defaultSelection(chart);
+    const close = () => {
+      setTrail([]);
+      setSelection(null);
+      if (!docked) return; // the dialog returns focus itself
+      announce("Details closed");
+      opener.current?.focus({ preventScroll: true });
+    };
     return {
       chart,
       selection,
       docked,
-      canGoBack: trail.length > 0 || (docked && hasHome && selection !== null),
-      select(next) {
-        const fromPanel =
-          document.activeElement?.closest("[data-details]") != null && (docked || overlayOpen);
-        if (selectionKey(next) !== selectionKey(selection)) {
-          setTrail(fromPanel ? [...trail, selection] : []);
-        }
+      canGoBack: trail.length > 0,
+      select(next, from) {
+        const inPanel = from.currentTarget.closest("[data-details]") !== null;
+        const same = selectionKey(next) === selectionKey(selection);
+        if (same && !inPanel) return close(); // a second press puts the details away
+        if (!same) setTrail(inPanel && selection ? [...trail, selection] : []);
+        if (!inPanel) opener.current = from.currentTarget;
+        // The keyboard follows the details. A mouse leaves focus in the list being read.
+        takesFocus.current = inPanel || from.detail === 0;
         setSelection(next);
-        if (docked) {
-          setDetailsOpen(true);
-          announce(`Details shown for ${selectionTitle(chart, next)}`);
-        } else {
-          setOverlayOpen(true);
-        }
-      },
-      deselect() {
-        setTrail([]);
-        setSelection(reset);
+        if (docked) announce(`Details shown for ${selectionTitle(chart, next)}`);
       },
       back() {
-        setSelection(trail[trail.length - 1] ?? reset);
+        takesFocus.current = true;
+        setSelection(trail[trail.length - 1]);
         setTrail(trail.slice(0, -1));
-        panel.current?.focus({ preventScroll: true });
       },
-      close() {
-        setTrail([]);
-        if (docked) {
-          setDetailsOpen(false);
-          announce("Details closed");
-          requestAnimationFrame(() => reopen.current?.focus());
-        } else {
-          setOverlayOpen(false);
-        }
-        if (hasHome) setSelection(null);
-      },
+      close,
     };
-  }, [chart, selection, docked, trail, overlayOpen, hasHome, setDetailsOpen, announce]);
+  }, [chart, selection, docked, trail, announce]);
 
   // New details start at the top, not where the last ones were scrolled to.
   const key = selectionKey(selection);
   useEffect(() => {
+    if (!key) return;
     panel.current?.scrollTo(0, 0);
+    if (takesFocus.current) panel.current?.focus({ preventScroll: true });
+    takesFocus.current = false;
   }, [key]);
 
-  const details = selection ? <Inspector key={key} selection={selection} /> : home?.content;
-  const showOverlay = overlayOpen && !docked && selection !== null;
+  // Escape closes the panel from anywhere on the page, unless something nearer uses it.
+  useEffect(() => {
+    if (!docked || !key) return;
+    const onKey = (e: KeyboardEvent) => {
+      const inField = e.target instanceof Element && e.target.closest("input, dialog");
+      if (e.key === "Escape" && !inField && !e.defaultPrevented) state.close();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [docked, key, state]);
+
+  const details = selection && <Inspector key={key} selection={selection} />;
 
   return (
     <ChartContext value={state}>
-      <div className="page" data-dock={dock ? (detailsOpen ? "open" : "closed") : undefined}>
+      <div className="page" data-details-open={docked && details ? "" : undefined}>
         <div className="page-main">
           <PatientBar />
           <main>{children}</main>
           <Footer />
         </div>
 
-        {dock && detailsOpen && (
-          <aside
-            ref={panel}
-            className="inspector"
-            aria-label={home ? home.title : "Details"}
-            tabIndex={-1}
-            data-details
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && docked) state.close();
-            }}
-          >
-            {details}
+        {docked && details && (
+          <aside className="inspector" aria-label="Details">
+            <DetailsResizer />
+            <section
+              ref={panel}
+              className="inspector-scroll"
+              aria-label={`Details for ${selectionTitle(chart, selection)}`}
+              tabIndex={-1}
+              data-details
+            >
+              {details}
+            </section>
           </aside>
-        )}
-        {dock && !detailsOpen && (
-          <button
-            ref={reopen}
-            type="button"
-            className="inspector-rail"
-            onClick={() => {
-              setDetailsOpen(true);
-              requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
-            }}
-          >
-            <Icon name="panel" />
-            <span>Show details</span>
-          </button>
         )}
       </div>
 
-      {showOverlay && (
+      {!docked && details && (
         <Modal
           label={`Details for ${selectionTitle(chart, selection)}`}
           className="sheet"
           onClose={state.close}
         >
-          <div className="sheet-body" data-details>
+          <section ref={panel} className="inspector-scroll" tabIndex={-1} data-details>
             {details}
-          </div>
+          </section>
         </Modal>
       )}
     </ChartContext>

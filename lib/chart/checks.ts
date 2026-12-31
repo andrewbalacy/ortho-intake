@@ -17,7 +17,9 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
   ({ intake, records }) => {
     const { title, detail } = describeAllergies(intake.allergies);
     const documented = intake.allergies.status === "documented";
-    const reactions = [...new Set((records.AllergyIntolerance ?? []).filter(isCurrentAllergy).flatMap(reactionsOf))];
+    const reactions = [
+      ...new Set((records.AllergyIntolerance ?? []).filter(isCurrentAllergy).flatMap(reactionsOf)),
+    ];
     return {
       kind: allergyKind(intake.allergies),
       title: "Allergies",
@@ -68,7 +70,7 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
           selection: { kind: "source", type: "Encounter" },
         },
   () => ({
-    kind: "unknown",
+    kind: "not-requested",
     title: "Medications, surgeries and imaging",
     detail: "Not requested by OrthoIntake",
   }),

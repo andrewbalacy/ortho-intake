@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { vi } from "vitest";
 import ExplorerView from "@/components/explorer/ExplorerView";
 import HistoryView from "@/components/history/HistoryView";
-import IntakeView from "@/components/intake/IntakeView";
+import OverviewView from "@/components/overview/OverviewView";
 import type { ChartData } from "@/types/chart";
 
 // The views read the URL and refresh through the router, which only exist in the app.
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 // What the server sends, before any interaction.
-export const renderIntake = (data: ChartData) => renderToStaticMarkup(<IntakeView data={data} />);
+export const renderOverview = (data: ChartData) => renderToStaticMarkup(<OverviewView data={data} />);
 export const renderHistory = (data: ChartData) => renderToStaticMarkup(<HistoryView data={data} />);
 export const renderExplorer = (data: ChartData) => renderToStaticMarkup(<ExplorerView data={data} />);
 
@@ -31,3 +31,10 @@ export function section(html: string, className: string): string {
     .replace(/\s+/g, " ")
     .replace(/&#x27;/g, "'");
 }
+
+// All text of a page or part of one, as it reads.
+export const textOf = (html: string): string =>
+  html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/&#x27;/g, "'");

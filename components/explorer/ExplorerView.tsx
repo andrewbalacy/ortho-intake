@@ -6,7 +6,7 @@ import ChartWorkspace from "@/components/chart/ChartWorkspace";
 import FieldList from "@/components/chart/FieldList";
 import JsonSource from "@/components/chart/JsonSource";
 import { useShell } from "@/components/layout/ShellContext";
-import { Icon } from "@/components/ui/Icon";
+import { CATEGORY_OF, CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import { limitNote, RESOURCE_TYPES, type FHIRResource, type ResourceType } from "@/lib/chart/chart";
 import { fieldsOf, nameOf, summaryOf, usageOf } from "@/lib/chart/resources";
@@ -54,6 +54,7 @@ function Explorer() {
             tabIndex={t === type ? 0 : -1}
             onClick={() => open(t)}
           >
+            <CategoryIcon of={CATEGORY_OF[t]} />
             {t}
             <span>{chart.records[t]?.length ?? "Failed"}</span>
           </button>
@@ -77,7 +78,8 @@ function Explorer() {
         )}
         <RecordSource key={`${type}/${index}`} type={type} index={index} />
       </div>
-      <p className="fine">
+      <p className="fine not-requested">
+        <StatusGlyph kind="not-requested" />
         OrthoIntake requests these four types only. Medications, procedures and imaging are not
         requested, so their absence says nothing about the chart.
       </p>

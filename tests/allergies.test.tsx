@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchChart } from "@/lib/fhir/service";
 import { interpretAllergies } from "@/lib/fhir/allergies";
 import type { FHIRAllergyIntolerance, FHIRBundle } from "@/lib/fhir/types";
-import { renderExplorer, renderHistory, renderIntake, section } from "./render";
+import { renderExplorer, renderHistory, renderOverview, section } from "./render";
 
 // All records below are invented for these tests.
 type AllergyBundle = FHIRBundle<FHIRAllergyIntolerance>;
@@ -47,13 +47,18 @@ function stubServer(allergies: AllergyBundle | null) {
 async function statements(allergies: AllergyBundle | null) {
   stubServer(allergies);
   const chart = await fetchChart("synthetic-1");
-  const intake = renderIntake(chart);
+  const overview = renderOverview(chart);
   return {
-    bar: section(intake, "patient-bar"),
-    briefing: section(intake, "briefing"),
+    bar: section(overview, "patient-bar"),
     historyBar: section(renderHistory(chart), "patient-bar"),
     explorerBar: section(renderExplorer(chart), "patient-bar"),
   };
+}
+
+// What the overview asks staff to confirm, which adds to the status and never softens it.
+async function ask(allergies: AllergyBundle | null) {
+  stubServer(allergies);
+  return section(renderOverview(await fetchChart("synthetic-1")), "statement-ask");
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -95,8 +100,20 @@ describe("what staff see", () => {
   });
 
   it("warns when only the first page of allergies was read", async () => {
-    const { bar, historyBar, explorerBar } = await statements(firstPage(PENICILLIN));
-    for (const view of [bar, historyBar, explorerBar]) expect(view).toMatch(/may be incomplete/i);
+    for (const view of Object.values(await statements(firstPage(PENICILLIN)))) {
+      expect(view).toMatch(/may be incomplete/i);
+    }
+  });
+
+  it("asks about allergies in every state", async () => {
+    expect(await ask(bundle(NKA))).toContain("Confirm that none are known");
+    expect(await ask(bundle(NKDA))).toContain("Other allergies are not documented");
+    expect(await ask(bundle())).toContain("Nothing recorded, status unknown");
+    expect(await ask(bundle(PENICILLIN))).toContain("Verify the list");
+    expect(await ask(null)).toContain("Not fully loaded, status unknown");
+    for (const state of [bundle(NKDA), bundle(), null]) {
+      expect(await ask(state)).not.toMatch(/no known allergies/i);
+    }
   });
 });
 

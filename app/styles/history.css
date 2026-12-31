@@ -6,122 +6,178 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 20px;
+  gap: var(--space-8) var(--space-16);
 }
-.card .history-title {
-  font-size: 19px;
+.history-head h2 {
+  font: 600 22px/28px var(--sans);
   letter-spacing: -0.02em;
 }
 .history-head .muted,
 .history-more {
-  font-size: 14px;
+  font: var(--type-support) var(--sans);
+  font-variant-numeric: tabular-nums;
 }
 
 .plot {
-  --label: 244px;
-  --axis: 44px;
+  --axis: 68px; /* the title, and the years under it */
+  --chips: 48px;
   position: relative;
-  margin-top: 14px;
+  margin-top: 20px;
+  padding-top: var(--chips);
 }
-.plot.is-conditions {
-  --axis: 34px;
+.filter {
+  position: absolute;
+  top: 0;
+  display: flex;
+  gap: var(--space-8);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filter-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 var(--space-12);
+  border: 1px solid color-mix(in srgb, var(--action) 32%, transparent);
+  border-radius: 999px;
+  color: var(--muted);
+  font: 500 var(--type-support) var(--sans);
+}
+.filter-chip span {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.filter-chip:disabled {
+  opacity: 0.5;
+}
+.filter-chip:not(:disabled):hover {
+  background: var(--hover);
+}
+.filter-chip[aria-pressed="true"] {
+  border-color: var(--action);
+  background: var(--selected);
+  color: var(--ink);
+}
+.filter-chip[aria-pressed="false"] .icon.visit {
+  color: var(--muted);
 }
 .grid-lines {
   position: absolute;
-  inset: var(--axis) 0 0 var(--label);
+  inset: calc(var(--axis) + var(--chips)) 0 0 0;
   pointer-events: none;
 }
 .grid-lines i {
   position: absolute;
   inset-block: 0;
   width: 1px;
-  background: var(--line);
+  background: color-mix(in srgb, var(--action) 11%, transparent);
 }
 .year-marker {
   position: absolute;
-  top: var(--axis);
+  top: calc(var(--axis) + var(--chips));
   bottom: 0;
-  left: calc(var(--label) + (100% - var(--label)) * var(--focus-year));
-  width: max(3px, calc((100% - var(--label)) / var(--span)));
+  left: calc(100% * var(--focus-year));
+  width: max(3px, calc(100% / var(--span)));
   border-radius: 3px;
   background: var(--year-marker);
   box-shadow: inset 0 2px var(--action);
   pointer-events: none;
 }
+/* The years stay in view while their rows scroll. */
 .axis {
+  position: sticky;
+  top: 52px;
+  z-index: 4;
   display: flex;
-  gap: 4px;
+  align-items: flex-start;
+  gap: var(--space-8);
   height: var(--axis);
+  padding-top: 6px;
+  background: var(--lifeline);
 }
-.axis button {
+.axis-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 16px/24px var(--sans);
+}
+.axis-steps {
+  display: flex;
+}
+.axis-steps button {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
 }
-.axis button:not(:disabled):hover {
+.axis-steps button:not(:disabled):hover {
   background: var(--hover);
 }
-.axis button:disabled {
+.axis-steps button:disabled {
   opacity: 0.35;
 }
 .axis-labels {
   position: absolute;
-  top: calc(var(--axis) - 28px);
-  right: 0;
-  left: var(--label);
-  height: 20px;
+  inset: auto 0 4px;
+  height: 26px;
 }
 .axis-labels span {
   position: absolute;
   color: var(--muted);
-  font-size: 13px;
+  font: var(--type-support) var(--sans);
+  line-height: 26px;
   font-variant-numeric: tabular-nums;
   translate: -50% 0;
 }
+.axis-labels .is-year {
+  z-index: 1;
+  color: var(--on-fill);
+  padding: 0 12px;
+  border-radius: 13px;
+  background: var(--fill);
+  font: 600 var(--type-support) var(--sans);
+  line-height: 26px;
+}
 
 .plot-label {
-  padding-right: 14px;
+  padding-right: var(--space-12);
 }
 .plot-label b {
   display: block;
-  font-weight: 500;
-  line-height: 1.3;
+  font: 500 16px/21px var(--sans);
+}
+.plot-label b .icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin: -3px 5px 0 0;
 }
 .plot-label small {
   display: block;
   color: var(--muted);
-  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .encounter-lane {
   position: relative;
   display: grid;
-  grid-template-columns: var(--label) 1fr;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr);
 }
 .encounter-lane .plot-label {
-  align-self: end;
-  padding-bottom: 8px;
-}
-.encounter-lane .plot-label b {
-  font-weight: 600;
-}
-.encounter-lane .state {
-  grid-column: 2;
+  grid-row: 2;
+  padding-block: var(--space-8);
 }
 .lane {
   position: relative;
-  grid-column: 2;
-  height: 132px;
-  border-radius: 6px;
+  border-radius: 0;
   cursor: ew-resize;
   touch-action: pan-y;
   user-select: none;
-}
-.lane.is-empty {
-  height: 44px;
+  border-bottom: 3px solid var(--action);
 }
 .lane-year {
   position: absolute;
@@ -135,35 +191,40 @@
   padding: 0 1px 4px;
   pointer-events: none;
 }
-.lane .swatch {
+.lane .block {
   width: 100%;
-  max-width: 26px;
+  max-width: 34px;
 }
 
 .plot h3,
 .undated h3 {
   position: relative;
-  padding: 14px 0 4px;
-  font-size: 14px;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-12) 0 var(--space-4);
+  font: 600 15px/22px var(--sans);
 }
 .plot h3 span,
 .undated h3 span {
-  margin-left: 4px;
   color: var(--muted);
   font-weight: 400;
 }
-.condition-rows li + li {
-  border-top: 1px solid var(--line);
-}
 .condition-row {
   position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: var(--label) 1fr;
-  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 0;
   width: 100%;
   margin: 0;
-  padding: 5px 0;
+  padding: 6px 0;
+}
+.condition-row.is-ortho {
+  --cat-conditions: var(--cat-orthopedics);
+}
+.is-ortho b {
+  font-weight: 700;
 }
 button.condition-row:hover,
 button.condition-row[aria-pressed="true"] {
@@ -176,8 +237,13 @@ button.condition-row[aria-pressed="true"] {
   content: "";
   position: absolute;
   inset: 1px -8px;
-  border-radius: 10px;
+  z-index: -1;
+  border-radius: var(--corner);
+  background: var(--selected);
   box-shadow: inset 0 0 0 1.5px var(--action);
+}
+.condition-row[aria-pressed="true"] em {
+  background: var(--selected);
 }
 .condition-row:hover b {
   text-decoration: underline;
@@ -198,11 +264,9 @@ button.condition-row[aria-pressed="true"] {
   left: 4px;
   z-index: 1;
   padding-right: 4px;
-  background: var(--card);
+  background: var(--lifeline);
   color: var(--muted);
-  font-size: 13px;
-  font-style: normal;
-  line-height: 20px;
+  font: 13px/20px var(--sans);
 }
 .mark-onset,
 .mark-end {
@@ -210,162 +274,280 @@ button.condition-row[aria-pressed="true"] {
   height: 11px;
   border-radius: 50%;
 }
+.is-ortho:is(.mark-onset, .mark-end) {
+  --cat-conditions: var(--cat-orthopedics);
+}
 .mark-onset {
-  background: var(--action);
+  background: var(--cat-conditions);
 }
 .mark-end {
-  border: 2px solid var(--action);
-  background: var(--card);
+  border: 2.5px solid var(--cat-conditions);
+  background: var(--lifeline);
 }
 .track-line {
   height: 2px;
-  background: var(--action);
+  background: var(--cat-conditions);
 }
 .track-open {
   width: 22px;
   height: 2px;
-  background: repeating-linear-gradient(90deg, var(--action) 0 3px, transparent 3px 7px);
+  background: repeating-linear-gradient(90deg, var(--cat-conditions) 0 3px, transparent 3px 7px);
 }
 .track .track-open {
   margin-left: 12px;
 }
 
 .history-more {
-  margin-top: 10px;
+  margin-top: var(--space-8);
 }
 .history-more .text-button {
-  min-height: 32px;
+  min-height: 24px;
 }
 .key {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
-  margin: 12px 0 8px;
-  padding-top: 12px;
+  gap: var(--space-4) var(--space-16);
+  margin: var(--space-12) 0 var(--space-8);
+  padding-top: var(--space-12);
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 13.5px;
+  font: var(--type-meta) var(--sans);
+}
+.key .icon {
+  width: 14px;
+  height: 14px;
 }
 .key li {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 .history .fine {
   max-width: 90ch;
 }
 
-/* One year */
+/* One year, between the encounters and the conditions */
 
+.year-slot {
+  margin: 20px 0 8px;
+  padding: 20px var(--space-24);
+  border-radius: var(--corner-large);
+  background: var(--raised);
+  box-shadow: var(--raise);
+}
 .year-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-4);
+}
+.year-head > div {
+  flex: 1;
   text-align: center;
 }
 .year-head h2 {
-  font-size: 32px;
-  font-weight: 500;
+  justify-content: center;
+  font: 500 64px/60px var(--sans) !important;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  letter-spacing: -0.055em !important;
 }
 .year-head p {
-  margin-top: 4px;
   color: var(--muted);
-  font-size: 13.5px;
+  font: var(--type-support) var(--sans);
 }
 .year-head p::first-letter {
   text-transform: uppercase;
 }
-.year .round {
-  background: var(--field);
+.year-toggle .icon {
+  transition: rotate 0.15s;
 }
-.year > .muted {
-  margin-top: 14px;
+.year-toggle[aria-expanded="true"] .icon {
+  rotate: 180deg;
 }
-.year-inline {
-  margin: 14px 0 4px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--field);
+.year-body > .muted {
+  margin-top: var(--space-12);
 }
-.year-inline .round {
-  background: var(--card);
+.year-body .visit-row > small {
+  display: none;
 }
-@media (width >= 1300px) {
-  [data-dock="open"] .year-inline {
-    display: none;
-  }
+.plot-empty {
+  position: relative;
+  padding: var(--space-16) 0;
 }
-@media (width >= 760px) {
+.history:not(.upright) {
+  padding: var(--space-24) 28px 28px;
+  border-radius: 28px;
+  background: var(--lifeline);
+}
+.condition-row .plot-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 6px 0 0;
+  background: var(--lifeline);
+}
+.condition-row .plot-label[data-side="end"] {
+  justify-content: flex-end;
+  justify-self: end;
+  padding: 0 0 0 6px;
+  text-align: right;
+}
+
+@container main (width >= 600px) {
   .on-phones {
     display: none;
   }
-  .year-inline .year {
+}
+/* A year with one kind of record uses the room for two columns. */
+@container main (width >= 860px) {
+  .year-body .details-section:only-of-type .rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 var(--space-32);
+  }
+  .year-body .details-section:only-of-type .rows li:nth-child(2) {
+    border-top: 0;
+  }
+  .year {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 0 var(--space-32);
+  }
+  .year-head {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+  }
+  .year-head > div {
+    flex: 1 0 100%;
+    order: -1;
+    margin-bottom: var(--space-12);
+    text-align: left;
+  }
+  .year-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-content: start;
-    gap: 0 28px;
-    min-height: 170px;
+    gap: 0 var(--space-32);
+    min-height: 132px;
   }
-  .year-inline .year > :not(.details-section),
-  .year-inline .year > .details-section:only-of-type {
+  .year-body > .details-section {
+    margin-top: 0;
+    padding-top: 0;
+    border: 0;
+  }
+  .year-body > .details-section:first-of-type {
+    grid-row: span 6;
+  }
+  .year-body > .details-section ~ .details-section ~ .details-section {
+    margin-top: var(--space-16);
+  }
+  .year-body > :not(.details-section),
+  .year-body > .details-section:only-of-type {
     grid-column: 1 / -1;
   }
 }
-@media (760px <= width < 1300px) {
-  .plot {
-    --label: 210px;
-  }
-}
-@media (width < 760px) {
-  .plot {
-    --label: 0px;
-  }
-  .plot.can-shift {
-    --axis: 80px;
-  }
-  .plot.can-shift .axis {
-    justify-content: space-between;
-  }
+@container main (width < 600px) {
   .segments {
     width: 100%;
   }
   .segments button {
     flex: 1;
-    height: 40px;
     padding: 0;
     text-align: center;
   }
-  .encounter-lane,
-  .condition-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .encounter-lane > .lane,
-  .encounter-lane > .state {
-    grid-column: 1;
-  }
-  .encounter-lane .plot-label {
-    position: relative; /* above the grid lines */
-    justify-self: start;
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding-bottom: 2px;
-    background: var(--card);
-  }
   .condition-row {
     row-gap: 2px;
-    padding: 7px 0;
+    padding: 9px 0;
   }
   .track.is-outside,
   .not-on-phones {
     display: none;
   }
-  .year-inline {
-    margin-inline: -6px;
-    min-height: 190px;
+}
+@media (width < 760px) {
+  .axis {
+    top: 76px;
   }
+}
+@media (height <= 520px) {
+  .axis {
+    position: static;
+  }
+}
+
+/* On phones the line runs down the screen, latest year first. */
+
+.upright .filter {
+  position: static;
+  flex-wrap: wrap;
+  margin-top: var(--space-12);
+}
+.upright-years {
+  margin-top: 20px;
+}
+.upright {
+  padding-bottom: var(--space-16);
+}
+.upright-years > li {
+  position: relative;
+  padding: 0 0 var(--space-24) 26px;
+}
+.upright-years > li::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 6px;
+  width: 3px;
+  background: var(--action);
+}
+.upright-years > li:last-child::before {
+  background: linear-gradient(var(--action), transparent);
+}
+.upright-years > li::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 0;
+  width: 15px;
+  height: 15px;
+  border: 4px solid var(--canvas);
+  border-radius: 50%;
+  background: var(--action);
+}
+.upright h3 {
+  position: sticky;
+  top: 76px;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+  padding: var(--space-4) 0;
+  background: var(--canvas);
+  font: 500 32px/36px var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.upright h3 small {
+  color: var(--muted);
+  font: 400 var(--type-support) var(--sans);
+  letter-spacing: 0;
+}
+.upright .visit-row {
+  flex-wrap: nowrap;
+}
+.upright .visit-row small .icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin: -2px 5px 0 0;
+}
+.tile.event {
+  background: var(--field);
+}
+.button.is-wide {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: var(--space-16);
 }
