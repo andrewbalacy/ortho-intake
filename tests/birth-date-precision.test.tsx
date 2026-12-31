@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // First, because it stands in for the router that the views read.
-import { renderOverview, section, textOf } from "./render";
+import { renderDetails, renderOverview, section, textOf } from "./render";
 import PatientList from "@/components/layout/PatientList";
-import { buildChart } from "@/lib/chart/chart";
+import { buildChart, record } from "@/lib/chart/chart";
 import { fieldsOf } from "@/lib/chart/resources";
 import { formatDate } from "@/lib/dates";
 import { calculateAge, describeAge } from "@/lib/fhir/age";
@@ -10,7 +10,7 @@ import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // All records below are invented for these tests.
-const TODAY = new Date(2026, 5, 15); // June 15, 2026
+const TODAY = "2026-06-15";
 
 function stub(birthDate?: string, more: object = {}) {
   const patient = { resourceType: "Patient", id: "synthetic-1", gender: "female", birthDate, ...more };
@@ -23,7 +23,7 @@ function stub(birthDate?: string, more: object = {}) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"], now: TODAY });
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 5, 15) });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -55,7 +55,20 @@ describe("the age on June 15, 2026", () => {
 });
 
 it("gives one age for a year alone once every birthday of that year has passed", () => {
-  expect(calculateAge("1952", new Date(2026, 11, 31))).toEqual({ min: 74, max: 74 });
+  expect(calculateAge("1952", "2026-12-31")).toEqual({ min: 74, max: 74 });
+});
+
+it.each([
+  ["1952-06", "2026-06-30"],
+  ["1952-02", "2026-02-29"],
+  ["1951-02", "2026-02-28"],
+])("gives one age for %s on the last day of that month", (birthDate, asOf) => {
+  const { min, max } = calculateAge(birthDate, asOf)!;
+  expect(min).toBe(max);
+});
+
+it("counts to today when no date is given", () => {
+  expect(calculateAge("1952-06-16")).toEqual({ min: 73, max: 73 });
 });
 
 const CASES = [
@@ -92,6 +105,8 @@ it("says that an incomplete birth date is the reason, beside its source", async 
     paths: ["birthDate"],
     note: "calculated today, the birth date is incomplete",
   });
+  const details = renderDetails(await fetchChart("synthetic-1"), record("Patient", 0));
+  expect(details).toContain("The recorded birth date is incomplete, so the age is one of two values.");
   expect(birth).toMatchObject({ label: "Date of birth", value: "1952", paths: ["birthDate"] });
 });
 

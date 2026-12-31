@@ -2,17 +2,23 @@ import { formatDate } from "@/lib/dates";
 import type { Age, Death } from "@/types/patient";
 import type { FHIRPatient } from "./types";
 
-// The age on a day, from as much of the birth date as is recorded. Reads the text, so a
+function todayText(): string {
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+// The age on a full date, today unless given, from as much of the birth date as is recorded. Reads the text, so a
 // missing month or day is never filled in and time zones cannot shift the date.
-export function calculateAge(birthDate?: string, today: Date = new Date()): Age | undefined {
+export function calculateAge(birthDate?: string, asOf = todayText()): Age | undefined {
   const match = /^(\d{4})(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$/.exec(birthDate ?? "");
   if (!match) return undefined;
   const [, year, month, day] = match;
-  const now = (today.getMonth() + 1) * 100 + today.getDate();
   // Born on this month and day at the latest or earliest.
   const age = (m: string, d: string) =>
-    today.getFullYear() - +year - (now < +m * 100 + +d ? 1 : 0);
-  const min = age(month ?? "12", day ?? "31");
+    +asOf.slice(0, 4) - +year - (asOf.slice(5, 10) < `${m}-${d}` ? 1 : 0);
+  const lastDay = new Date(Date.UTC(+year, +(month ?? 12), 0)).getUTCDate();
+  const min = age(month ?? "12", day ?? String(lastDay));
   const max = age(month ?? "01", day ?? "01");
   return max < 0 ? undefined : { min: Math.max(0, min), max };
 }
