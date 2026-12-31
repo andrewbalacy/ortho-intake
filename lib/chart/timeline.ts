@@ -1,5 +1,5 @@
 import { datePosition, plural, yearOf } from "@/lib/dates";
-import { isListedCondition } from "@/lib/fhir/transforms";
+import { statusGroup, type StatusGroup } from "@/lib/fhir/transforms";
 import type { FHIRCondition } from "@/lib/fhir/types";
 import type { Chart } from "./chart";
 import { encounterDate } from "./resources";
@@ -132,13 +132,14 @@ export function setRange(
 export interface ConditionRow {
   index: number;
   condition: FHIRCondition;
-  active: boolean;
+  group: StatusGroup;
   onset?: number; // years
   end?: number;
 }
 
 export interface ConditionRows {
   active: ConditionRow[];
+  unrecorded: ConditionRow[]; // no clinical status recorded
   other: ConditionRow[];
   undated: ConditionRow[]; // cannot be placed on the scale
   hidden: number; // dated, but outside the years on screen
@@ -148,23 +149,27 @@ export function conditionRows({ records }: Chart, t: Timeline): ConditionRows {
   const rows = (records.Condition ?? []).map((condition, index): ConditionRow => ({
     index,
     condition,
-    active: isListedCondition(condition),
+    group: statusGroup(condition),
     onset: yearOf(condition.onsetDateTime),
     end: yearOf(condition.abatementDateTime),
   }));
   const inRange = (year?: number) => year !== undefined && year >= t.from && year <= t.to;
   const undated = rows.filter((r) => r.onset === undefined && r.end === undefined);
   const dated = rows.filter((r) => !undated.includes(r));
-  // An active condition stays listed after its onset, because its status is current.
+  // An active condition stays listed after its onset, because its status is current. One
+  // without a recorded status stays too, in its own group, so that it is not missed.
   const shown = dated.filter(
     (r) =>
-      inRange(r.onset) || inRange(r.end) || (r.active && r.onset !== undefined && r.onset <= t.to),
+      inRange(r.onset) || inRange(r.end) || (r.group !== "other" && r.onset !== undefined && r.onset <= t.to),
   );
   const latestFirst = (a: ConditionRow, b: ConditionRow) => position(b) - position(a);
+  const inGroup = (group: StatusGroup) =>
+    shown.filter((r) => r.group === group).sort(latestFirst);
 
   return {
-    active: shown.filter((r) => r.active).sort(latestFirst),
-    other: shown.filter((r) => !r.active).sort(latestFirst),
+    active: inGroup("active"),
+    unrecorded: inGroup("unrecorded"),
+    other: inGroup("other"),
     undated,
     hidden: dated.length - shown.length,
   };

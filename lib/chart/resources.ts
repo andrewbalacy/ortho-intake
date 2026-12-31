@@ -6,7 +6,7 @@ import {
   encounterName,
   encounterReason,
   hasPeriod,
-  isListedCondition,
+  statusGroup,
   RECENT_ENCOUNTERS,
 } from "@/lib/fhir/transforms";
 import { formatDate } from "@/lib/dates";
@@ -161,8 +161,13 @@ function patientFields(patient: FHIRPatient, { asOf, intake, records }: Chart): 
   ];
 }
 
+const OVERVIEW_GROUP = {
+  active: "Current",
+  unrecorded: "No recorded status",
+  other: "Not active",
+};
+
 function conditionFields(c: FHIRCondition): Field[] {
-  const listed = isListedCondition(c);
   return [
     { label: "Condition", value: conditionName(c), paths: namePath(c.code) },
     { label: "Clinical status", value: statusOf(c), paths: statusPath(c) },
@@ -182,7 +187,7 @@ function conditionFields(c: FHIRCondition): Field[] {
         ]),
     {
       label: "Overview group",
-      value: listed ? "Current" : "Not active",
+      value: OVERVIEW_GROUP[statusGroup(c)],
       paths: [],
       note: `status is ${statusOf(c)}`,
     },

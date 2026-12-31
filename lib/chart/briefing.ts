@@ -1,4 +1,4 @@
-import { conditionName, hasPeriod, isListedCondition } from "@/lib/fhir/transforms";
+import { conditionName, hasPeriod, statusGroup, type StatusGroup } from "@/lib/fhir/transforms";
 import type { FHIRCondition } from "@/lib/fhir/types";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import type { Chart } from "./chart";
@@ -12,7 +12,7 @@ export interface Finding {
   condition: FHIRCondition;
   name: string;
   orthopedic: boolean; // a word match on the name, never a reason for the visit
-  group: "active" | "unrecorded" | "other"; // by recorded clinical status
+  group: StatusGroup; // by recorded clinical status
 }
 
 export interface Briefing {
@@ -30,13 +30,12 @@ export function buildBriefing({ records }: Chart): Briefing {
   const findings = (records.Condition ?? [])
     .map((condition, index): Finding => {
       const name = conditionName(condition);
-      const recorded = condition.clinicalStatus?.coding?.[0]?.code;
       return {
         index,
         condition,
         name,
         orthopedic: hasSpecialtyTerm(name),
-        group: !recorded ? "unrecorded" : isListedCondition(condition) ? "active" : "other",
+        group: statusGroup(condition),
       };
     })
     .sort(

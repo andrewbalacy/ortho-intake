@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { swatchClass } from "@/lib/chart/visitClass";
 import { retrievalStatus } from "@/components/chart/RetrievalChip";
@@ -82,8 +83,8 @@ export function HistoryGroups({ findings }: { findings: Finding[] }) {
   });
 }
 
-// The documented orthopedic conditions. Current ones lead; past ones stay in view, under
-// their own label, because an old injury is still worth asking about.
+// The documented orthopedic conditions. Active ones lead; the others stay in view, under
+// their own labels, because an old injury is still worth asking about.
 export function OrthopedicFindings({ chart, findings }: { chart: Chart; findings: Finding[] }) {
   if (!chart.records.Condition)
     return (
@@ -102,17 +103,22 @@ export function OrthopedicFindings({ chart, findings }: { chart: Chart; findings
         <LimitNote chart={chart} type="Condition" />
       </>
     );
-  const past = findings.filter((f) => f.group === "other");
-  const current = findings.filter((f) => f.group !== "other");
+  const active = findings.filter((f) => f.group === "active");
   return (
     <>
-      {current.length > 0 && <OrthopedicList findings={current} />}
-      {past.length > 0 && (
-        <>
-          <h3 className="ortho-past">Not active</h3>
-          <OrthopedicList findings={past} />
-        </>
-      )}
+      {active.length > 0 && <OrthopedicList findings={active} />}
+      {GROUPS.map(([group, title]) => {
+        const rows = findings.filter((f) => f.group === group);
+        return (
+          group !== "active" &&
+          rows.length > 0 && (
+            <Fragment key={group}>
+              <h3 className="ortho-past">{title}</h3>
+              <OrthopedicList findings={rows} />
+            </Fragment>
+          )
+        );
+      })}
       <p className="fine">
         Matched by condition name. Not recorded as the reason for today’s visit.
       </p>

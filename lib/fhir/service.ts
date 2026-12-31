@@ -15,6 +15,8 @@ import {
   transformEncounters,
   mostRecentRawEncounter,
   buildChartContext,
+  conditionName,
+  isListedCondition,
 } from "./transforms";
 import { interpretAllergies } from "./allergies";
 import type { PatientSummary } from "@/types/patient";
@@ -94,7 +96,12 @@ export async function fetchPatientList(source: FhirSource = sandbox): Promise<{
     // null: the conditions could not be read, which is not the same as no match.
     const relevanceScore =
       result.status === "fulfilled"
-        ? scorePatient(transformConditions(result.value).map((c) => c.name))
+        ? scorePatient(
+            (result.value.entry ?? [])
+              .map((e) => e.resource)
+              .filter(isListedCondition)
+              .map(conditionName),
+          )
         : null;
 
     return { ...transformPatientSummary(patient, source.asOf), relevanceScore };
