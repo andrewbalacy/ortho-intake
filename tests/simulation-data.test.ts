@@ -4,7 +4,8 @@ import { readJson } from "@medplum/definitions";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { fetchChart, fetchPatientList } from "@/lib/fhir/service";
-import { simulation, SIMULATED_TODAY } from "@/lib/simulation/source";
+import { simulation } from "@/lib/simulation/source";
+import { SIMULATED_TODAY } from "@/lib/simulation/today";
 import { visitProblems, type Visit } from "@/lib/simulation/visit";
 
 vi.mock("next/navigation", () => ({

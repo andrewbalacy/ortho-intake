@@ -6,6 +6,7 @@ import ChartWorkspace from "@/components/chart/ChartWorkspace";
 import FieldList from "@/components/chart/FieldList";
 import JsonSource from "@/components/chart/JsonSource";
 import { useShell } from "@/components/layout/ShellContext";
+import { useSource } from "@/components/layout/useSource";
 import { CATEGORY_OF, CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import { limitNote, RESOURCE_TYPES, type FHIRResource, type ResourceType } from "@/lib/chart/chart";
@@ -163,6 +164,7 @@ function RecordList({
 
 function RecordSource({ type, index }: { type: ResourceType; index: number }) {
   const { chart } = useChart();
+  const { simulated } = useSource();
   const [field, setField] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState("Copy JSON");
@@ -192,8 +194,10 @@ function RecordSource({ type, index }: { type: ResourceType; index: number }) {
         )}
         {records && !resource && (
           <StateMessage kind="unknown" title="0 records returned">
-            The request worked and the server returned no {type} records. This is missing
-            information, not a negative finding.
+            {simulated
+              ? `The simulated chart holds no ${type} records.`
+              : `The request worked and the server returned no ${type} records.`}{" "}
+            This is missing information, not a negative finding.
           </StateMessage>
         )}
         {resource && (

@@ -3,12 +3,11 @@ import k2 from "@/data/simulation/v1/charts/k2.json";
 import k4 from "@/data/simulation/v1/charts/k4.json";
 import { FHIRClientError } from "@/lib/fhir/client";
 import { isSimulationId, type FhirSource } from "@/lib/fhir/source";
+import { SIMULATED_TODAY } from "./today";
 
 // Invented charts, stored with the code. This answers the same requests as the sandbox, in
 // the same form, from these files alone: it never uses the network and never writes.
 // What the patient says on the day (data/simulation/v1/visits) is left out on purpose.
-
-export const SIMULATED_TODAY = "2026-12-30";
 
 interface Resource {
   resourceType: string;

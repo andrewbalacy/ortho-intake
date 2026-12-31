@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useShell } from "@/components/layout/ShellContext";
-import { viewHref } from "@/components/layout/views";
+import { useSource } from "@/components/layout/useSource";
 import { useLayout } from "@/components/layout/useLayout";
 import {
   CATEGORY_OF,
@@ -210,6 +210,7 @@ function Facts({ rows }: { rows: FactRow[] }) {
 
 function RetrievalSection({ type, index }: { type: ResourceType; index?: number }) {
   const { chart } = useChart();
+  const { simulated } = useSource();
   const failed = retrievalOf(chart, type) === "failed";
   const resource = index === undefined ? undefined : chart.records[type]?.[index];
   const rows: FactRow[] = [
@@ -222,6 +223,7 @@ function RetrievalSection({ type, index }: { type: ResourceType; index?: number 
     ],
     ["Returned", failed ? "Nothing received" : plural(chart.records[type]!.length, "record")],
   ];
+  if (simulated) rows.unshift(["Source", "Simulation file, not a live server"]);
   if (resource?.meta?.lastUpdated) {
     rows.push(["Source updated", formatDate(resource.meta.lastUpdated)]);
   }
@@ -245,10 +247,11 @@ function RetrievalSection({ type, index }: { type: ResourceType; index?: number 
 function OpenInExplorer({ type, index = 0 }: { type: ResourceType; index?: number }) {
   const { chart } = useChart();
   const { setExplorer } = useShell();
+  const { href } = useSource();
   const patientId = chart.intake.patient.fhirId;
   return (
     <Link
-      href={viewHref("/fhir-explorer", patientId)}
+      href={href("/fhir-explorer", patientId)}
       className="button is-primary"
       onClick={() => setExplorer({ type, patientId, index })}
     >

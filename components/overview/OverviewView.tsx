@@ -5,6 +5,7 @@ import ChartWorkspace from "@/components/chart/ChartWorkspace";
 import { useChart } from "@/components/chart/ChartContext";
 import { swatchClass } from "@/lib/chart/visitClass";
 import SelectButton from "@/components/chart/SelectButton";
+import { useSource } from "@/components/layout/useSource";
 import { CategoryIcon, Icon, StatusGlyph, VisitIcon } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import { buildBriefing, describeStatuses } from "@/lib/chart/briefing";
@@ -35,6 +36,7 @@ export default function OverviewView({ data }: { data: ChartData }) {
 // then supporting context one drawer at a time.
 function Overview() {
   const { chart } = useChart();
+  const { simulated } = useSource();
   const b = useMemo(() => buildBriefing(chart), [chart]);
   const [drawer, setDrawer] = useState<string | null>(null);
   const { Encounter, Condition } = chart.records;
@@ -95,7 +97,9 @@ function Overview() {
           ? data.title
           : data.kind === "unknown"
             ? "Has gaps"
-            : "4 requests worked",
+            : simulated
+              ? "Simulation files"
+              : "4 requests worked",
       body: <DataStatusRows chart={chart} />,
     },
   ];

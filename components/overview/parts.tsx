@@ -4,7 +4,7 @@ import Link from "next/link";
 import { swatchClass } from "@/lib/chart/visitClass";
 import { retrievalStatus } from "@/components/chart/RetrievalChip";
 import SelectButton from "@/components/chart/SelectButton";
-import { viewHref } from "@/components/layout/views";
+import { useSource } from "@/components/layout/useSource";
 import { CATEGORY_OF, CategoryIcon, Icon, StatusGlyph, VisitIcon } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import type { Finding } from "@/lib/chart/briefing";
@@ -179,6 +179,7 @@ export function EarlierVisits({
   visits: number[];
   undated: number;
 }) {
+  const { href } = useSource();
   return (
     <>
       {visits.length === 0 && <p className="muted">No other dated encounter was retrieved.</p>}
@@ -191,7 +192,7 @@ export function EarlierVisits({
       </ul>
       {undated > 0 && <p className="fine">{plural(undated, "more encounter")} without a date.</p>}
       <LimitNote chart={chart} />
-      <Link className="text-button" href={viewHref("/history", chart.intake.patient.fhirId)}>
+      <Link className="text-button" href={href("/history", chart.intake.patient.fhirId)}>
         See all {chart.records.Encounter!.length} in Patient History
         <Icon name="next" />
       </Link>
@@ -287,6 +288,7 @@ export function dataSummary(chart: Chart) {
 }
 
 export function DataStatusRows({ chart }: { chart: Chart }) {
+  const { href } = useSource();
   return (
     <>
       <ul className="rows data-rows">
@@ -307,7 +309,7 @@ export function DataStatusRows({ chart }: { chart: Chart }) {
         })}
       </ul>
       <p className="fine">Medications, procedures and imaging are not requested.</p>
-      <Link className="text-button" href={viewHref("/fhir-explorer", chart.intake.patient.fhirId)}>
+      <Link className="text-button" href={href("/fhir-explorer", chart.intake.patient.fhirId)}>
         Open FHIR Explorer
         <Icon name="next" />
       </Link>
