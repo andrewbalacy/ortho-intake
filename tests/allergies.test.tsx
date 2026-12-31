@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchFullChart, fetchIntakeChart } from "@/lib/fhir/service";
+import { fetchChart } from "@/lib/fhir/service";
 import { interpretAllergies } from "@/lib/fhir/allergies";
 import type { FHIRAllergyIntolerance, FHIRBundle } from "@/lib/fhir/types";
 import { renderExplorer, renderHistory, renderIntake, section } from "./render";
@@ -46,8 +46,8 @@ function stubServer(allergies: AllergyBundle | null) {
 // Every place a view states the allergy status.
 async function statements(allergies: AllergyBundle | null) {
   stubServer(allergies);
-  const intake = renderIntake(await fetchIntakeChart("synthetic-1"));
-  const chart = await fetchFullChart("synthetic-1");
+  const intake = renderIntake(await fetchChart("synthetic-1"));
+  const chart = await fetchChart("synthetic-1", 50);
   return {
     bar: section(intake, "patient-bar"),
     briefing: section(intake, "briefing"),
@@ -102,8 +102,8 @@ describe("what staff see", () => {
   it("reads allergies the same way in every view", async () => {
     for (const source of [bundle(), bundle(NKA), bundle(PENICILLIN), null]) {
       stubServer(source);
-      const intake = await fetchIntakeChart("synthetic-1");
-      const full = await fetchFullChart("synthetic-1");
+      const intake = await fetchChart("synthetic-1");
+      const full = await fetchChart("synthetic-1", 50);
       expect(full.intake.allergies).toEqual(intake.intake.allergies);
     }
   });

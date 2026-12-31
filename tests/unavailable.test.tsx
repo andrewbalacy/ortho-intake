@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { fetchFullChart, fetchIntakeChart } from "@/lib/fhir/service";
+import { fetchChart } from "@/lib/fhir/service";
 import { renderExplorer, renderHistory, renderIntake, section } from "./render";
 
 // Runs the real service against a stubbed FHIR server whose clinical requests return `status`.
@@ -15,8 +15,8 @@ function stubServer(status: 200 | 503) {
 afterEach(() => vi.unstubAllGlobals());
 
 async function render() {
-  const chart = await fetchIntakeChart("synthetic-1");
-  const full = await fetchFullChart("synthetic-1");
+  const chart = await fetchChart("synthetic-1");
+  const full = await fetchChart("synthetic-1", 50);
   expect(full.intake).toEqual(chart.intake);
   const intake = renderIntake(chart);
   return {

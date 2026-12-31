@@ -1,5 +1,5 @@
 import ExplorerView from "@/components/explorer/ExplorerView";
-import { fetchFullChart } from "@/lib/fhir/service";
+import { fetchChart } from "@/lib/fhir/service";
 
 export default async function FhirExplorerPage({
   searchParams,
@@ -7,5 +7,5 @@ export default async function FhirExplorerPage({
   searchParams: Promise<{ patient?: string }>;
 }) {
   const { patient } = await searchParams;
-  return <ExplorerView data={await fetchFullChart(patient)} />;
+  return <ExplorerView data={await fetchChart(patient, 50)} />;
 }

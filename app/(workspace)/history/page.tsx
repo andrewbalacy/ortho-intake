@@ -1,5 +1,5 @@
 import HistoryView from "@/components/history/HistoryView";
-import { fetchFullChart } from "@/lib/fhir/service";
+import { fetchChart } from "@/lib/fhir/service";
 
 export default async function PatientHistoryPage({
   searchParams,
@@ -7,5 +7,5 @@ export default async function PatientHistoryPage({
   searchParams: Promise<{ patient?: string }>;
 }) {
   const { patient } = await searchParams;
-  return <HistoryView data={await fetchFullChart(patient)} />;
+  return <HistoryView data={await fetchChart(patient, 50)} />;
 }

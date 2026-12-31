@@ -103,15 +103,14 @@ function toGroup<T>(result: PromiseSettledResult<FHIRBundle<T>>): ResourceGroup<
 
 // Fetches one patient's raw resources and derives the intake values from them.
 // Individual failures are tolerated and reported as unavailable, never as empty.
-async function fetchChart(
-  patientId: string | undefined,
-  conditionQuery: string,
-): Promise<ChartData> {
+// conditionCount limits the conditions requested. Without it, the server decides.
+export async function fetchChart(patientId?: string, conditionCount?: number): Promise<ChartData> {
   const patient = await resolvePatient(patientId);
   const pid = patient.id;
+  const conditionLimit = conditionCount ? `&_count=${conditionCount}` : "";
 
   const [conditionsResult, allergiesResult, encountersResult] = await Promise.allSettled([
-    fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${pid}${conditionQuery}`),
+    fhirFetch<FHIRBundle<FHIRCondition>>(`/Condition?patient=${pid}${conditionLimit}`),
     fhirFetch<FHIRBundle<FHIRAllergyIntolerance>>(`/AllergyIntolerance?patient=${pid}&_count=50`),
     fhirFetch<FHIRBundle<FHIREncounter>>(
       `/Encounter?patient=${pid}&_count=${ENCOUNTER_FETCH_COUNT}`,
@@ -142,14 +141,4 @@ async function fetchChart(
       chartContext: buildChartContext(conditions, recentEncounters),
     },
   };
-}
-
-// Patient Intake
-export function fetchIntakeChart(patientId?: string): Promise<ChartData> {
-  return fetchChart(patientId, "");
-}
-
-// Patient History and FHIR Explorer
-export function fetchFullChart(patientId?: string): Promise<ChartData> {
-  return fetchChart(patientId, "&_count=50");
 }
