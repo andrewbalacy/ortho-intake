@@ -27,6 +27,7 @@ app/
 ├── layout.tsx              # Fonts, and the script that sets the mode before first paint
 ├── globals.css             # Imports the styles below
 ├── styles/                 # tokens.css, then one file per area
+├── simulation/             # The same views over the simulated patients
 └── (workspace)/            # Every view; shares the shell and patient list
     ├── layout.tsx          # Patient list, fetched once and kept between pages
     ├── page.tsx            # Chart Overview, at / so existing links keep working
@@ -115,5 +116,7 @@ Each specialty's terms are a `SpecialtyConfig` in `lib/relevance/`. SMART on FHI
 - `manifest.json`: why each case exists, what the application should show for it, which details the product owner set, and which are proposed.
 
 `lib/simulation/source.ts` answers the loader's requests from these files. It never uses the network, and it refuses any search it does not support instead of returning nothing. All dates are fixed around a simulated visit on December 30, 2026.
+
+The simulation has its own address, `/simulation`, with the same views as the live sandbox. The address alone decides the source (`components/layout/useSource.ts`), so labels, links and records cannot disagree. IDs that start with `sim-` exist only there. The sandbox refuses them before sending a request, and the simulation refuses every other ID.
 
 Two validators check the charts against FHIR R4: Medplum's in the test suite, and the official HL7 validator in `.github/workflows/checks.yml`. That shows the records are well formed. It does not show that a case is clinically realistic.

@@ -93,7 +93,7 @@ const statusPath = (record: { clinicalStatus?: FHIRCodeableConcept }): string[] 
 
 // ---- Definitions
 
-function patientFields(patient: FHIRPatient, { intake, records }: Chart): Field[] {
+function patientFields(patient: FHIRPatient, { asOf, intake, records }: Chart): Field[] {
   const p = intake.patient;
   const official = patient.name?.findIndex((n) => n.use === "official") ?? -1;
   const n = Math.max(0, official);
@@ -122,9 +122,7 @@ function patientFields(patient: FHIRPatient, { intake, records }: Chart): Field[
         : !p.death
           ? !p.age
             ? "the birth date cannot be used"
-            : p.age.min === p.age.max
-              ? "calculated today"
-              : "calculated today, the birth date is incomplete"
+            : `calculated ${asOf ? `as of ${formatDate(asOf)}` : "today"}${p.age.min === p.age.max ? "" : ", the birth date is incomplete"}`
           : p.death.age === undefined
             ? "needs both full dates"
             : "calculated at death",

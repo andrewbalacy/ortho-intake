@@ -18,6 +18,7 @@ export type FHIRResource = FHIRPatient | FHIRCondition | FHIREncounter | FHIRAll
 // One patient's records in the order the views list them. Records are named by type and
 // position. null means the request failed, so it can never be read as an empty chart.
 export interface Chart {
+  asOf?: string; // the date the age is counted to; today when absent
   intake: IntakeData;
   records: {
     Patient: FHIRPatient[];
@@ -32,6 +33,7 @@ export interface Chart {
 export function buildChart(data: ChartData): Chart {
   const { conditions, encounters, allergies } = data;
   return {
+    asOf: data.asOf,
     intake: data.intake,
     records: {
       Patient: [data.patient],

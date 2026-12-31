@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
 import { CategoryIcon, Icon } from "@/components/ui/Icon";
 import { setLayout } from "@/lib/layout";
 import Logo from "./Logo";
@@ -9,6 +8,7 @@ import ModeToggle from "./ModeToggle";
 import ViewNav from "./ViewNav";
 import { useShell } from "./ShellContext";
 import { useLayout } from "./useLayout";
+import { useSource } from "./useSource";
 
 // Every destination, as icons with labels or as icons alone. Collapsed items keep their
 // accessible names and show them as tooltips on hover and focus.
@@ -53,8 +53,9 @@ export default function Sidebar() {
 // Opens the patient directory beside the navigation, or over the page on tablets.
 function PatientsItem() {
   const { directory } = useLayout();
+  const { view } = useSource();
   const open = directory === "open";
-  if (usePathname() === "/about") return <PickerItem />;
+  if (view === "/about") return <PickerItem />;
   return (
     <>
       <button

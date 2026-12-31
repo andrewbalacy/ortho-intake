@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { CategoryIcon, Icon } from "@/components/ui/Icon";
-import { VIEWS, viewHref } from "./views";
+import { useSource } from "./useSource";
+import { VIEWS } from "./views";
 
 interface Props {
   className: string;
@@ -11,7 +12,7 @@ interface Props {
 }
 
 export default function ViewNav({ className, patients }: Props) {
-  const pathname = usePathname();
+  const { view: current, href } = useSource();
   const patientId = useSearchParams().get("patient");
 
   return (
@@ -21,10 +22,10 @@ export default function ViewNav({ className, patients }: Props) {
         {VIEWS.map((view) => (
           <li key={view.href}>
             <Link
-              href={viewHref(view.href, patientId)}
+              href={href(view.href, patientId)}
               className={`nav-item is-${view.category ?? "brand"}`}
               aria-label={view.label}
-              aria-current={pathname === view.href ? "page" : undefined}
+              aria-current={current === view.href ? "page" : undefined}
             >
               {view.category ? <CategoryIcon of={view.category} /> : <Icon name={view.icon!} />}
               <span className="nav-label">{view.label}</span>

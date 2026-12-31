@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { swatchClass } from "@/lib/chart/visitClass";
-import { viewHref } from "@/components/layout/views";
+import { useSource } from "@/components/layout/useSource";
 import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import { buildBriefing } from "@/lib/chart/briefing";
 import { gapLabel, type Chart } from "@/lib/chart/chart";
@@ -14,6 +14,7 @@ import { datePosition, plural } from "@/lib/dates";
 // recorded onset of each orthopedic condition. A picture of the text beside it and a way
 // into Patient History, so it holds no control of its own.
 export default function LifelineStrip({ chart }: { chart: Chart }) {
+  const { href } = useSource();
   const t = useMemo(() => buildTimeline(chart, { range: "all", end: null, year: null }), [chart]);
   const { Encounter, Condition } = chart.records;
   const gap = gapLabel(chart, "Condition");
@@ -28,7 +29,7 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
   const ticks = Array.from({ length: t.span }, (_, i) => t.from + i).filter((y) => y % step === 0);
 
   return (
-    <Link href={viewHref("/history", chart.intake.patient.fhirId)} className="lifeline">
+    <Link href={href("/history", chart.intake.patient.fhirId)} className="lifeline">
       <span className="lifeline-head">
         <span>
           <b>
