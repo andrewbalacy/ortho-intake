@@ -33,13 +33,23 @@ function negationScope(record: FHIRAllergyIntolerance): "all" | "partial" | null
   return null;
 }
 
-// Free text that reads like a denial in words negationScope does not know. Used only to
-// withhold a status, never to state one. A text with an exception may name an allergen.
+// Free text that denies allergies in words negationScope does not know. Used only to
+// withhold a status, never to state one. Every word must be one of these, so a text that
+// names anything else, such as "Penicillin, no known reaction", stays listed as an allergy.
+const DENYING = new Set("no not none nil never without denies denied negative nka nkda nkfa".split(" "));
+const NEUTRAL = new Set(
+  `known reported documented recorded noted stated confirmed verified allergy allergies allergic
+  allergen allergens drug drugs food foods medication medications medicine medicines
+  environmental patient pt reports states says has have having is are any anything all to of
+  for on in at the this time file chart record and or current currently history`.split(/\s+/),
+);
+
 function readsLikeDenial(record: FHIRAllergyIntolerance): boolean {
-  const text = allergenLabel(record.code) ?? "";
+  const text = (allergenLabel(record.code) ?? "").toLowerCase();
+  // "N.K.A." reads as one word.
+  const words = text.replace(/(?<=\b[a-z])\.(?=[a-z]\b)/g, "").match(/[\p{L}\p{N}]+/gu) ?? [];
   return (
-    /^\W*(no|none|nil|denies|negative|nk[a-z]?a)\b|\bno (known|reported|documented)\b|\bdenies\b/i.test(text) &&
-    !/\b(except|but|other than|apart from|besides)\b/i.test(text)
+    words.some((w) => DENYING.has(w)) && words.every((w) => DENYING.has(w) || NEUTRAL.has(w))
   );
 }
 
