@@ -134,10 +134,18 @@ export function statusGroup(condition: FHIRCondition): StatusGroup {
   return ACTIVE.has(status) ? "active" : "other";
 }
 
+// A record that says the condition was ruled out, or was entered by mistake. It is not part of
+// the patient's history, so the intake views leave it out and say so. Allergies follow the
+// same rule. The record stays in the FHIR Explorer.
+export function isWithdrawn(condition: FHIRCondition): boolean {
+  const verification = condition.verificationStatus?.coding?.[0]?.code;
+  return verification === "refuted" || verification === "entered-in-error";
+}
+
 // Active conditions, and those without a recorded status so none is missed. For searching
 // and ordering only: this does not make a condition active.
 export const isListedCondition = (condition: FHIRCondition): boolean =>
-  statusGroup(condition) !== "other";
+  !isWithdrawn(condition) && statusGroup(condition) !== "other";
 
 // The conditions recorded as active, recurring or relapsed.
 export function transformConditions(
@@ -145,7 +153,7 @@ export function transformConditions(
 ): Condition[] {
   return (bundle.entry ?? [])
     .map((e) => e.resource)
-    .filter((c) => statusGroup(c) === "active")
+    .filter((c) => !isWithdrawn(c) && statusGroup(c) === "active")
     .map((c) => ({ name: conditionName(c) }));
 }
 

@@ -18,7 +18,9 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
   const { Encounter, Condition } = chart.records;
   const gap = gapLabel(chart, "Condition");
   if (!t) return null;
-  const pins = buildBriefing(chart).orthopedic.filter((f) => f.condition.onsetDateTime);
+  const { orthopedic, others } = buildBriefing(chart);
+  const listed = orthopedic.length + others.length;
+  const pins = orthopedic.filter((f) => f.condition.onsetDateTime);
   const at = (position: number) => ((position - t.from) / t.span) * 100;
   const most = Math.max(2, ...[...t.years.values()].map((y) => y.encounters.length));
   const height = Math.min(12, 60 / most - 2);
@@ -35,7 +37,7 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
           <small>
             {(!Encounter || !Condition) && <StatusGlyph kind="failed" />}
             {Encounter ? plural(Encounter.length, "encounter") : "Encounters unavailable"},{" "}
-            {Condition ? plural(Condition.length, "condition") : "conditions unavailable"}
+            {Condition ? plural(listed, "condition") : "conditions unavailable"}
             {gap && ` (${gap})`}
           </small>
           {pins.length > 0 && (
