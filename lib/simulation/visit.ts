@@ -53,6 +53,7 @@ export interface Visit {
   concerns: Concern[];
   outsideEvaluation: {
     state: AnswerState;
+    scope?: string; // what a denial covers
     by?: Speaker;
     facility?: string;
     date?: string;
@@ -62,6 +63,7 @@ export interface Visit {
       region: string;
       side?: string;
       taken: AnswerState;
+      scope?: string; // what a denial covers
       modality?: string;
       report: Availability;
       images: Availability;
@@ -113,6 +115,9 @@ export function visitProblems(visit: Visit): string[] {
     outside.state === "answered" || !(outside.facility || outside.date || outside.imaging),
     "outside evaluation has details without an answer",
   );
+  check(outside.state !== "denied" || Boolean(outside.scope), "outside evaluation is denied without saying for what");
+  for (const i of outside.imaging ?? [])
+    check(i.taken !== "denied" || Boolean(i.scope), `${i.region} imaging is denied without saying for what`);
   check(!outside.date || outside.date <= visit.visitDate, "outside evaluation is after the visit");
   for (const t of visit.treatments)
     check(

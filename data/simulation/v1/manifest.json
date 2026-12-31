@@ -190,7 +190,10 @@
       "proposed": [
         "Dates and reasons of the three past encounters",
         "Whether the wrist was imaged is unsure",
-        "Earlier knee trouble was not asked about"
+        "Earlier knee trouble was not asked about",
+        "The name of the urgent care clinic is not recalled",
+        "The allergy is recorded with low criticality",
+        "Each treatment was used for both the knee and the wrist"
       ],
       "review": {
         "owner": "approved",
@@ -714,13 +717,12 @@
         "name": "Jada Merriweather",
         "age": "16",
         "allergies": "none-known",
-        "conditions": [
+        "conditions": [],
+        "orthopedic": [],
+        "encounters": 2,
+        "leftOut": [
           "Fracture of right ankle"
-        ],
-        "orthopedic": [
-          "Fracture of right ankle"
-        ],
-        "encounters": 2
+        ]
       },
       "setByOwner": [
         "The outline of this case in the approved plan"
@@ -812,7 +814,7 @@
       "id": "h2",
       "patientId": "sim-h2",
       "title": "Follow-up after hip replacement",
-      "purpose": "Two visits on one day keep their order, and an unconfirmed allergy is shown as unconfirmed.",
+      "purpose": "Two visits on one day keep their order, and the record of an unconfirmed allergy says that it is unconfirmed.",
       "chart": "charts/h2.json",
       "visit": "visits/h2.json",
       "inventory": {

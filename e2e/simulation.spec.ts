@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const FHIR = "http://localhost:4010";
@@ -54,6 +55,7 @@ for (const { view, path } of VIEWS) {
         .evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
       expect(paths.length).toBeGreaterThan(2);
       for (const href of paths) expect(href).toMatch(/^\/simulation/);
+      await expect(page.locator("a.logo").first()).toHaveAttribute("href", "/simulation?patient=sim-k2");
       for (const link of await page.getByRole("navigation", { name: "Workspace" }).first().getByRole("link").all())
         expect(await link.getAttribute("href")).toMatch(/^\/simulation.*patient=sim-k2$/);
     });
@@ -103,20 +105,35 @@ test("the sandbox pages never mention simulated patients", async ({ page }) => {
 });
 
 test("nothing the patient said on the day reaches the browser", async ({ page }) => {
+  test.setTimeout(120_000); // opens every chart
   const received: Array<Promise<string>> = [];
   page.on("response", (r) => {
     if (/html|javascript|json|x-component/.test(r.headers()["content-type"] ?? ""))
       received.push(r.text().catch(() => ""));
   });
-  for (const { path } of VIEWS) {
-    await page.goto(`/simulation${path}?patient=sim-k4`);
-    await expect(record(page, "Eleanor Bennett")).toBeVisible();
+  const DATA = "data/simulation/v1";
+  const files = readdirSync(`${DATA}/visits`);
+  const charts = files.map((f) => readFileSync(`${DATA}/charts/${f}`, "utf8")).join("\n");
+  // Every phrase long enough to be recognized, unless a chart says the same.
+  const phrases = (node: unknown): string[] =>
+    typeof node === "string" ? [node] : Object.values(node ?? {}).flatMap(phrases);
+  const said = files
+    .flatMap((f) => phrases(JSON.parse(readFileSync(`${DATA}/visits/${f}`, "utf8"))))
+    .filter((text) => text.length >= 15 && !charts.includes(text));
+  expect(said.length).toBeGreaterThan(100);
+
+  const views = [
+    ...files.map((f) => `?patient=sim-${f.replace(".json", "")}`),
+    ...VIEWS.map(({ path }) => `${path}?patient=sim-k4`),
+  ];
+  for (const view of views) {
+    await page.goto(`/simulation${view}`);
+    await expect(page.getByLabel("Selected patient")).toBeVisible();
     await page.waitForLoadState("networkidle");
   }
   const all = (await Promise.all(received)).join("\n");
   expect(all).toContain("Osteoarthritis of left knee"); // the chart does arrive
-  for (const text of ["slipped on the ice", "Fell on ice", "Tylenol", "sim-visit", "setByOwner"])
-    expect(all).not.toContain(text);
+  for (const text of [...said, "Tylenol", "sim-visit", "setByOwner"]) expect(all).not.toContain(text);
 });
 
 test("missing records in an empty chart are not shown as negatives", async ({ page }) => {
@@ -163,4 +180,27 @@ test("on a phone, the patient list switches sources and the notice stays in view
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByText("Simulated patient. Not for clinical use.")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+});
+
+test("each of the 24 charts opens in every view, without errors", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/simulation");
+  const links = directory(page).locator(".directory a");
+  const patients = await links.evaluateAll((all) =>
+    all.map((a) => ({
+      href: a.getAttribute("href")!,
+      name: a.querySelector(".directory-name")!.textContent!.trim(),
+    })),
+  );
+  expect(patients).toHaveLength(24);
+  for (const { path } of VIEWS)
+    for (const { href, name } of patients) {
+      await page.goto(`/simulation${path}?${href.split("?")[1]}`);
+      await expect(record(page, name)).toBeVisible();
+      await expect(page.getByLabel("Selected patient").getByText("Simulated patient")).toBeVisible();
+    }
+  expect(errors).toEqual([]);
+  expect(await fhirRequests()).toEqual([]);
 });

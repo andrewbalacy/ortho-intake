@@ -24,6 +24,20 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm test
 
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --trace off
+
   # The official HL7 validator, on the simulated charts. The test suite checks the same files
   # with a second, independent validator.
   fhir:

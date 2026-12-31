@@ -17,6 +17,7 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@medplum/core": "^5.3.2",
     "@medplum/definitions": "^5.3.2",
     "@playwright/test": "^1.63.0",

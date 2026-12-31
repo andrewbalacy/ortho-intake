@@ -7,13 +7,20 @@
     "reason": "Want someone to explain my shoulder MRI",
     "by": "patient"
   },
-  "events": [],
+  "events": [
+    {
+      "id": "suitcase",
+      "description": "Reached behind to lift a suitcase",
+      "date": "2026-11"
+    }
+  ],
   "concerns": [
     {
       "id": "right-shoulder",
       "primary": true,
       "region": "shoulder",
       "side": "right",
+      "event": "suitcase",
       "answers": [
         {
           "question": "mechanism",
