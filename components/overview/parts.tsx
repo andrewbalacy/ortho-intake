@@ -62,7 +62,7 @@ export function FindingRows({ findings }: { findings: Finding[] }) {
 }
 
 const GROUPS = [
-  ["active", "Status active"],
+  ["active", "Active"],
   ["unrecorded", "No recorded status"],
   ["other", "Not active"],
 ] as const;

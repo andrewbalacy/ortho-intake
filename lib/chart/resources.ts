@@ -266,7 +266,7 @@ const DEFINITIONS: {
   },
   Condition: {
     usage:
-      "Chart Overview shows every condition. Those with an active or unrecorded clinical status come first, and all others are grouped as not active.",
+      "Chart Overview shows every condition. Active ones, including recurrence and relapse, come first, then those without a recorded clinical status, and all others are grouped as not active.",
     name: conditionName,
     summary: statusOf,
     fields: conditionFields,

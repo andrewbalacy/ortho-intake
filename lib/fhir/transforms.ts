@@ -141,10 +141,14 @@ export function conditionName(condition: FHIRCondition): string {
 // is neither active nor inactive, and no view may present it as either.
 export type StatusGroup = "active" | "unrecorded" | "other";
 
+// FHIR R4 defines recurrence and relapse as kinds of active. Views always show the recorded
+// status beside the group, so neither is reworded.
+const ACTIVE = new Set(["active", "recurrence", "relapse"]);
+
 export function statusGroup(condition: FHIRCondition): StatusGroup {
   const status = condition.clinicalStatus?.coding?.[0]?.code;
   if (!status) return "unrecorded";
-  return status === "active" ? "active" : "other";
+  return ACTIVE.has(status) ? "active" : "other";
 }
 
 // Active conditions, and those without a recorded status so none is missed. For searching
@@ -152,7 +156,7 @@ export function statusGroup(condition: FHIRCondition): StatusGroup {
 export const isListedCondition = (condition: FHIRCondition): boolean =>
   statusGroup(condition) !== "other";
 
-// The conditions recorded as active.
+// The conditions recorded as active, recurring or relapsed.
 export function transformConditions(
   bundle: FHIRBundle<FHIRCondition>,
 ): Condition[] {
