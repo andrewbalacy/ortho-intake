@@ -19,7 +19,7 @@ export interface PatientSummary {
   age: number;
   sex: string;
   mrn: string;
-  relevanceScore: number; // specialty relevance score (0 = no signal)
+  relevanceScore: number | null; // 0: no specialty term, null: conditions could not be read
 }
 
 export interface Allergy {
