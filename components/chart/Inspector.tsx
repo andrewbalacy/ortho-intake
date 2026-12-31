@@ -35,11 +35,12 @@ import {
   statusOf,
   summaryOf,
   usageOf,
+  verificationOf,
 } from "@/lib/chart/resources";
 import { formatDate, plural } from "@/lib/dates";
 import { DETAILS_WIDTH, setLayout } from "@/lib/layout";
 import { describeAllergies } from "@/lib/fhir/allergies";
-import { conditionName, encounterReason, statusGroup } from "@/lib/fhir/transforms";
+import { conditionName, encounterReason, isWithdrawn, statusGroup } from "@/lib/fhir/transforms";
 import { hasSpecialtyTerm } from "@/lib/relevance";
 import { useChart } from "./ChartContext";
 import FieldList from "./FieldList";
@@ -343,7 +344,8 @@ const recordedOn = (date?: string) => (date ? formatDate(date) : NOT_RECORDED);
 
 function conditionSupport({ records }: Chart, index: number): Supporting {
   const condition = records.Condition![index];
-  const group = statusGroup(condition);
+  const withdrawn = isWithdrawn(condition);
+  const group = withdrawn ? null : statusGroup(condition);
   const orthopedic = hasSpecialtyTerm(conditionName(condition));
   const end = eventDate(condition, "abatement");
   const encounterId = condition.encounter?.reference?.split("/").pop();
@@ -365,7 +367,11 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
   return {
     badge: (
       <>
-        <Chip kind={conditionKind(condition)}>Status: {statusOf(condition)}</Chip>
+        {withdrawn ? (
+          <Chip kind="inactive">Verification: {verificationOf(condition)}</Chip>
+        ) : (
+          <Chip kind={conditionKind(condition)}>Status: {statusOf(condition)}</Chip>
+        )}
         {orthopedic && (
           <Chip>
             <CategoryIcon of="orthopedics" />
@@ -378,11 +384,14 @@ function conditionSupport({ records }: Chart, index: number): Supporting {
       ["Onset", eventDate(condition, "onset")],
       ["End", end],
       ["Recorded", recordedOn(condition.recordedDate)],
-      ["Verification", condition.verificationStatus?.coding?.[0]?.code ?? NOT_RECORDED],
+      ["Verification", verificationOf(condition)],
       ["Encounter", encounter],
     ],
     limits: [
-      end === NOT_RECORDED &&
+      withdrawn &&
+        `The record is marked ${verificationOf(condition)}, so Chart Overview and Patient History leave it out. It is kept here for reference.`,
+      !withdrawn &&
+        end === NOT_RECORDED &&
         "No end date is recorded. The status is as of retrieval and does not show that the condition was continuous.",
       group === "unrecorded" &&
         "No clinical status code is recorded, so OrthoIntake lists it apart from active and past conditions. Ask the patient whether it is current.",
@@ -423,6 +432,8 @@ function encounterSupport(chart: Chart, index: number): Supporting {
             : linked.map((i) => (
                 <SelectButton key={i} selection={record("Condition", i)} className="is-link">
                   {conditionName(records.Condition![i])}
+                  {isWithdrawn(records.Condition![i]) &&
+                    ` (${verificationOf(records.Condition![i])})`}
                 </SelectButton>
               )),
       ],

@@ -6,6 +6,7 @@ import {
   encounterName,
   encounterReason,
   hasPeriod,
+  isWithdrawn,
   statusGroup,
   RECENT_ENCOUNTERS,
 } from "@/lib/fhir/transforms";
@@ -43,6 +44,9 @@ interface ResourceDefinition<T> {
 
 export const statusOf = (record: { clinicalStatus?: FHIRCodeableConcept }): string =>
   record.clinicalStatus?.coding?.[0]?.code ?? NOT_RECORDED.toLowerCase();
+
+export const verificationOf = (record: { verificationStatus?: FHIRCodeableConcept }): string =>
+  record.verificationStatus?.coding?.[0]?.code ?? NOT_RECORDED;
 
 export const encounterDate = (e: FHIREncounter): string | undefined =>
   e.period?.start ?? e.period?.end;
@@ -183,12 +187,28 @@ function conditionFields(c: FHIRCondition): Field[] {
             paths: c.abatementDateTime ? ["abatementDateTime"] : [],
           },
         ]),
-    {
-      label: "Overview group",
-      value: OVERVIEW_GROUP[statusGroup(c)],
-      paths: [],
-      note: `status is ${statusOf(c)}`,
-    },
+    ...(isWithdrawn(c)
+      ? [
+          {
+            label: "Verification",
+            value: verificationOf(c),
+            paths: ["verificationStatus.coding[0].code"],
+          },
+          {
+            label: "Overview group",
+            value: "Left out",
+            paths: [],
+            note: `verification is ${verificationOf(c)}`,
+          },
+        ]
+      : [
+          {
+            label: "Overview group",
+            value: OVERVIEW_GROUP[statusGroup(c)],
+            paths: [],
+            note: `status is ${statusOf(c)}`,
+          },
+        ]),
   ];
 }
 
@@ -266,9 +286,10 @@ const DEFINITIONS: {
   },
   Condition: {
     usage:
-      "Chart Overview shows every condition. Those with an active or unrecorded clinical status come first, and all others are grouped as not active.",
+      "Chart Overview shows every condition except those recorded as refuted or entered in error. Those with an active or unrecorded clinical status come first, and all others are grouped as not active.",
     name: conditionName,
-    summary: statusOf,
+    // A withdrawn record may still carry an active status, which must not stand alone.
+    summary: (c) => (isWithdrawn(c) ? verificationOf(c) : statusOf(c)),
     fields: conditionFields,
   },
   Encounter: {

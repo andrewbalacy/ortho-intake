@@ -7,7 +7,7 @@ import { useShell } from "@/components/layout/ShellContext";
 import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import StateMessage from "@/components/ui/StateMessage";
 import { matches, type Filters } from "@/lib/chart/filters";
-import { limitNote, record, type Chart, type StatusKind } from "@/lib/chart/chart";
+import { limitNote, record, withdrawnNote, type Chart, type StatusKind } from "@/lib/chart/chart";
 import {
   clamp,
   conditionRows,
@@ -63,6 +63,7 @@ export default function Timeline({
             : "The requests worked and returned no condition or encounter with a date."}
         </StateMessage>
         {note && <p className="muted">{note}</p>}
+        {withdrawnNote(chart) && <p className="muted">{withdrawnNote(chart)}</p>}
       </section>
     );
   }
@@ -212,7 +213,8 @@ export default function Timeline({
       <p className="fine">
         Only documented dates are plotted. An empty year means no retrieved records, not that no
         care took place. An active status is as of retrieval and does not show a condition was
-        continuous. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}
+        continuous. {limitNote(chart, "Encounter")} {limitNote(chart, "Condition")}{" "}
+        {withdrawnNote(chart)}
         {undatedEncounters.length > 0 &&
           ` ${plural(undatedEncounters.length, "encounter")} without a date cannot be placed here.`}
       </p>

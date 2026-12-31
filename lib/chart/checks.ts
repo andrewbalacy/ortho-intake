@@ -1,5 +1,5 @@
 import { describeAllergies, isCurrentAllergy } from "@/lib/fhir/allergies";
-import { conditionName, statusGroup } from "@/lib/fhir/transforms";
+import { conditionName, isWithdrawn, statusGroup } from "@/lib/fhir/transforms";
 import { allergyKind, record, type Chart, type Selection, type StatusKind } from "./chart";
 import { reactionsOf } from "./resources";
 
@@ -51,7 +51,7 @@ const CHECKS: Array<(chart: Chart) => OpenQuestion | null> = [
     };
   },
   ({ records }) => {
-    const i = records.Condition?.findIndex((c) => statusGroup(c) === "unrecorded") ?? -1;
+    const i = records.Condition?.findIndex((c) => !isWithdrawn(c) && statusGroup(c) === "unrecorded") ?? -1;
     if (i < 0) return null;
     return {
       kind: "unknown",

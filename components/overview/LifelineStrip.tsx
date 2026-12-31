@@ -6,7 +6,7 @@ import { swatchClass } from "@/lib/chart/visitClass";
 import { viewHref } from "@/components/layout/views";
 import { CategoryIcon, Icon, StatusGlyph } from "@/components/ui/Icon";
 import { buildBriefing } from "@/lib/chart/briefing";
-import { conditionGapLabel, type Chart } from "@/lib/chart/chart";
+import { conditionGapLabel, standingConditions, type Chart } from "@/lib/chart/chart";
 import { buildTimeline, recordsIn } from "@/lib/chart/timeline";
 import { datePosition, plural } from "@/lib/dates";
 
@@ -35,7 +35,7 @@ export default function LifelineStrip({ chart }: { chart: Chart }) {
           <small>
             {(!Encounter || !Condition) && <StatusGlyph kind="failed" />}
             {Encounter ? plural(Encounter.length, "encounter") : "Encounters unavailable"},{" "}
-            {Condition ? plural(Condition.length, "condition") : "conditions unavailable"}
+            {Condition ? plural(standingConditions(chart).length, "condition") : "conditions unavailable"}
             {gap && ` (${gap})`}
           </small>
           {pins.length > 0 && (

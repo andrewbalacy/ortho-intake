@@ -1,5 +1,5 @@
 import { datePosition, plural, yearOf } from "@/lib/dates";
-import { statusGroup, type StatusGroup } from "@/lib/fhir/transforms";
+import { isWithdrawn, statusGroup, type StatusGroup } from "@/lib/fhir/transforms";
 import type { FHIRCondition } from "@/lib/fhir/types";
 import type { Chart } from "./chart";
 import { encounterDate } from "./resources";
@@ -48,6 +48,7 @@ export function buildTimeline({ records }: Chart, view: TimelineView): Timeline 
   };
   records.Encounter?.forEach((e, i) => add(encounterDate(e), "encounters", i));
   records.Condition?.forEach((c, i) => {
+    if (isWithdrawn(c)) return;
     add(c.onsetDateTime, "onsets", i);
     add(c.abatementDateTime, "ends", i);
   });
@@ -146,13 +147,15 @@ export interface ConditionRows {
 }
 
 export function conditionRows({ records }: Chart, t: Timeline): ConditionRows {
-  const rows = (records.Condition ?? []).map((condition, index): ConditionRow => ({
-    index,
-    condition,
-    group: statusGroup(condition),
-    onset: yearOf(condition.onsetDateTime),
-    end: yearOf(condition.abatementDateTime),
-  }));
+  const rows = (records.Condition ?? [])
+    .map((condition, index): ConditionRow => ({
+      index,
+      condition,
+      group: statusGroup(condition),
+      onset: yearOf(condition.onsetDateTime),
+      end: yearOf(condition.abatementDateTime),
+    }))
+    .filter((r) => !isWithdrawn(r.condition));
   const inRange = (year?: number) => year !== undefined && year >= t.from && year <= t.to;
   const undated = rows.filter((r) => r.onset === undefined && r.end === undefined);
   const dated = rows.filter((r) => !undated.includes(r));
@@ -182,6 +185,7 @@ const position = ({ condition }: ConditionRow): number =>
 // not say whether they were present during it.
 export function openBefore({ records }: Chart, year: number): number[] {
   return (records.Condition ?? []).flatMap((c, i) => {
+    if (isWithdrawn(c)) return [];
     const onset = yearOf(c.onsetDateTime);
     const end = yearOf(c.abatementDateTime);
     return onset !== undefined && onset < year && (end === undefined || end > year) ? [i] : [];
