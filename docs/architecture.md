@@ -146,6 +146,22 @@ A question without an answer is "not asked", and the preview says so. "Denies" a
 
 The visit is kept in the browser tab's session storage, one entry for each patient, and is gone when the tab closes. Nothing is sent to a server.
 
+### The body map
+
+"Point on body", beside the pain location, opens drawings of the knee, the shoulder and arm, the low back and legs, or the hand and wrist. It is optional, and nothing else depends on it.
+
+- `lib/intake/body/drawings.ts` holds the drawings as data: outlines, landmarks, named places, and where each drawing came from. They are original, drawn in code, and no clinician has reviewed them. A test fails if a drawing lacks its source or if a named place is not on the body.
+- `lib/intake/body/geometry.ts` turns a tap into a position and a position into the places it could be.
+- `lib/intake/body/markers.ts` holds the changes to markers and the words for them. Markers are part of their concern, so undo, resets and set-aside answers work as for any other answer.
+
+Each drawing is made once and mirrored for the other side. A position is stored as a part of the width and height before mirroring, with the side beside it, and places are named after the body ("inner side"). A mirrored drawing therefore cannot turn the inner side into the outer one. Drawings that show both legs or both sides of the back have the side in the name of each place, and are never mirrored.
+
+A marker means that the patient pointed there and said what they feel. It says nothing until a symptom is chosen, and it says "pain" only if pain was chosen. A place gets a name only from a press made while that name is on the screen: the first symptom accepts the single name above it, and near a border between two places the app asks. Without a name the HPI says "a place on the front of the left knee, marked on the body map". A marker that is moved out of its place loses the name. The names are parts of the surface. They are never structures, findings or diagnoses, and no denial is ever written from the map.
+
+A marker also answers the matching question, so that nothing is asked twice: pain at the body part answers the pain location, and numbness on a named place of the limb answers the question about that limb. If the buttons say no and the map says yes, both stay as they are, and the preview and the copied text ask staff to clarify.
+
+Correcting the side of a concern moves its markers to the same place on the other side, like a location chosen with a button. Markers for a body part or a side that no longer applies are set aside and listed as such.
+
 ## Front desk pre-intake
 
 `/simulation/front-desk` asks five plain questions before rooming: where it hurts, what happened, when, whether it was evaluated elsewhere, and whether the patient is established with a provider here. Any of them can be unsure or skipped. The page asks nothing clinical, and shows the patient's name and date of birth and none of the chart. The patient list around it is the one every page shares, so what it holds (sex, record number, and whether an orthopedic term is on file) still reaches the browser, though the term is not shown there.

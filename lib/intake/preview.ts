@@ -1,3 +1,4 @@
+import { conflictsIn, describeMarker, markersAside, markersIn, unfelt } from "./body/markers";
 import { optionOf, placeOf, questionOf, titleOf, type Question } from "./questions";
 import type { Answer, Concern, Group, Informant, Registration, Visit } from "./types";
 import { answerIn, lacksSide, needsRelation, openQuestions, ownerOf, questionsIn, setAside } from "./visit";
@@ -23,6 +24,8 @@ export interface ConcernPreview {
   lines: Line[];
   notes: Concern["notes"];
   open: Array<{ id: string; topic: string }>; // not asked
+  conflicts: Array<{ question: string; text: string }>; // answers and body map that cannot both be right
+  unfelt?: number; // a place on the body map without anything felt there
   noSide: boolean; // a side is needed and was not given
   unrelated: boolean; // nobody has said whether it is related to the others
   sharedWith: Partial<Record<Group, string>>;
@@ -127,6 +130,11 @@ export function linesOf(visit: Visit, concern: Concern): Line[] {
   return lines;
 }
 
+// What was marked on the body map, one line for each place.
+export const MAP = "map";
+const mapLines = (concern: Concern): Line[] =>
+  markersIn(concern).map((m) => ({ question: `${MAP}-${m.id}`, text: sentence(`On the body map: ${describeMarker(m)}`), kind: m.symptoms.length ? "reported" : "uncertain" }));
+
 export function buildPreview(visit: Visit, registration?: Registration, mentioned?: Concern["region"][]): Preview {
   const ordered = [...visit.concerns].sort(
     (a, b) => Number(b.id === visit.primary) - Number(a.id === visit.primary),
@@ -141,13 +149,18 @@ export function buildPreview(visit: Visit, registration?: Registration, mentione
       id: c.id,
       title: titleOf(c),
       primary: c.id === visit.primary,
-      lines: linesOf(visit, c),
+      lines: [...linesOf(visit, c), ...mapLines(c)],
       notes: c.notes,
       open: openQuestions(visit, c).map((q) => ({ id: q.id, topic: q.topic })),
+      conflicts: conflictsIn(c),
+      unfelt: unfelt(c)[0]?.id,
       noSide: lacksSide(c),
       unrelated: needsRelation(visit, c),
       sharedWith,
-      aside: setAside(visit, c).map(({ id, answer }) => ({ id, text: describeAside(c, id, answer) })),
+      aside: [
+        ...setAside(visit, c).map(({ id, answer }) => ({ id, text: describeAside(c, id, answer) })),
+        ...markersAside(c).map((m) => ({ id: `${MAP}-${m.id}`, text: `on the body map, ${describeMarker(m)}` })),
+      ],
       sideConflict:
         registration?.side && mentioned?.includes(c.region) && c.side && c.side !== registration.side
           ? `The front desk wrote ${registration.side}. Recorded in rooming: ${placeOf(c)}.`

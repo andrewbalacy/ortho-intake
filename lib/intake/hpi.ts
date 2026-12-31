@@ -1,3 +1,4 @@
+import { conflictsIn, marksFor, saidOnMap, unfelt, writeMarkers } from "./body/markers";
 import { INFORMANTS, join, lower } from "./preview";
 import { eitherOf, optionOf, placeOf, type Question } from "./questions";
 import { regionOf } from "./regions";
@@ -120,6 +121,7 @@ export function writeHpi(visit: Visit): Sentence[][] {
     const has = (v: View, id: string, option: string) => Boolean(v.a(id)?.picks.includes(option));
     const hurts = (v: View) => {
       const spots = v.a("spots");
+      if (marksFor(v.c, "spots").length) return true;
       return Boolean(spots && (spots.picks.length || spots.words) && !spots.picks.includes("no-pain"));
     };
 
@@ -148,6 +150,7 @@ export function writeHpi(visit: Visit): Sentence[][] {
     const date = lead.a("injury-date")?.when;
     const onset = lead.a("onset")?.when;
     const from = views.filter((v) => v.any("spots")).map((v) => v.key("spots"));
+    for (const v of views) from.push(...marksFor(v.c, "spots").map((m) => `${v.c.id}:map-${m.id}`));
     let opening = `the patient ${at ? "also " : ""}presents with ${join(
       views.map((v) => complaintOf(v.c, hurts(v)) + (several && visit.primary ? (v.c.id === visit.primary ? " (primary)" : " (secondary)") : "")),
     )}`;
@@ -187,11 +190,16 @@ export function writeHpi(visit: Visit): Sentence[][] {
       const side = a("worse-side")?.picks[0];
       if (side) say(side === "worse-same" ? "both sides are about the same" : `the ${side.slice(6)} side is worse`, v.key("worse-side"));
 
-      const spots = a("spots")?.picks ?? [];
+      // Where they point comes first, and what it says already is not said again.
+      const marks = writeMarkers(c);
+      const drawn = saidOnMap(c);
+      const said = (question: string, option: string) => drawn.some((d) => d.question === question && d.option === option);
+      for (const { text, ids } of marks) say(text, ...ids.map((id) => `${c.id}:map-${id}`), ...drawn.filter((d) => ids.includes(d.id) && a(d.question)?.picks.includes(d.option)).map((d) => v.key(d.question)));
+      const spots = (a("spots")?.picks ?? []).filter((id) => !said("spots", id) && !(id === "one-spot" && drawn.some((d) => d.question === "spots")));
       const noPain = spots.includes("no-pain");
       const pain = many ? `the ${nameOf(c)} pain` : "the pain";
-      const where = spots.includes("all-over") ? " is diffuse" : spots.some((id) => id !== "one-spot") ? ` is located at ${placesIn(v.words("spots"))}` : "";
-      const symptoms = v.words("symptoms");
+      const where = spots.includes("all-over") ? " is diffuse" : spots.some((id) => id !== "one-spot") ? ` is located at ${placesIn(v.words("spots").filter((_, i) => spots.includes(a("spots")!.picks[i])))}` : "";
+      const symptoms = v.words("symptoms").filter((_, i) => !said("symptoms", v.any("symptoms")!.picks[i]));
       const limits = has(v, "limits", "no-limits") ? [] : v.words("limits");
       const hard = limits.length ? `difficulty ${join(limits)}` : "";
       const along = limits.length > 1 && symptoms.length ? `${join(symptoms)}, and ${hard}` : join([...symptoms, ...(hard ? [hard] : [])]);
@@ -385,13 +393,14 @@ export const gapsIn = (visit: Visit): Array<{ concern: string; topics: string[] 
   visit.concerns
     .map((c) => ({
       concern: the(c),
-      topics: [...(lacksSide(c) ? ["which side"] : []), ...(needsRelation(visit, c) ? ["whether it is related"] : []), ...openQuestions(visit, c).map((q) => q.topic)],
+      topics: [...(lacksSide(c) ? ["which side"] : []), ...(unfelt(c).length ? ["what is felt at a place marked on the body map"] : []), ...(needsRelation(visit, c) ? ["whether it is related"] : []), ...openQuestions(visit, c).map((q) => q.topic)],
     }))
     .filter((g) => g.topics.length);
 
 // The text to hand over, with what would otherwise be lost beside it. Chart differences come
 // from the chart, so they stay in a line of their own and never in the history.
 export function handoffText(visit: Visit, chart: string[]): string {
+  const clashes = visit.concerns.flatMap((c) => conflictsIn(c).map((x) => `${capital(the(c))}: ${x.text[0].toLowerCase()}${x.text.slice(1)}`));
   const gaps = gapsIn(visit).map((g) => `${g.concern}: ${g.topics.join(", ")}`);
   const { text, added, dropped } = hpiOf(visit);
   return [
@@ -400,6 +409,7 @@ export function handoffText(visit: Visit, chart: string[]): string {
     added.length ? `Recorded after this text was edited. ${added.join(" ")}` : "",
     dropped.length ? `No longer recorded. ${dropped.join(" ")}` : "",
     gaps.length ? `Not asked. ${gaps.map(capital).join(". ")}.` : "",
+    clashes.length ? `To clarify with the patient. ${clashes.join(" ")}` : "",
     chart.length ? `From the chart, not from today. ${chart.join(" ")}` : "",
   ]
     .filter(Boolean)

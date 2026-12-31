@@ -40,6 +40,26 @@ export interface Note {
   text: string;
 }
 
+// ---- The body map. A marker is where the patient pointed and what they said they feel there. It
+// is their report. It is not an examination finding, and its place is not a structure.
+
+export type Symptom = "pain" | "swelling" | "bruising" | "numbness" | "tingling";
+
+export interface Spot {
+  view: string; // the drawing it is on
+  at: [number, number]; // part of the width and height of the drawing, before mirroring
+  name?: string; // the place, once someone confirmed it
+  unnamed?: true; // someone chose to leave it without a name
+}
+export interface Marker extends Spot {
+  id: number;
+  side?: "left" | "right"; // of the body part. Drawings of both sides have the side in the name
+  symptoms: Symptom[]; // none until someone says what is felt there
+  wide?: true; // a wider area, not one spot
+  to?: Spot; // where the patient says it travels to
+  drawing: number; // the version of the drawing it was placed on
+}
+
 export interface Concern {
   id: string;
   region: string;
@@ -50,6 +70,7 @@ export interface Concern {
   separate?: true; // confirmed as unrelated to the others
   settled?: true; // related to one that was cleared since, so its relation was asked already
   notes: Note[];
+  markers?: Marker[]; // on the body map
   gave?: Group[]; // shared answers that were first said about this concern
   checked?: Partial<Record<Compared, Outcome>>; // answers that differ from the chart, asked again
   kept?: Array<{ id: string; answer: Answer }>; // answers of its own that others took the place of

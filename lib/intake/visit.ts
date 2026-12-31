@@ -1,3 +1,4 @@
+import { correctSide, marksFor } from "./body/markers";
 import { MECHANISMS, optionOf, questionsFor, titleOf, type Option, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Group, Place, Side, Visit, When } from "./types";
@@ -90,7 +91,10 @@ const placeIn = ({ region, side, area }: Concern): Place => ({ region, ...(side 
 
 // Questions a person would expect an answer to. Optional follow-ups are never counted.
 export const openQuestions = (visit: Visit, concern: Concern): Question[] =>
-  questionsIn(visit, concern).filter((q) => !q.optional && !answerIn(visit, concern, q));
+  questionsIn(visit, concern).filter((q) => !q.optional && !isAnswered(visit, concern, q));
+// With a choice, or by pointing at the body map.
+export const isAnswered = (visit: Visit, concern: Concern, q: Pick<Question, "id" | "group">): boolean =>
+  Boolean(answerIn(visit, concern, q)) || marksFor(concern, q.id).length > 0;
 
 // Recorded, but no longer in effect: the question stopped applying, or another concern's
 // answers now count. Kept, and listed in the preview, because someone did collect it.
@@ -155,7 +159,8 @@ export const setPlace = (
   edit(visit, id, (c) => {
     // Naming the side for the first time completes the place. It does not correct it.
     const completes = !c.side && place.side && (place.region ?? c.region) === c.region && !c.area === !(place.area ?? c.area);
-    const next = { ...c, ...place };
+    const markers = correctSide(c.markers, c.side, "side" in place ? place.side : c.side);
+    const next = { ...c, ...place, ...(markers ? { markers } : {}) };
     // What was asked again was asked about the old place.
     if (!completes) return without(next, "checked");
     const answers = Object.fromEntries(
@@ -243,6 +248,7 @@ export function countOf(visit: Visit, concerns: Concern[] = visit.concerns) {
   return {
     answers: concerns.reduce((n, c) => n + Object.keys(c.answers).length + (c.kept?.length ?? 0), 0),
     notes: concerns.reduce((n, c) => n + c.notes.length, 0),
+    markers: concerns.reduce((n, c) => n + (c.markers?.length ?? 0), 0),
   };
 }
 // The concerns that keep answers this one holds for them.

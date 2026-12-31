@@ -87,6 +87,15 @@
   --year-marker: #b9f4d514;
 
   --raise: none; /* cards sit just above the canvas */
+  /* The body map: the drawing, and one shape and color for each symptom */
+  --body: #1d4a4a;
+  --body-shade: #163c3d;
+  --body-line: #7fb8a8;
+  --mark-pain: #ff9a8f;
+  --mark-swelling: #8ab4ff;
+  --mark-bruising: #c3b0ff;
+  --mark-numbness: #ffc76b;
+  --mark-tingling: #7fe0b0;
   --allergy: #ffc76b;
   --allergy-edge: #ffc76b;
   --allergy-ink: #2f1c00;
@@ -150,6 +159,14 @@
   --year-marker: #0f55570f;
 
   --raise: 0 2px 4px #07292a08, 0 14px 36px #07292a0f;
+  --body: #dcefe4;
+  --body-shade: #c3e0d1;
+  --body-line: #2b6a68;
+  --mark-pain: #b3261e;
+  --mark-swelling: #1d5fd0;
+  --mark-bruising: #7340d8;
+  --mark-numbness: #7a4b00;
+  --mark-tingling: #0b6a42;
   --allergy: #ffd184;
   --allergy-edge: #ffd184;
   --allergy-ink: #2f1c00;
