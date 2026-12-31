@@ -95,6 +95,13 @@ export async function fetchPatientList(): Promise<{
   return { patients: scored, defaultPatientId };
 }
 
+// A full page, or a link to another one, means the server may hold more.
+function reachedLimit(bundle: FHIRBundle<unknown>, limit: number): boolean {
+  return (
+    (bundle.entry ?? []).length >= limit || (bundle.link ?? []).some((l) => l.relation === "next")
+  );
+}
+
 function toGroup<T>(result: PromiseSettledResult<FHIRBundle<T>>): ResourceGroup<T> {
   return result.status === "fulfilled"
     ? { ok: true, resources: (result.value.entry ?? []).map((e) => e.resource) }
@@ -134,7 +141,14 @@ export async function fetchChart(patientId?: string, conditionCount?: number): P
     patient,
     conditions: toGroup(conditionsResult),
     allergies: toGroup(allergiesResult),
-    encounters: toGroup(encountersResult),
+    encounters: {
+      ...toGroup(encountersResult),
+      limit:
+        encountersResult.status === "fulfilled" &&
+        reachedLimit(encountersResult.value, ENCOUNTER_FETCH_COUNT)
+          ? ENCOUNTER_FETCH_COUNT
+          : undefined,
+    },
     intake: {
       patient: transformPatient(patient, latestEncounter),
       conditions,
