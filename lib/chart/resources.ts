@@ -1,5 +1,5 @@
 import { describeAge } from "@/lib/fhir/age";
-import { allergenLabel, isCurrentAllergy } from "@/lib/fhir/allergies";
+import { allergenLabel, isCurrentAllergy, isWithdrawnAllergy } from "@/lib/fhir/allergies";
 import {
   cleanDisplay,
   conditionName,
@@ -18,7 +18,7 @@ import type {
   FHIREncounter,
   FHIRPatient,
 } from "@/lib/fhir/types";
-import type { Chart, FHIRResource, ResourceType } from "./chart";
+import type { Chart, FHIRResource, ResourceType, StatusKind } from "./chart";
 
 // How each FHIR resource type is named, listed and traced to its source. The inspector
 // and the FHIR Explorer both read from here. A new resource type is added as one entry.
@@ -273,10 +273,17 @@ function allergyFields(a: FHIRAllergyIntolerance, { intake }: Chart): Field[] {
       label: "Listed in overview",
       value: current && !withheld ? "Yes" : "No",
       paths: [],
-      note: withheld ? "other records may be missing" : `status is ${statusOf(a)}`,
+      note: withheld ? "other records may be missing" : `status is ${allergyStatusOf(a)}`,
     },
   ];
 }
+
+// A withdrawn record may still carry an active status, which must not stand alone.
+export const allergyStatusOf = (a: FHIRAllergyIntolerance): string =>
+  isWithdrawnAllergy(a) ? a.verificationStatus!.coding![0].code! : statusOf(a);
+
+export const allergyRecordKind = (a: FHIRAllergyIntolerance): StatusKind =>
+  isCurrentAllergy(a) ? "documented" : "inactive";
 
 const allergyName = (a: FHIRAllergyIntolerance): string =>
   allergenLabel(a.code) ?? "Unknown allergen";
@@ -312,7 +319,7 @@ const DEFINITIONS: {
     usage:
       "Chart Overview lists current allergies. An empty result means unknown. Only a recorded statement counts as no known allergies.",
     name: allergyName,
-    summary: statusOf,
+    summary: allergyStatusOf,
     fields: allergyFields,
   },
 };
