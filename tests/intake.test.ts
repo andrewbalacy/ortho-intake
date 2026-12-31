@@ -174,10 +174,10 @@ describe("answers", () => {
     const { lines } = preview(visit).concerns[0];
     expect(lines).toMatchObject([
       { text: expect.stringMatching(/unsure/), kind: "uncertain", words: "Something about arthritis once" },
-      { text: "Surgery there: declined to answer.", kind: "uncertain" },
+      { text: "Prior surgery there: declined to answer.", kind: "uncertain" },
     ]);
-    expect(topics(visit)).not.toContain("surgery there");
-    expect(topics(visit)).toContain("whether seen elsewhere");
+    expect(topics(visit)).not.toContain("prior surgery there");
+    expect(topics(visit)).toContain("whether evaluated elsewhere");
   });
 
   it("show an unsure answer to a follow-up as well", () => {
@@ -337,7 +337,7 @@ describe("typed shorthand", () => {
       "Tried ice, Tylenol and ibuprofen, minimal relief.",
     ]);
     // Only what was typed. The gaps stay gaps.
-    expect(topics(visit)).toEqual(["earlier problems or injuries there", "surgery there", "whether seen elsewhere"]);
+    expect(topics(visit)).toEqual(["prior problems or injuries there", "prior surgery there", "whether evaluated elsewhere"]);
   });
 
   it("stores the same answers as pressing them", () => {
@@ -589,14 +589,14 @@ it("completes a place without setting its answers aside", () => {
   const visit = press(start("knee", undefined), "surgery", "no-surgery");
   const unnamed = { ...visit, concerns: visit.concerns.map((c) => ({ ...c, side: undefined })) };
   const open = press({ ...unnamed, concerns: unnamed.concerns.map((c) => ({ ...c, answers: {} })) }, "surgery", "no-surgery");
-  expect(texts(setPlace(open, "c1", { side: "left" }))).toEqual(["Denies surgery on the left knee."]);
+  expect(texts(setPlace(open, "c1", { side: "left" }))).toEqual(["Denies prior surgery on the left knee."]);
 });
 
 it("keeps an answer that was set aside when the question is answered again", () => {
   let visit = setPlace(press(start(), "surgery", "no-surgery"), "c1", { side: "right" });
   visit = press(visit, "surgery", "had-surgery");
   expect(preview(visit).concerns[0].aside.map((a) => a.text).join()).toMatch(/left knee/);
-  expect(texts(visit)).toEqual(["Reports surgery on the right knee."]);
+  expect(texts(visit)).toEqual(["Reports prior surgery on the right knee."]);
 });
 
 it("moves the event to the concern it is shared with, if only the later one has it", () => {
@@ -669,7 +669,7 @@ describe("shorthand that is not fully understood", () => {
     ["l knee, denies swelling, stiffness, bruising", ["Denies swelling."]],
     ["l knee, denies locking, swelling", []],
     ["l knee, denies injury, surgery", ["Denies injury."]],
-    ["l knee, denies surgery, injections", ["Denies surgery on the left knee."]],
+    ["l knee, denies surgery, injections", ["Denies prior surgery on the left knee."]],
     ["l knee, has not tried ice, tylenol", []],
     ["l knee, denies fall, mva", []],
     ["l knee, no er, uc", []],
@@ -687,7 +687,7 @@ describe("shorthand that is not fully understood", () => {
     ["l knee, saw dr smith, 12/20", []],
     ["l knee, pain today", []],
     ["l knee, s/p surgery 12/1", []],
-    ["l knee, seen at uc, mri 2020", ["Seen at an urgent care clinic."]],
+    ["l knee, seen at uc, mri 2020", ["Evaluated at an urgent care clinic."]],
     ["l knee, has pcp", []],
     ["l knee, has surgery 1/15", []],
     ["l knee, declined surgery", []],
@@ -701,7 +701,7 @@ describe("shorthand that is not fully understood", () => {
     ["l knee, toe touch weight bearing", []],
     ["r hip, back to work", []],
     ["l shoulder, back in, sling, swelling", []],
-    ["l knee, seen at uc, no disc", ["Seen at an urgent care clinic."]],
+    ["l knee, seen at uc, no disc", ["Evaluated at an urgent care clinic."]],
     ["l foot, outer", ["Pain: outer side of the foot or ankle."]],
     ["l knee, denies hip pain, back pain", []],
     ["l knee, hasn't had swelling, bruising", []],
@@ -764,7 +764,7 @@ describe("shorthand that is not fully understood", () => {
       "Injury date Dec 20, 2026.",
       "Symptoms started about 3 weeks ago.",
       "Pain: exact spot not recorded.",
-      "Reports surgery on the left knee.",
+      "Reports prior surgery on the left knee.",
       "Surgery date 2015.",
     ]);
     expect(read("l knee, ice, helped yesterday")).toMatchObject({ said: ["Tried ice."], kept: ["helped yesterday"] });

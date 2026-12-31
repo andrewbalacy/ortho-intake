@@ -43,7 +43,7 @@ export const JOURNEYS: Journey[] = [
     expected: [
       "Fell, on ice.", "Injury date Dec 29, 2026.", "Pain: inner side.", "Reports swelling.", "Difficulty with bearing weight.",
       "Denies numbness or tingling in either leg.", "Tried ice, Tylenol and ibuprofen, minimal relief.",
-      "Seen at an urgent care clinic.", "Seen elsewhere Dec 29, 2026.", "Images of the left knee reported by the patient: X-ray.",
+      "Evaluated at an urgent care clinic.", "Outside evaluation Dec 29, 2026.", "Images of the left knee reported by the patient: X-ray.",
       "Brought today: neither a report nor a disc.", "Difficulty with gripping.", "Images taken of the right wrist: unsure.",
     ],
   },
@@ -63,7 +63,7 @@ export const JOURNEYS: Journey[] = [
     shorthand: ["r knee, twisted playing soccer 12/27, medial, swelling, diff stairs, denies n/t r leg, ice some relief, no prior problems, no surgery, not seen elsewhere"],
     expected: [
       "Injury date Dec 27, 2026.", "Pain: inner side.", "Reports swelling.", "Difficulty with stairs.",
-      "Denies numbness or tingling in the right leg.", "Tried ice, some relief.", "Denies surgery on the right knee.",
+      "Denies numbness or tingling in the right leg.", "Tried ice, some relief.", "Denies prior surgery on the right knee.",
     ],
   },
   {
@@ -75,7 +75,7 @@ export const JOURNEYS: Journey[] = [
         answers: [
           ["mechanism", "No injury"], ["onset", "Months ago", "3 months ago"], ["spots", "Outer side"], ["limits", "Lifting"],
           ["sensation", "None in the right hand"], ["treatments", "Brace or wrap"], ["response", "Some relief"],
-          ["prior", "Earlier problem"], ["surgery", "None"], ["seen", "Not seen"],
+          ["prior", "Prior problem"], ["surgery", "None"], ["seen", "Not seen"],
         ],
       },
       {
@@ -119,7 +119,7 @@ export const JOURNEYS: Journey[] = [
           ["mechanism", "No new injury"], ["onset", "Years ago", "10 years ago"], ["worse-side", "Right worse"], ["spots", "All over"],
           ["symptoms", "Stiffness"], ["limits", "Walking"], ["sensation", "None in either leg"],
           ["treatments", "Tylenol", "Brace or wrap"], ["response", "Some relief"],
-          ["prior", "Earlier problem"], ["surgery", "None"], ["seen", "Not seen"],
+          ["prior", "Prior problem"], ["surgery", "None"], ["seen", "Not seen"],
         ],
       },
     ],
@@ -142,7 +142,7 @@ export const JOURNEYS: Journey[] = [
       },
     ],
     shorthand: ["r wrist, tripped and fell 12/24, thumb side, swelling bruising, diff twisting, denies n/t r hand, ice splint some relief, no prior problems, no surgery, er 12/24 xr, no records"],
-    expected: ["Seen at an emergency room.", "Seen elsewhere Dec 24, 2026.", "Images of the right wrist reported by the patient: X-ray."],
+    expected: ["Evaluated at an emergency room.", "Outside evaluation Dec 24, 2026.", "Images of the right wrist reported by the patient: X-ray."],
   },
   {
     id: "sim-k5",
@@ -161,7 +161,7 @@ export const JOURNEYS: Journey[] = [
     shorthand: [],
     expected: [
       "Concern after surgery.", "Denies a fall or injury since surgery.", "Tried ice (some relief) and therapy or exercise (no relief).",
-      "Reports surgery on the left knee.", "Surgery date Nov 4, 2026.",
+      "Reports prior surgery on the left knee.", "Surgery date Nov 4, 2026.",
     ],
   },
   {
@@ -201,7 +201,7 @@ export class Hand {
       };
       const rail = visible(".rail");
       const bottom = Math.min(rail && !el.closest(".rail") ? rail.top : innerHeight, innerHeight);
-      const top = el.closest(".rail, .visit-review") ? 0 : 80;
+      const top = el.closest(".rail, .visit-review") ? 0 : (visible(".rooming-bar")?.height ?? 72) + 8;
       if (box.bottom > bottom) return Math.ceil(box.bottom - bottom + 8);
       return box.top < top && scrollY > 0 ? Math.floor(box.top - top - 8) : 0;
     });
@@ -236,15 +236,15 @@ export class Hand {
   async question(id: string): Promise<Locator> {
     const row = this.page.locator(`#q-${id}`);
     if (await row.isVisible()) return row;
-    const LABEL: Record<string, string> = { "seen-date": "Seen on", told: "What they were told", onset: "Symptoms started" };
+    const LABEL: Record<string, string> = { "seen-date": "Evaluation date", told: "What they were told", onset: "Symptom onset" };
     const PAD: Record<string, string> = {
       mechanism: "Injury", details: "Injury", "injury-date": "Injury", onset: "Injury", "since-surgery": "Injury",
-      treatments: "Tried", response: "Tried",
+      treatments: "Treatments", response: "Treatments",
     };
     const BEFORE = ["prior", "surgery", "surgery-date", "seen", "seen-date", "imaging", "records", "told"];
     const opener = LABEL[id] && this.page.locator(".tucked").getByRole("button", { name: LABEL[id], exact: true });
     if (!(opener && (await opener.isVisible())) && (await this.page.locator(".rail").isVisible())) {
-      const pad = BEFORE.includes(id) ? "Before" : (PAD[id] ?? "Symptoms");
+      const pad = BEFORE.includes(id) ? "Prior care" : (PAD[id] ?? "Symptoms");
       const tab = this.page.locator(".rail").getByRole("button", { name: new RegExp(`^${pad}`) });
       if ((await tab.getAttribute("aria-current")) !== "step") await this.press(tab);
     }

@@ -3,10 +3,17 @@
 import { useState } from "react";
 import { Icon, StatusGlyph } from "@/components/ui/Icon";
 import type { ConcernPreview, Line, Preview } from "@/lib/intake/preview";
-import type { Registration } from "@/lib/intake/types";
+import { recordOutcome } from "@/lib/intake/discrepancy";
+import type { Registration, Visit } from "@/lib/intake/types";
+import ChartCheck from "./ChartCheck";
+import HpiPreview from "./HpiPreview";
 import OnFile from "./OnFile";
+import type { Comparison } from "./useDiscrepancies";
 
 interface Props {
+  visit: Visit;
+  change: (fn: (v: Visit) => Visit, merge?: string) => Visit;
+  comparison: Comparison;
   preview: Preview;
   registration?: Registration;
   onOpen: (concernId: string, question?: string) => void; // back to the answer behind a line
@@ -15,24 +22,41 @@ interface Props {
 
 const BY = { patient: "the patient’s words at", parent: "a parent’s words at", "front-desk": "written by" };
 
-// Everything collected so far, in fixed sentences. Each line opens the answer behind it.
-export default function Review({ preview, registration, onOpen, onRemoveNote }: Props) {
+// The HPI, then what is missing from it and what does not fit the chart, then every answer it
+// was written from. Each answer leads back to its question.
+export default function Review({ visit, change, comparison, preview, registration, onOpen, onRemoveNote }: Props) {
   const [trace, setTrace] = useState(false);
   const { concerns } = preview;
 
   return (
     <div className="review">
       {concerns.length === 0 && (
-        <p className="review-empty">Nothing collected yet. Answers appear here as they are recorded.</p>
+        <p className="review-empty">Nothing recorded yet. The HPI is written here as answers come in.</p>
       )}
+      {concerns.length > 0 && <HpiPreview visit={visit} comparison={comparison} change={change} />}
+      {comparison.found.map((d) => (
+        <ChartCheck
+          key={`${d.concernId}:${d.question}`}
+          of={d}
+          place={concerns.find((c) => c.id === d.concernId)?.title.toLowerCase() ?? ""}
+          onOutcome={(outcome) => change((v) => recordOutcome(v, d.concernId, d.question, outcome))}
+          onChange={() => onOpen(d.concernId, d.question)}
+        />
+      ))}
+      {comparison.limit && <p className="fine">{comparison.limit}</p>}
+      {concerns.map((c) => (
+        <NotAsked key={c.id} concern={c} several={concerns.length > 1} onOpen={onOpen} />
+      ))}
+
+      {concerns.length > 0 && <h3 className="review-part">Recorded answers</h3>}
       {preview.informant && <p className="fine">Answers from {preview.informant}.</p>}
 
       {concerns.map((c) => (
         <section key={c.id} className="review-concern" aria-label={c.title}>
-          <h3>
+          <h4>
             {c.title}
-            {c.primary && concerns.length > 1 && <small>Primary</small>}
-          </h3>
+            {concerns.length > 1 && <small>{c.primary ? "Primary" : "Secondary"}</small>}
+          </h4>
           {c.sideConflict && (
             <p className="review-flag">
               <StatusGlyph kind="unknown" />
@@ -79,7 +103,6 @@ export default function Review({ preview, registration, onOpen, onRemoveNote }: 
               </button>
             </p>
           ))}
-          <NotAsked concern={c} onOpen={onOpen} />
           {c.aside.length > 0 && (
             <p className="fine">
               Set aside, no longer in effect: {c.aside.map((a) => a.text).join("; ")}.
@@ -115,7 +138,7 @@ function LineMark({ line }: { line: Line }) {
 }
 
 // Never left out, so that a gap cannot be taken for a no.
-function NotAsked({ concern: c, onOpen }: { concern: ConcernPreview; onOpen: Props["onOpen"] }) {
+function NotAsked({ concern: c, several, onOpen }: { concern: ConcernPreview; several: boolean; onOpen: Props["onOpen"] }) {
   const [all, setAll] = useState(false);
   if (!c.open.length && !c.unrelated && !c.noSide) return null;
   const few = all ? c.open : c.open.slice(0, 4);
@@ -123,7 +146,7 @@ function NotAsked({ concern: c, onOpen }: { concern: ConcernPreview; onOpen: Pro
     <div className="review-open">
       <p>
         <StatusGlyph kind="unknown" />
-        <b>Not asked</b>
+        <b>Not asked{several ? `, ${c.title.toLowerCase()}` : ""}</b>
       </p>
       <ul>
         {c.noSide && (

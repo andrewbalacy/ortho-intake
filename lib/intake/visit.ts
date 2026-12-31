@@ -151,7 +151,8 @@ export const setPlace = (
     // Naming the side for the first time completes the place. It does not correct it.
     const completes = !c.side && place.side && (place.region ?? c.region) === c.region && !c.area === !(place.area ?? c.area);
     const next = { ...c, ...place };
-    if (!completes) return next;
+    // What was asked again was asked about the old place.
+    if (!completes) return without(next, "checked");
     const answers = Object.fromEntries(
       Object.entries(c.answers).map(([k, a]) => [k, a.place && !a.place.side && a.place.region === c.region ? { ...a, place: placeIn(next) } : a]),
     );
@@ -160,17 +161,15 @@ export const setPlace = (
 
 export const setPrimary = (visit: Visit, id: string): Visit => ({ ...visit, primary: id });
 
-// Answers other concerns share with this one stay with them.
-export function removeConcern(visit: Visit, id: string): Visit {
-  const gone = concernOf(visit, id);
-  if (!gone) return visit;
-  let rest = visit.concerns.filter((c) => c.id !== id);
+// Answers other concerns share with this one stay with them: the first of them holds them now.
+function handOver(visit: Visit, gone: Concern): Concern[] {
+  let rest = visit.concerns.filter((c) => c.id !== gone.id);
   for (const group of ["event", "care"] as const) {
-    const heir = rest.find((c) => c.shared[group] === id);
+    const heir = rest.find((c) => c.shared[group] === gone.id);
     if (!heir) continue;
     const inherited = pick(gone.answers, group);
     rest = rest.map((c) => {
-      if (c.shared[group] !== id) return c;
+      if (c.shared[group] !== gone.id) return c;
       if (c.id !== heir.id) return { ...c, shared: { ...c.shared, [group]: heir.id } };
       const shared = without(c.shared, group);
       const own = Object.entries(pick(c.answers, group)).map(([id, answer]) => ({ id, answer }));
@@ -182,12 +181,41 @@ export function removeConcern(visit: Visit, id: string): Visit {
       };
     });
   }
+  return rest;
+}
+
+export function removeConcern(visit: Visit, id: string): Visit {
+  const gone = concernOf(visit, id);
+  if (!gone) return visit;
+  const rest = handOver(visit, gone);
   return {
-    ...visit,
+    ...(rest.length ? visit : without(visit, "hpi")),
     concerns: rest,
     primary: visit.primary === id ? rest[0]?.id : visit.primary,
   };
 }
+
+// Starts one concern over. Its place stays, and so does all that the others count on. It goes
+// last in the list, so that it is the one asked how it is related, and not the others. Staff
+// wording of the HPI goes too, because it may repeat what was just cleared.
+export function resetConcern(visit: Visit, id: string): Visit {
+  const old = concernOf(visit, id);
+  if (!old) return visit;
+  const { region, side, area } = old;
+  const fresh: Concern = { id, region, ...(side ? { side } : {}), ...(area ? { area } : {}), answers: {}, shared: {}, notes: [] };
+  return { ...without(visit, "hpi"), concerns: [...handOver(visit, old), fresh] };
+}
+
+// What a reset would clear, for saying so beforehand.
+export function countOf(visit: Visit, concerns: Concern[] = visit.concerns) {
+  return {
+    answers: concerns.reduce((n, c) => n + Object.keys(c.answers).length + (c.kept?.length ?? 0), 0),
+    notes: concerns.reduce((n, c) => n + c.notes.length, 0),
+  };
+}
+// The concerns that keep answers this one holds for them.
+export const countingOn = (visit: Visit, id: string): Concern[] =>
+  visit.concerns.filter((c) => c.shared.event === id || c.shared.care === id);
 
 const pick = (answers: Concern["answers"], group: Group) =>
   Object.fromEntries(Object.entries(answers).filter(([id]) => GROUP_OF[id] === group));
@@ -281,7 +309,9 @@ export function setAnswer(
         picks: [],
         each: Object.fromEntries(before.map((t) => [t, response.picks[0]])),
       };
-    return { ...c, answers, ...(kept ? { kept } : {}) };
+    const said = (a: Answer | undefined) => JSON.stringify([a?.state, a?.picks, a?.denied]);
+    const checked = said(old) === said(answer) ? c.checked : c.checked && without(c.checked, q.id);
+    return { ...without(c, "checked"), answers, ...(kept ? { kept } : {}), ...(checked && Object.keys(checked).length ? { checked } : {}) };
   });
 }
 

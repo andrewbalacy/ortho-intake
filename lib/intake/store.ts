@@ -86,6 +86,7 @@ export function isVisit(x: unknown): x is Visit {
   return (
     new Set(ids).size === ids.length &&
     isMaybe(x.primary, (p) => ids.includes(p)) &&
+    isMaybe(x.hpi, (h) => isRecord(h) && typeof h.text === "string" && Array.isArray(h.from) && h.from.every(isText)) &&
     isMaybe(x.informant, (i) => ["patient", "parent", "other"].includes(i as string)) &&
     concerns.every(
       (c) =>
@@ -94,6 +95,7 @@ export function isVisit(x: unknown): x is Visit {
         isAnswers(c.answers) &&
         isMaybe(c.kept, (k) => Array.isArray(k) && k.every((a) => isRecord(a) && isAnswer(a.id, a.answer))) &&
         isMaybe(c.gave, (g) => Array.isArray(g) && g.every((x) => x === "event" || x === "care")) &&
+        isMaybe(c.checked, (k) => isRecord(k) && Object.entries(k).every(([q, o]) => (q === "prior" || q === "surgery") && (o === "stands" || o === "unsure"))) &&
         isRecord(c.shared) &&
         Object.entries(c.shared).every(([g, id]) => (g === "event" || g === "care") && holds(id, g)) &&
         Array.isArray(c.notes) &&
@@ -144,8 +146,9 @@ const PREFS = "orthointake-capture";
 export interface Prefs {
   mode: "quick" | "guided";
   review: "open" | "closed"; // beside the visit, on wide screens
+  rooming: "on" | "off"; // on a phone, the visit alone on the screen
 }
-export const DEFAULT_PREFS: Prefs = { mode: "quick", review: "open" };
+export const DEFAULT_PREFS: Prefs = { mode: "quick", review: "open", rooming: "on" };
 let prefs: Prefs | undefined;
 
 export function readPrefs(): Prefs {

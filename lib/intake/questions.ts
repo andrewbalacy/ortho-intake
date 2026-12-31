@@ -8,7 +8,8 @@ export interface Option {
   id: string;
   label: string;
   short?: string; // where the question is plain from the row it stands in
-  text?: string; // in the preview, when the label does not read well there
+  text?: string; // in the review, when the label does not read well there
+  hpi?: string; // in the HPI: the orthopedic term for the same thing, never a wider or narrower one
   say?: string[]; // other ways to type it
   none?: true; // a negative the patient stated. "text" says exactly what it covers
   only?: true; // cannot stand beside other options
@@ -19,21 +20,23 @@ export interface Option {
 }
 
 export const STEPS = [
-  { id: "what", label: "What happened", icon: "event" },
-  { id: "when", label: "When", icon: "when" },
-  { id: "where", label: "Where", icon: "where" },
-  { id: "symptoms", label: "Symptoms and limits", icon: "symptoms" },
-  { id: "tried", label: "Tried so far", icon: "tried" },
-  { id: "before", label: "Before today", icon: "before" },
+  { id: "what", label: "Mechanism", icon: "event" },
+  { id: "when", label: "Date and onset", icon: "when" },
+  { id: "where", label: "Location", icon: "where" },
+  { id: "symptoms", label: "Symptoms and function", icon: "symptoms" },
+  { id: "tried", label: "Treatments tried", icon: "tried" },
+  { id: "before", label: "Prior care", icon: "before" },
 ] as const;
 export type StepId = (typeof STEPS)[number]["id"];
 
+// Labels are for staff, in the words of a chart. "ask" is for the patient, in plain ones.
+
 // Quick Capture on a phone shows steps that are asked in one breath on one screen.
-export const PADS: Array<{ id: string; label: string; steps: StepId[] }> = [
+export const PADS: Array<{ id: string; label: string; short?: string; steps: StepId[] }> = [
   { id: "event", label: "Injury", steps: ["what", "when"] },
   { id: "body", label: "Symptoms", steps: ["where", "symptoms"] },
-  { id: "tried", label: "Tried", steps: ["tried"] },
-  { id: "before", label: "Before", steps: ["before"] },
+  { id: "tried", label: "Treatments tried", short: "Treatments", steps: ["tried"] },
+  { id: "before", label: "Prior care", steps: ["before"] },
 ];
 
 export interface Question {
@@ -53,7 +56,7 @@ export interface Question {
 }
 
 const INJURY_DETAILS: Option[] = [
-  { id: "sport", label: "Sports", text: "playing sports", say: ["sports", "sport", "basketball", "soccer", "football", "volleyball"] },
+  { id: "sport", label: "Sports", text: "playing sports", hpi: "while playing sports", say: ["sports", "sport", "basketball", "soccer", "football", "volleyball"] },
   { id: "work", label: "Work", text: "at work", say: ["on the job"] },
 ];
 
@@ -62,6 +65,7 @@ export const MECHANISMS: Option[] = [
     id: "fall",
     label: "Fall",
     text: "Fell",
+    hpi: "a fall",
     injury: true,
     say: ["fell", "slipped", "slip", "fell down"],
     details: [
@@ -72,10 +76,10 @@ export const MECHANISMS: Option[] = [
       ...INJURY_DETAILS,
     ],
   },
-  { id: "twist", label: "Twist", text: "Twisted it", injury: true, say: ["twisted", "rolled"], details: INJURY_DETAILS },
-  { id: "hit", label: "Direct hit", text: "Direct hit", injury: true, say: ["hit", "struck", "bumped", "jammed", "stubbed"], details: INJURY_DETAILS },
-  { id: "lift", label: "Lifting", text: "Lifting or reaching", injury: true, say: ["lifted", "reached"], details: INJURY_DETAILS },
-  { id: "vehicle", label: "Vehicle", text: "Vehicle accident", injury: true, say: ["mva", "mvc", "car accident", "vehicle accident"] },
+  { id: "twist", label: "Twist", text: "Twisted it", hpi: "a twisting injury", injury: true, say: ["twisted", "rolled"], details: INJURY_DETAILS },
+  { id: "hit", label: "Direct hit", text: "Direct hit", hpi: "a direct blow", injury: true, say: ["hit", "struck", "bumped", "jammed", "stubbed"], details: INJURY_DETAILS },
+  { id: "lift", label: "Lifting", text: "Lifting or reaching", hpi: "lifting or reaching", injury: true, say: ["lifted", "reached"], details: INJURY_DETAILS },
+  { id: "vehicle", label: "Vehicle", text: "Vehicle accident", hpi: "a vehicle accident", injury: true, say: ["mva", "mvc", "car accident", "vehicle accident"] },
   { id: "overuse", label: "Overuse", text: "Reports repeated use", say: ["repetitive", "repeated use"] },
   {
     id: "no-injury",
@@ -120,7 +124,7 @@ const PLACES: Option[] = [
   { id: "emergency", label: "Emergency room", text: "an emergency room", say: ["er", "ed", "emergency", "emergency department"] },
   { id: "other-clinic", label: "Another clinic", text: "another clinic", say: ["pcp", "primary care", "another office", "other clinic"] },
   { id: "surgeon", label: "Their surgeon", text: "the surgeon’s office", say: ["surgeon", "surgeons office"] },
-  { id: "not-seen", label: "Not seen", none: true, text: "Denies being seen elsewhere for this", say: ["not seen elsewhere", "not evaluated"] },
+  { id: "not-seen", label: "Not seen", none: true, text: "Denies outside evaluation for this", say: ["not seen elsewhere", "not evaluated"] },
 ];
 
 export interface Asked {
@@ -174,6 +178,10 @@ export const placeOf = (c: Pick<Concern, "region" | "side" | "area">): string =>
   return c.side === "both" ? text : `the ${text}`;
 };
 
+// The same in a denial. "Denies surgery on both knees" could be read as surgery on one.
+export const eitherOf = (c: Pick<Concern, "region" | "side" | "area">): string =>
+  c.side === "both" ? `either ${c.area ?? regionOf(c.region).noun}` : placeOf(c);
+
 // The questions that apply to one concern now, in order. Follow-ups appear and disappear
 // with the answers they depend on.
 export function questionsFor({ concern, answer }: Asked): Question[] {
@@ -189,7 +197,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "mechanism",
     step: "what",
-    label: "What happened",
+    label: "Mechanism",
     topic: "what happened",
     ask: "What happened? Was there an injury, or did it come on by itself?",
     kind: "one",
@@ -201,7 +209,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
     q.push({
       id: "details",
       step: "what",
-      label: "More about it",
+      label: "Injury details",
       topic: "more about the injury",
       ask: "How did it happen exactly?",
       kind: "many",
@@ -240,7 +248,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "onset",
     step: "when",
-    label: "Symptoms started",
+    label: "Symptom onset",
     topic: "when symptoms started",
     ask: injury ? "Did you feel it right away, or did it start later?" : "When did you first notice it?",
     kind: "when",
@@ -267,7 +275,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "spots",
     step: "where",
-    label: "Where it hurts",
+    label: "Pain location",
     topic: "where it hurts",
     ask: "Can you point to where it hurts?",
     kind: "many",
@@ -279,7 +287,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "symptoms",
     step: "symptoms",
-    label: "Also noticed",
+    label: "Associated symptoms",
     topic: "other symptoms",
     ask: "Have you noticed anything else, such as swelling or stiffness?",
     kind: "many",
@@ -290,7 +298,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "limits",
     step: "symptoms",
-    label: "Hard to do",
+    label: "Functional limitations",
     topic: "what is hard to do",
     ask: "What is hard to do because of it?",
     kind: "many",
@@ -306,7 +314,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
     q.push({
       id: "travels",
       step: "symptoms",
-      label: `Pain down the ${limb}`,
+      label: `Radiating pain, ${limb}`,
       topic: `pain going down the ${limb}s`,
       ask: `Does the pain go down either ${limb}?`,
       kind: "one",
@@ -349,7 +357,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "treatments",
     step: "tried",
-    label: "Tried",
+    label: "Treatments tried",
     topic: "what was tried",
     ask: "What have you tried for it so far?",
     kind: "many",
@@ -361,7 +369,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
     q.push({
       id: "response",
       step: "tried",
-      label: "Did it help",
+      label: "Response to treatment",
       topic: "whether treatment helped",
       ask: "Did any of that help?",
       kind: "one",
@@ -374,14 +382,14 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "prior",
     step: "before",
-    label: "Earlier trouble",
-    topic: "earlier problems or injuries there",
+    label: "Prior history",
+    topic: "prior problems or injuries there",
     ask: `Before this, any problems or injuries with ${place}?`,
     kind: "many",
     options: [
-      { id: "none-prior", label: "None", none: true, text: `Denies earlier problems or injuries of ${place}`, say: ["no prior problems", "no prior problems or injuries", "no history", "no hx", "no pmh"] },
-      { id: "prior-problem", label: "Earlier problem", say: ["prior problem", "prior problems", "earlier problem"] },
-      { id: "prior-injury", label: "Earlier injury", say: ["prior injury", "prior injuries", "previous injury"] },
+      { id: "none-prior", label: "None", none: true, text: `Denies prior problems or injuries of ${eitherOf(concern)}`, say: ["no prior problems", "no prior problems or injuries", "no history", "no hx", "no pmh"] },
+      { id: "prior-problem", label: "Prior problem", say: ["prior problems", "earlier problem"] },
+      { id: "prior-injury", label: "Prior injury", say: ["prior injuries", "previous injury", "earlier injury"] },
     ],
     lead: "Reports",
     canDeny: true,
@@ -389,13 +397,13 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "surgery",
     step: "before",
-    label: "Surgery",
-    topic: "surgery there",
+    label: "Prior surgery",
+    topic: "prior surgery there",
     ask: `Any surgery on ${place}?`,
     kind: "one",
     options: [
-      { id: "no-surgery", label: "None", none: true, text: `Denies surgery on ${place}`, say: ["no prior surgery", "no surgery", "no surgeries", "denies surgery", "denies prior surgery"] },
-      { id: "had-surgery", label: "Had surgery", text: `Reports surgery on ${place}`, say: ["prior surgery", "previous surgery", "surgery"] },
+      { id: "no-surgery", label: "None", none: true, text: `Denies prior surgery on ${eitherOf(concern)}`, say: ["no prior surgery", "no surgery", "no surgeries", "denies surgery", "denies prior surgery"] },
+      { id: "had-surgery", label: "Had surgery", text: `Reports prior surgery on ${place}`, say: ["prior surgery", "previous surgery", "surgery"] },
     ],
     say: ["surgery"],
   });
@@ -413,24 +421,24 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
   q.push({
     id: "seen",
     step: "before",
-    label: "Seen elsewhere",
-    topic: "whether seen elsewhere",
+    label: "Outside evaluation",
+    topic: "whether evaluated elsewhere",
     ask: "Has anyone else looked at this already?",
     kind: "one",
     options: PLACES,
-    lead: "Seen at",
+    lead: "Evaluated at",
     group: "care",
   });
   if (seen?.picks.length && seen.state === "answered") {
     q.push({
       id: "seen-date",
       step: "before",
-      label: "Seen on",
-      topic: "date seen elsewhere",
+      label: "Evaluation date",
+      topic: "date of the outside evaluation",
       ask: "When were you there?",
       kind: "when",
       options: [],
-      lead: "Seen elsewhere",
+      lead: "Outside evaluation",
       group: "care",
       optional: true,
       tucked: true,
@@ -438,7 +446,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
     q.push({
       id: "imaging",
       step: "before",
-      label: "Images taken",
+      label: "Outside imaging",
       topic: `images taken of ${place}`,
       ask: `Did they take any pictures of ${place}?`,
       kind: "many",
@@ -446,7 +454,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
         { id: "xray", label: "X-ray", text: "X-ray", say: ["xr", "xrays", "x-rays", "xray", "x ray"] },
         { id: "mri", label: "MRI", text: "MRI" },
         { id: "ct", label: "CT", text: "CT" },
-        { id: "no-imaging", label: "None taken", none: true, text: `Reports no images taken of ${place}`, say: ["no imaging", "no xr", "no xray", "no x-ray", "no xrays", "no x-rays"] },
+        { id: "no-imaging", label: "None taken", none: true, text: `Reports no images taken of ${eitherOf(concern)}`, say: ["no imaging", "no xr", "no xray", "no x-ray", "no xrays", "no x-rays"] },
       ],
       lead: `Images of ${place} reported by the patient`,
       say: ["imaging", "images"],
@@ -454,7 +462,7 @@ export function questionsFor({ concern, answer }: Asked): Question[] {
     q.push({
       id: "records",
       step: "before",
-      label: "Brought today",
+      label: "Outside records",
       topic: "whether a report or disc is here",
       ask: "Did you bring a report or a disc?",
       kind: "many",
