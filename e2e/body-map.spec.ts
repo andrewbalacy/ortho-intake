@@ -5,6 +5,7 @@ import { Hand, type Measured } from "./journeys";
 
 const review = (page: Page) => page.locator("#visit-review");
 const map = (page: Page) => page.getByRole("dialog", { name: /^Body map/ });
+const small = (page: Page) => page.getByRole("region", { name: /^Body map/ });
 const row = (page: Page, id: string) => page.locator(`#q-${id}`);
 const saved = (page: Page, id: string) => page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) ?? "null"), `orthointake-visit:${id}`);
 const markers = async (page: Page, id: string, concern = 0) => (await saved(page, id))?.concerns[concern].markers ?? [];
@@ -29,6 +30,7 @@ async function openMap(page: Page) {
   const pad = page.locator(".rail").getByRole("button", { name: /^Symptoms/ });
   if (await pad.isVisible()) await pad.click();
   await row(page, "spots").getByRole("button", { name: "Point on body" }).click();
+  await small(page).getByRole("button", { name: "Larger" }).click();
   await expect(map(page)).toBeVisible();
 }
 // A place on the screen, in the units of the drawing. Nothing is mirrored here, on purpose.
@@ -74,7 +76,7 @@ test("Eleanor: one tap where she points, then what she feels", async ({ page }) 
   await page.goto("/simulation/visit?patient=sim-k1");
   await expect(review(page)).toContainText("Nothing recorded yet");
   await page.goto("/simulation/visit?patient=sim-k4");
-  await expect(review(page)).toContainText("the medial aspect of the left knee for pain and swelling");
+  await expect(review(page)).toContainText("pain and swelling involving the medial aspect of the left knee");
 });
 
 // What stands where on the screen, checked by tapping there. x is on the screen, not on the body.
@@ -146,8 +148,8 @@ test("both knees: the side is chosen, and each marker keeps its own", async ({ p
   await expect(page.locator(".body-drawing .mark")).toHaveCount(0);
   await tap(page, 104, 206);
   await say(page, "Swelling", "Done");
-  await expect(review(page)).toContainText("reports pain involving a wider area around the anterior aspect of the right knee.");
-  await expect(review(page)).toContainText("reports swelling involving the medial aspect of the left knee.");
+  await expect(review(page)).toContainText("reports pain involving a wider area around the anterior aspect of the right knee");
+  await expect(review(page)).toContainText("and swelling involving the medial aspect of the left knee.");
 });
 
 test("a marker is moved, renamed, removed and brought back", async ({ page }) => {
@@ -168,9 +170,9 @@ test("a marker is moved, renamed, removed and brought back", async ({ page }) =>
   expect(await markers(page, "sim-k1")).toHaveLength(1);
   await expect(review(page)).not.toContainText(/medial|lateral/); // moved, so the name has to be confirmed
   await say(page, "Outer side?");
-  await expect(review(page)).toContainText("the lateral aspect of the right knee for pain");
+  await expect(review(page)).toContainText("pain involving the lateral aspect of the right knee");
   await say(page, "Undo", "Undo");
-  await expect(review(page)).toContainText("the medial aspect of the right knee for pain"); // one drag, one undo
+  await expect(review(page)).toContainText("pain involving the medial aspect of the right knee"); // one drag, one undo
   await say(page, "Remove");
   await expect(page.locator(".body-drawing .mark")).toHaveCount(0);
   await say(page, "Undo");
@@ -190,13 +192,15 @@ test("near a border it asks, and says nothing until someone answers", async ({ p
   await expect(review(page)).toContainText("pain at an unconfirmed location on the front of the left knee (marked on the body map)");
   await expect(map(page).getByRole("button", { name: "Inner side?" })).toBeVisible();
   await say(page, "Kneecap area?");
-  await expect(review(page)).toContainText("the anterior aspect of the left knee for pain");
+  await expect(review(page)).toContainText("pain involving the anterior aspect of the left knee");
 });
 
 test("everything works from the keyboard, without the drawing", async ({ page }) => {
   await start(page, "sim-l2", "Low back");
   const opener = row(page, "spots").getByRole("button", { name: "Point on body" });
   await opener.focus();
+  await page.keyboard.press("Enter");
+  await small(page).getByRole("button", { name: "Larger" }).focus();
   await page.keyboard.press("Enter");
   const press = async (name: string | RegExp) => {
     const button = map(page).getByRole("button", { name, exact: typeof name === "string" });
@@ -207,7 +211,7 @@ test("everything works from the keyboard, without the drawing", async ({ page })
   await expect(page.locator(".body-drawing")).toHaveCount(0);
   await press("Middle of the low back");
   await expect(map(page).getByRole("region", { name: "What they feel" })).toBeFocused();
-  await page.keyboard.press("Tab"); // Other name
+  await page.keyboard.press("Tab"); // Other place
   await page.keyboard.press("Tab");
   await expect(map(page).getByRole("button", { name: "Pain", exact: true })).toBeFocused();
   await page.keyboard.press("Space");
@@ -246,7 +250,7 @@ test("corrections and resets reach the markers of that concern only", async ({ p
   await say(page, "Pain", "Done");
   await page.getByRole("button", { name: "Change left knee" }).click();
   await page.getByRole("group", { name: "Side", exact: true }).getByRole("button", { name: "Right" }).click();
-  await expect(review(page)).toContainText("the medial aspect of the right knee for pain");
+  await expect(review(page)).toContainText("pain involving the medial aspect of the right knee");
   await openMap(page);
   await expect(map(page).getByRole("heading")).toHaveText("Right knee");
   const box = (await page.locator(".body-drawing .mark circle").first().boundingBox())!;
@@ -266,9 +270,9 @@ test("corrections and resets reach the markers of that concern only", async ({ p
   await expect(page.getByRole("dialog")).toContainText("1 place on the body map");
   await page.getByRole("button", { name: "Reset right wrist" }).click();
   await expect(review(page)).not.toContainText("bruising");
-  await expect(review(page)).toContainText("the medial aspect of the right knee for pain");
+  await expect(review(page)).toContainText("pain involving the medial aspect of the right knee");
   await page.getByRole("button", { name: "Undo reset" }).click();
-  await expect(review(page)).toContainText("for bruising");
+  await expect(review(page)).toContainText("bruising involving");
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await page.getByRole("button", { name: "Reset entire visit" }).click();
   await expect(review(page)).toContainText("Nothing recorded yet");
@@ -303,6 +307,7 @@ test("Guided Capture has the same map", async ({ page }) => {
   await page.getByRole("button", { name: "Guided", exact: true }).click();
   await page.getByRole("button", { name: /^Location/ }).click();
   await row(page, "spots").getByRole("button", { name: "Point on body" }).click();
+  await small(page).getByRole("button", { name: "Larger" }).click();
   await tap(page, 130, 112);
   await say(page, "Pain", "Done");
   await expect(review(page)).toContainText("The patient reports pain involving the superior aspect of the right shoulder.");
@@ -312,7 +317,7 @@ test("a name is only accepted while it is on the screen", async ({ page }) => {
   await start(page, "sim-k4", "Knee", "Left");
   await openMap(page);
   await tap(page, 150, 194);
-  await say(page, "Other name", "Pain");
+  await say(page, "Other place", "Pain");
   expect((await markers(page, "sim-k4"))[0].name).toBeUndefined();
   await say(page, "Clear all");
   await tap(page, 150, 194);
@@ -332,7 +337,7 @@ for (const [width, height] of [[844, 390], [640, 360]]) test(`a phone on its sid
   await tap(page, 104, 206);
   for (const name of ["Pain", "Remove", "Done"]) await expect(map(page).getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
   await say(page, "Pain", "Done");
-  await expect(review(page)).toContainText("medial aspect of the left knee for pain");
+  await expect(review(page)).toContainText("pain involving the medial aspect of the left knee");
 });
 
 for (const [width, height] of [[320, 568], [640, 360], [390, 844]])
@@ -341,7 +346,7 @@ for (const [width, height] of [[320, 568], [640, 360], [390, 844]])
     await start(page, "sim-s4", "Shoulder", "Left");
     await openMap(page);
     await tap(page, 178, 172);
-    await say(page, "Other name");
+    await say(page, "Other place");
     const boxes = await map(page).locator(".body-tray button").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return { name: b.textContent, x: r.x, y: r.y, right: r.right, bottom: r.bottom }; }));
     for (const [i, a] of boxes.entries())
       for (const b of boxes.slice(i + 1)) expect(a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.bottom - 1 && b.y < a.bottom - 1, `${a.name} over ${b.name}`).toBe(false);
@@ -401,6 +406,123 @@ for (const colorScheme of ["light", "dark"] as const)
     await check("list");
     await say(page, "Done");
     await check("visit");
+    await openSmall(page);
+    await check("small");
+  });
+
+// ---- The small map among the questions
+
+const pressSmall = (page: Page, ...names: string[]) =>
+  names.reduce((done, name) => done.then(() => small(page).getByRole("button", { name, exact: true }).click()), Promise.resolve());
+async function openSmall(page: Page) {
+  const pad = page.locator(".rail").getByRole("button", { name: /^Symptoms/ });
+  if (await pad.isVisible()) await pad.click();
+  await row(page, "spots").getByRole("button", { name: "Point on body" }).click();
+  await expect(small(page)).toBeVisible();
+}
+
+test("the small map records without leaving the questions, and the buttons stay", async ({ page }) => {
+  await start(page, "sim-k4", "Knee", "Left");
+  await expect(small(page)).toHaveCount(0); // closed until someone wants it
+  await openSmall(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await tap(page, 104, 206);
+  await expect(small(page).getByRole("status")).toContainText("Inner side? Choosing a symptom confirms this place.");
+  await pressSmall(page, "Pain", "Swelling");
+  await expect(small(page).getByRole("status")).toHaveText("Inner side");
+  await row(page, "symptoms").getByRole("button", { name: "Stiffness", exact: true }).click();
+  await expect(review(page)).toContainText("The patient reports pain and swelling involving the medial aspect of the left knee. Reports stiffness.");
+  // The large one opens with the same marker, and both are closed when it is done.
+  await pressSmall(page, "Larger");
+  await expect(small(page)).toHaveCount(0);
+  await expect(map(page).getByRole("status")).toHaveText("Inner side");
+  await say(page, "Done");
+  await expect(small(page)).toHaveCount(0);
+  await expect(row(page, "spots")).toContainText("On the body map: pain and swelling, inner side (left)");
+  await openSmall(page);
+  await pressSmall(page, "Clear all");
+  expect(await markers(page, "sim-k4")).toHaveLength(0);
+  await pressSmall(page, "Undo", "Close map");
+  expect(await markers(page, "sim-k4")).toHaveLength(1);
+  await expect(row(page, "spots")).toBeFocused();
+});
+
+test("arrow keys in the small map move the marker, not the question", async ({ page }) => {
+  await start(page, "sim-k4", "Knee", "Left");
+  await openSmall(page);
+  await tap(page, 104, 206);
+  const [before] = await markers(page, "sim-k4");
+  await page.locator(".body-drawing .mark").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".body-drawing .mark")).toBeFocused();
+  expect((await markers(page, "sim-k4"))[0].at[1]).toBeGreaterThan(before.at[1]);
+});
+
+test("a symptom confirms no name that is out of sight", async ({ page }) => {
+  await start(page, "sim-k4", "Knee", "Left");
+  await openSmall(page);
+  await tap(page, 104, 206);
+  await page.addStyleTag({ content: "body::after { content: ''; position: fixed; z-index: 9; inset: 0 0 auto; height: var(--cover) }" });
+  await small(page).locator(".body-symptoms").evaluate((el) => document.body.style.setProperty("--cover", `${el.getBoundingClientRect().top - 2}px`));
+  await pressSmall(page, "Pain");
+  expect((await markers(page, "sim-k4"))[0].name).toBeUndefined();
+  await expect(review(page)).toContainText("at an unconfirmed location");
+  await expect(small(page).getByRole("status")).toContainText("Not confirmed. Which place is it?");
+});
+
+test("with several symptoms, someone says which of them travels", async ({ page }) => {
+  await start(page, "sim-l1", "Low back");
+  await openSmall(page);
+  await tap(page, 98, 132);
+  await pressSmall(page, "Pain", "Numbness", "It travels");
+  await small(page).getByRole("button", { name: /^Back of legs/ }).click();
+  await tap(page, 122, 270);
+  await pressSmall(page, "To left calf?");
+  await expect(review(page)).toContainText("traveling to the left calf (which symptom travels was not recorded)");
+  await expect(review(page).locator(".review-open")).toContainText("which symptom travels");
+  await small(page).getByRole("group", { name: "What travels" }).getByRole("button", { name: "Pain" }).click();
+  await expect(review(page)).toContainText("pain and numbness involving the left side of the low back, with pain traveling to the left calf.");
+});
+
+for (const large of [false, true])
+  test(`labels of neighboring fingers do not cover each other, ${large ? "large" : "small"}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await start(page, "sim-w2", "Hand or fingers", "Left");
+    await (large ? openMap : openSmall)(page);
+    const where = large ? map(page) : small(page);
+    await where.getByRole("button", { name: "Palm", exact: true }).click();
+    for (const [x, y] of [[95, 100], [133, 80], [170, 90], [31, 190]]) {
+      await tap(page, x, y);
+      await where.locator(".body-symptoms").getByRole("button", { name: "Numbness" }).click();
+    }
+    const boxes = await page.locator(".body-drawing").evaluate((svg) => {
+      const box = (el: Element) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom }; };
+      return { stage: box(svg.parentElement!), labels: [...svg.querySelectorAll(".mark-label text")].map(box), marks: [...svg.querySelectorAll(".mark rect")].map(box) };
+    });
+    expect(boxes.labels).toHaveLength(4);
+    const over = (a: typeof boxes.stage, b: typeof boxes.stage) => Math.min(a.right, b.right) - Math.max(a.x, b.x) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 3;
+    for (const [i, a] of boxes.labels.entries()) {
+      for (const b of [...boxes.labels.slice(i + 1), ...boxes.marks]) expect(over(a, b)).toBe(false);
+      expect(a.x >= boxes.stage.x && a.right <= boxes.stage.right).toBe(true);
+    }
+  });
+
+for (const [width, height] of [[320, 568], [390, 844]])
+  test.describe(`the small map on a ${width} by ${height} phone`, () => {
+    test.use({ ...PHONE, viewport: { width, height } } as object);
+    test("shows the drawing, the place and the symptoms after a tap", async ({ page }) => {
+      await start(page, "sim-s4", "Shoulder", "Left");
+      await widerLetters(page);
+      await openSmall(page);
+      await tap(page, 236, 190);
+      for (const name of ["Pain", "Tingling"]) await expect(small(page).getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(small(page).getByRole("status")).toBeInViewport({ ratio: 1 });
+      await pressSmall(page, "Pain");
+      expect((await markers(page, "sim-s4"))[0].name).toBe("outer");
+      const cut = await small(page).evaluate((d) => [...d.querySelectorAll("button")].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 40 || b.getBoundingClientRect().right > innerWidth).map((b) => b.textContent));
+      expect(cut).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    });
   });
 
 // ---- What it costs, next to the location buttons. Only the answers about place and feeling,
@@ -418,27 +540,27 @@ test.describe("counted on a phone", () => {
     const at = await screen(p, x, y);
     await p.mouse.click(at.x, at.y);
     h.count.presses += 1;
-    for (const name of then) await h.press(map(p).getByRole("button", { name, exact: true }));
+    for (const name of then) await h.press(small(p).getByRole("button", { name, exact: true }));
   };
-  const view = (h: Hand, p: Page, name: string) => h.press(map(p).getByRole("group", { name: "View" }).getByRole("button", { name: new RegExp(`^${name}`) }));
+  const view = (h: Hand, p: Page, name: string) => h.press(small(p).getByRole("group", { name: "View" }).getByRole("button", { name: new RegExp(`^${name}`) }));
   const CASES: Case[] = [
     {
       id: "sim-k4", kind: "Left knee, inner side: pain and swelling", region: "Knee", side: "Left",
       buttons: async (h) => { await answer(h, "spots", "Inner side"); await answer(h, "symptoms", "Swelling"); },
       map: async (h, p) => point(h, p, 104, 206, "Pain", "Swelling"),
-      says: { buttons: ["medial aspect", "swelling"], map: ["the medial aspect of the left knee for pain and swelling"] },
+      says: { buttons: ["medial aspect", "swelling"], map: ["pain and swelling involving the medial aspect of the left knee"] },
     },
     {
       id: "sim-s1", kind: "Right shoulder, outer side: pain", region: "Shoulder", side: "Right",
       buttons: async (h) => answer(h, "spots", "Outer side"),
       map: async (h, p) => point(h, p, 66, 190, "Pain"),
-      says: { buttons: ["lateral aspect"], map: ["the lateral aspect of the right shoulder for pain"] },
+      says: { buttons: ["lateral aspect"], map: ["pain involving the lateral aspect of the right shoulder"] },
     },
     {
       id: "sim-w1", kind: "Right wrist, thumb side: pain, swelling and bruising", region: "Wrist", side: "Right",
       buttons: async (h) => { await answer(h, "spots", "Thumb side"); await answer(h, "symptoms", "Swelling", "Bruising"); },
       map: async (h, p) => point(h, p, 112, 326, "Pain", "Swelling", "Bruising"),
-      says: { buttons: ["radial aspect", "swelling and bruising"], map: ["the radial aspect of the right wrist for pain, swelling and bruising"] },
+      says: { buttons: ["radial aspect", "swelling and bruising"], map: ["pain, swelling and bruising involving the radial aspect of the right wrist"] },
     },
     {
       id: "sim-l1", kind: "Low back, left, traveling to the left calf", region: "Low back",
@@ -450,7 +572,7 @@ test.describe("counted on a phone", () => {
       id: "sim-w2", kind: "Left hand, numb thumb, index and middle finger", region: "Hand or fingers", side: "Left",
       buttons: async (h, p) => { await words(h, p, "sensation", "numb thumb, index, middle"); await answer(h, "sensation", "Left hand"); },
       map: async (h, p) => { await view(h, p, "Palm"); await point(h, p, 31, 190, "Numbness"); await point(h, p, 95, 100, "Numbness"); await point(h, p, 133, 80, "Numbness"); },
-      says: { buttons: ["left hand", "thumb, index, middle"], map: ["the left thumb, the left index finger and the left middle finger for numbness"] },
+      says: { buttons: ["left hand", "thumb, index, middle"], map: ["numbness involving the left thumb, index finger and middle finger"] },
     },
   ];
   for (const c of CASES)
@@ -464,7 +586,6 @@ test.describe("counted on a phone", () => {
         const hand = new Hand(page);
         if (way === "map") await hand.press(row(page, "spots").getByRole("button", { name: "Point on body" }));
         await c[way](hand, page);
-        if (way === "map") await hand.press(map(page).getByRole("button", { name: "Done" }));
         const text = (await review(page).textContent()) ?? "";
         for (const part of c.says[way]) expect(text).toContain(part);
         result[way] = hand.count;

@@ -96,7 +96,7 @@ export default function VisitWorkspace({
   const [cleared, setCleared] = useState<{ what: string; done: string; visit: Visit; n: number; shorthand: string; drafts: Drafts }>(); // shown until the next change
   const [shorthand, setShorthand] = useState(() => readUnrecorded(patientId).shorthand); // typed and not recorded yet
   const [drafts, setDrafts] = useState<Drafts>(() => readUnrecorded(patientId).notes); // the same for "Anything else", by concern
-  const [map, setMap] = useState<{ marker?: number }>(); // the body map, and the marker it opens with
+  const [map, setMap] = useState<{ concern: string; marker?: number; large?: boolean }>(); // the body map, and the marker it opens with
   const [sheet, setSheet] = useState(false); // the review, on narrow screens
   const [opened, setOpened] = useState<string[]>([]); // shared answers being changed
   const [untucked, setUntucked] = useState<string[]>([]); // optional questions that were opened
@@ -174,7 +174,7 @@ export default function VisitWorkspace({
     const concern = concernOf(visit, concernId);
     if (!concern) return;
     const marker = question?.startsWith(`${MAP}-`) ? Number(question.slice(MAP.length + 1)) : undefined;
-    if (marker) setMap({ marker });
+    if (marker) setMap({ concern: concernId, marker, large: true });
     const q = questionsIn(visit, concern).find((x) => x.id === (marker ? "spots" : question));
     if (q?.group && concern.shared[q.group]) setOpened([...opened, `${concernId}:${q.group}`]);
     setCurrentId(concernId);
@@ -329,6 +329,7 @@ export default function VisitWorkspace({
     />
   );
   const questions = current ? questionsIn(visit, current) : [];
+  const mapHere = Boolean(map && !map.large && map.concern === current?.id); // open among the questions
   const openNow = current ? openQuestions(visit, current) : [];
   const stepIndex = STEPS.findIndex((s) => s.id === step);
   const openIn = (steps: readonly StepId[]) => openNow.filter((q) => steps.includes(q.step)).length;
@@ -660,9 +661,25 @@ export default function VisitWorkspace({
                               parts={q.id === "response" ? treatmentsOf(visit, current) : undefined}
                               answered={isAnswered(visit, current, q)}
                               marked={markedBeside(current, q.id).map(describeMarker)}
-                              onMap={drawingsFor(current.region).length ? () => setMap({}) : undefined}
+                              onMap={drawingsFor(current.region).length ? () => (q.id === "spots" ? setMap(mapHere ? undefined : { concern: current.id }) : setMap({ concern: current.id, marker: markedBeside(current, q.id)[0]?.id, large: true })) : undefined}
+                              mapOpen={q.id === "spots" && mapHere}
                               onAnswer={(a, given) => onAnswer(q, a, given)}
-                            />
+                            >
+                              {q.id === "spots" && mapHere && (
+                                <BodyMap
+                                  visit={visit}
+                                  concern={current}
+                                  marker={map?.marker}
+                                  change={change}
+                                  undo={undo}
+                                  onLarger={(marker) => setMap({ concern: current.id, marker, large: true })}
+                                  onClose={() => {
+                                    setMap(undefined);
+                                    requestAnimationFrame(() => document.getElementById("q-spots")?.focus());
+                                  }}
+                                />
+                              )}
+                            </QuestionRow>
                             {conflictsIn(visit, current)
                               .filter((x) => x.question === q.id)
                               .map((x) => (
@@ -802,7 +819,7 @@ export default function VisitWorkspace({
         </button>
       </div>
 
-      {map && current && drawingsFor(current.region).length > 0 && (
+      {map?.large && current && map.concern === current.id && drawingsFor(current.region).length > 0 && (
         <BodyMap
           visit={visit}
           concern={current}

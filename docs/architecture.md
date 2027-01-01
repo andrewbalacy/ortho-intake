@@ -148,19 +148,30 @@ The visit is kept in the browser tab's session storage, one entry for each patie
 
 ### The body map
 
-"Point on body", beside the pain location, opens drawings of the knee, the shoulder and arm, the low back and legs, or the hand and wrist. It is optional, and nothing else depends on it.
+"Point on body", beside the pain location, opens a small map in place, under the location buttons: drawings of the knee, the shoulder and arm, the low back and legs, or the hand and wrist. "Larger" shows the same map on the whole screen. It is optional, and nothing else depends on it.
 
 - `lib/intake/body/drawings.ts` holds the drawings as data: outlines, landmarks, named places, and where each drawing came from. They are original, drawn in code, and no clinician has reviewed them. A test fails if a drawing lacks its source or if a named place is not on the body.
+- `lib/intake/body/labels.ts` places the words beside the markers, so that none covers another label or a marker.
 - `lib/intake/body/geometry.ts` turns a tap into a position and a position into the places it could be.
 - `lib/intake/body/markers.ts` holds the changes to markers and the words for them. Markers are part of their concern, so undo, resets and set-aside answers work as for any other answer.
 
 Each drawing is made once and mirrored for the other side. A position is stored as a part of the width and height before mirroring, with the side beside it, and places are named after the body ("inner side"). A mirrored drawing therefore cannot turn the inner side into the outer one. Drawings that show both legs or both sides of the back have the side in the name of each place, and are never mirrored.
 
-A marker means that the patient pointed there and said what they feel. It says nothing until a symptom is chosen, and it says "pain" only if pain was chosen. A place gets a name only from a press made while that name is on the screen: the first symptom accepts the single name above it, and near a border between two places the app asks. Without a name the HPI says "a place on the front of the left knee, marked on the body map". A marker that is moved out of its place loses the name. The names are parts of the surface. They are never structures, findings or diagnoses, and no denial is ever written from the map.
+A marker means that the patient pointed there and said what they feel. It says nothing until a symptom is chosen, and it says "pain" only if pain was chosen. A place gets a name only from a press made while that name is on the screen. A proposed name stands there with a question mark and the words "Choosing a symptom confirms this place", and a confirmed one with a check mark. If the name was scrolled out of sight, or if two places are possible, nothing is confirmed and the app asks. Without a name the HPI says "an unconfirmed location on the front of the left knee (marked on the body map)". A marker that is moved out of its place loses the name. The names are parts of the surface. They are never structures, findings or diagnoses, and no denial is ever written from the map.
 
 A marker also answers the matching question, so that nothing is asked twice: pain at the body part answers the pain location, and numbness on a named place of the limb answers the question about that limb. If the buttons say no and the map says yes, both stay as they are, and the preview and the copied text ask staff to clarify.
 
+If several symptoms are felt at a place and something travels, staff choose which of them does. Until then the HPI says that it was not recorded, because symptoms at one place do not always share a path.
+
+The HPI joins places with the same symptoms ("pain and swelling involving the lateral and anterior aspects of the left knee") and does not repeat with the buttons what the map says. Location, spread and travel keep words of their own. A leg that was asked about for the knee and for the low back is written about once, in the wider of the two answers. If one of them says no and the other yes, or the map says yes, the denial is written as "Answers conflict and need to be clarified".
+
 Correcting the side of a concern moves its markers to the same place on the other side, like a location chosen with a button. Markers for a body part or a side that no longer applies are set aside and listed as such.
+
+What has been tested and what has not:
+
+- One person used the first version on their own iPhone. That was preliminary feedback on usability, not a validation of devices. It led to the small map, the shorter wording and the clearer labels.
+- Still to do before anyone relies on it: a clinician has to review every drawing, the edges between places, the names and their chart terms, for each side and view.
+- Still to do for accessibility: VoiceOver on an iPhone and a Mac, TalkBack on Android and NVDA on Windows, for the drawing and the list; enlarged text and browser zoom to 200 percent; switch and voice control; and the choice of colors and shapes with people who see colors differently. Automated rules pass, which covers only part of this.
 
 ## Front desk pre-intake
 

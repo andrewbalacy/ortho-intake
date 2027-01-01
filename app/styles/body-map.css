@@ -147,10 +147,15 @@
   stroke: var(--canvas);
   stroke-width: 4;
   paint-order: stroke;
-  font: 600 14px var(--sans);
+  font-family: var(--sans);
+  font-weight: 600;
 }
 .mark-label .is-more {
-  font: 500 12px var(--sans);
+  font-weight: 500;
+}
+.mark-label path {
+  stroke: var(--ink);
+  stroke-width: 1.5;
 }
 
 .body-list {
@@ -159,7 +164,7 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
-.body-list h3 {
+.body-list :is(h3, h5) {
   margin: var(--space-8) 0;
   color: var(--muted);
   font: 500 var(--type-support) var(--sans);
@@ -218,7 +223,33 @@
   flex: none;
   min-height: 44px;
 }
+.body-name p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.body-name p .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.body-name p small {
+  display: inline-block;
+  color: var(--muted);
+  font: 400 var(--type-meta) var(--sans);
+}
+.body-name .is-confirmed .icon {
+  color: var(--action);
+}
+.body-name .is-open .icon {
+  color: var(--muted);
+}
+.body-moves > span {
+  align-self: center;
+  font: 500 var(--type-support) var(--sans);
+}
 .body-symptoms,
+.body-moves,
 .body-more {
   display: flex;
   flex-wrap: wrap;
@@ -247,6 +278,45 @@
 .body-foot .is-primary {
   flex: 1;
   justify-content: center;
+}
+
+/* Among the questions: small, opened in place, and as wide as they are. */
+.body-map.is-inline {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-4) 0 var(--space-8);
+  padding: var(--space-8) var(--space-12) var(--space-12);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  container-type: inline-size;
+}
+.is-inline .body-head h4 {
+  margin-right: auto;
+  font: 600 var(--type-body) var(--sans);
+  letter-spacing: 0;
+}
+.is-inline .body-head .text-button {
+  margin-left: 0;
+}
+.is-inline .body-stage {
+  min-height: 0;
+  height: clamp(150px, 29dvh, 260px);
+}
+.is-inline .body-drawing {
+  touch-action: pan-y; /* the page still scrolls */
+}
+.is-inline .body-drawing .mark {
+  touch-action: none;
+}
+.is-inline .body-tray {
+  min-height: 44px;
+}
+.is-inline .body-side {
+  padding: var(--space-16) 0;
+}
+.is-inline .body-foot .button:last-child {
+  margin-left: auto;
 }
 
 /* Beside the questions */
@@ -357,12 +427,6 @@
   }
   .body-drawing .mark {
     touch-action: none;
-  }
-  .mark-label text {
-    font-size: 24px;
-  }
-  .mark-label .is-more {
-    font-size: 20px;
   }
   .body-foot {
     position: sticky;

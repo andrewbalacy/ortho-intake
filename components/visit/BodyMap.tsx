@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { drawingOf, drawingsFor, SYMPTOMS, type Zone } from "@/lib/intake/body/drawings";
@@ -16,6 +16,8 @@ import {
   removeMarker,
   setTravel,
   SYMPTOM_IDS,
+  movesOf,
+  toggleMove,
   toggleSymptom,
   toggleWide,
   zoneOf,
@@ -35,13 +37,17 @@ interface Props {
   change: (fn: (v: Visit) => Visit, merge?: string) => Visit;
   undo: () => void;
   onClose: (changed: boolean) => void;
+  onLarger?: (marker?: number) => void; // shown among the questions, and this opens the large one
 }
 type OneSide = "left" | "right";
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 // Point first: a tap where the patient points, then what they feel there. A list of the same
 // places does the same without the drawing. Optional: the buttons record a location as well.
-export default function BodyMap({ visit, concern, marker, change, undo, onClose }: Props) {
+// Among the questions it is small and opens in place. The large one takes the screen.
+export default function BodyMap({ visit, concern, marker, change, undo, onClose, onLarger }: Props) {
+  const inline = Boolean(onLarger);
+  const [Title, Part] = inline ? (["h4", "h5"] as const) : (["h2", "h3"] as const);
   const drawings = drawingsFor(concern.region);
   const markers = markersIn(concern);
   const opened = markers.find((m) => m.id === marker);
@@ -54,12 +60,14 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
   const [naming, setNaming] = useState(false);
   const [missed, setMissed] = useState(false);
   const tray = useRef<HTMLElement>(null);
+  const name = useRef<HTMLElement>(null);
 
   const drawing = drawingOf(view);
   const { noun } = regionOf(concern.region);
   const bilateral = concern.side === "both";
   const side = bilateral ? chosenSide : (concern.side as OneSide | undefined);
   const lacks = lacksSide(concern) || (bilateral && !side);
+  const spoken = (z: Zone) => z.label[0].toLowerCase() + z.label.slice(1);
   const title = side ? `${capital(side)} ${noun}` : titleOf(concern);
   const now = markers.find((m) => m.id === held?.id);
   const end = now?.to && held?.end === "to" ? "to" : "at";
@@ -81,6 +89,15 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
     });
   };
   // With the same update that changes the answers, so that a fast key press is never lost.
+  const panel = useRef<HTMLElement>(null);
+  // Opened among the questions, all of it comes into view, and after a tap so do the answers.
+  useEffect(() => {
+    const at = panel.current;
+    if (at && at.getBoundingClientRect().bottom > innerHeight - 320) at.scrollIntoView({ block: "start" });
+  }, []);
+  useEffect(() => {
+    if (panel.current && held) tray.current?.scrollIntoView({ block: "nearest" });
+  }, [held]);
   const [focused, setFocused] = useState(0);
   const toTray = () => setFocused((n) => n + 1);
   useLayoutEffect(() => {
@@ -101,6 +118,12 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
     });
     if (id) hold({ id, end: "at" });
   }
+  // The first symptom accepts the name only if the name can be seen at that moment. Among the
+  // questions it can have been scrolled under something else.
+  const isNameSeen = () => {
+    const box = name.current?.getBoundingClientRect();
+    return Boolean(box?.width && name.current!.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)));
+  };
   const remove = (id: number) => {
     change((v) => removeMarker(v, concern.id, id));
     hold(undefined);
@@ -119,10 +142,10 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
     toTray();
   };
 
-  return (
-    <Modal label={`Body map, ${title.toLowerCase()}`} className="body-map" onClose={() => onClose(visit !== before)}>
+  const content = (
+    <>
       <header className="body-head">
-        <h2>{title}</h2>
+        <Title>{title}</Title>
         {bilateral && side && (
           <div className="segments" role="group" aria-label={`Which ${noun}`}>
             {(["left", "right"] as const).map((s) => (
@@ -149,6 +172,11 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
         >
           {places === "list" ? "Use the drawing" : "Use a list"}
         </button>
+        {inline && (
+          <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => onLarger!(now?.id)}>
+            Larger
+          </button>
+        )}
       </header>
 
       {lacks ? (
@@ -212,7 +240,7 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
             </div>
           ) : (
             <div className="body-list">
-              <h3>{aiming ? "Where does it travel to?" : "Where do they point?"}</h3>
+              <Part>{aiming ? "Where does it travel to?" : "Where do they point?"}</Part>
               <div className="chips">
                 {drawing.zones.map((z) => {
                   const there = shown.find((m) => m.view === view && m.name === z.id);
@@ -233,7 +261,7 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
                   );
                 })}
               </div>
-              {shown.length > 0 && <h3>Marked</h3>}
+              {shown.length > 0 && <Part>Marked</Part>}
               <ul>
                 {shown.map((m) => (
                   <li key={m.id}>
@@ -279,38 +307,45 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
               <div className="body-name">
                 {settled && !naming ? (
                   <>
-                    <p role="status">
-                      {end === "to" && "Travels to "}
-                      <b>{zone ? (end === "to" ? zone.label.toLowerCase() : zone.label) : "Place without a name"}</b>
+                    <p role="status" className={zone ? "is-confirmed" : "is-open"}>
+                      <Icon name={zone ? "check" : "unsure"} />
+                      <span>
+                        {end === "to" && "Travels to "}
+                        <b>{zone ? (end === "to" ? spoken(zone) : zone.label) : "Unconfirmed place"}</b>
+                      </span>
                     </p>
                     <button type="button" className="text-button" onClick={askName}>
-                      Other name
+                      {zone ? "Other place" : "Name it"}
                     </button>
                   </>
                 ) : waits ? (
                   <>
-                    <p role="status">
-                      <b>{offers[0].label}</b> What do they feel there?
+                    <p role="status" className="is-open">
+                      <Icon name="unsure" />
+                      <span>
+                        <b ref={name}>{offers[0].label}?</b> <small>Choosing a symptom confirms this place.</small>
+                      </span>
                     </p>
                     <button type="button" className="text-button" onClick={askName}>
-                      Other name
+                      Other place
                     </button>
                   </>
                 ) : (
                   <div role="group" aria-label={end === "to" ? "Name of the place it travels to" : "Name of this place"}>
-                    <p role="status" className="sr-only">
-                      {end === "to" ? "Which place does it travel to?" : "Which place is it?"}
+                    <p role="status" className="is-open">
+                      <Icon name="unsure" />
+                      <small>{end === "to" ? "Not confirmed. Where does it travel to?" : "Not confirmed. Which place is it?"}</small>
                     </p>
                     <div className="chips">
                       {choices.map((z) => (
                         <button key={z.id} type="button" className="chip is-offer" aria-pressed={spot.name === z.id} onClick={() => rename(z.id)}>
                           {end === "to" && "To "}
-                          {end === "to" ? z.label.toLowerCase() : z.label}
+                          {end === "to" ? spoken(z) : z.label}
                           {spot.name === z.id ? "" : "?"}
                         </button>
                       ))}
                       <button type="button" className="chip is-quiet" aria-pressed={Boolean(spot.unnamed)} onClick={() => rename(null)}>
-                        No name
+                        Leave open
                       </button>
                     </div>
                   </div>
@@ -324,7 +359,8 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
                     className="chip"
                     aria-pressed={now.symptoms.includes(s)}
                     onClick={() => {
-                      change((v) => toggleSymptom(v, concern.id, now.id, s, waits ? offers[0].id : undefined));
+                      const shownName = waits && isNameSeen() ? offers[0].id : undefined;
+                      change((v) => toggleSymptom(v, concern.id, now.id, s, shownName));
                       setNaming(false);
                     }}
                   >
@@ -333,6 +369,16 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
                   </button>
                 ))}
               </div>
+              {now.to && now.symptoms.length > 1 && (
+                <div className="body-moves" role="group" aria-label="What travels">
+                  <span>{movesOf(now) ? "Travels:" : "Which travels?"}</span>
+                  {now.symptoms.map((s) => (
+                    <button key={s} type="button" className="chip" aria-pressed={Boolean(movesOf(now)?.includes(s))} onClick={() => change((v) => toggleMove(v, concern.id, now.id, s))}>
+                      {SYMPTOMS[s]}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="body-more">
                 <button type="button" className="chip is-quiet" aria-pressed={Boolean(now.wide)} onClick={() => change((v) => toggleWide(v, concern.id, now.id))}>
                   Wider area
@@ -385,10 +431,20 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose 
         >
           Clear all
         </button>
-        <button type="button" className="button is-primary" onClick={() => onClose(visit !== before)}>
-          Done
+        <button type="button" className={`button ${inline ? "" : "is-primary"}`} onClick={() => onClose(visit !== before)}>
+          {inline ? "Close map" : "Done"}
         </button>
       </footer>
+    </>
+  );
+  const label = `Body map, ${title.toLowerCase()}`;
+  return inline ? (
+    <section ref={panel} className="body-map is-inline" aria-label={label}>
+      {content}
+    </section>
+  ) : (
+    <Modal label={label} className="body-map" onClose={() => onClose(visit !== before)}>
+      {content}
     </Modal>
   );
 }

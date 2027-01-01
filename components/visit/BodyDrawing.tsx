@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { SYMPTOMS, type Detail, type Drawing, type Point } from "@/lib/intake/body/drawings";
 import { BOX, curve, fromBox, isMirrored, mirrorX, nearBody, outlinePath, toBox } from "@/lib/intake/body/geometry";
-import { describeMarker, type End } from "@/lib/intake/body/markers";
+import { placeLabels, type LabelBox } from "@/lib/intake/body/labels";
+import { describeMarker, movesOf, type End } from "@/lib/intake/body/markers";
 import type { Marker, Symptom } from "@/lib/intake/types";
 
 export interface Held {
@@ -35,6 +36,18 @@ export default function BodyDrawing({ drawing, side, markers, held, aiming, labe
   const drag = useRef<{ held: Held; x: number; y: number; moved: boolean } | null>(null);
   const [draft, setDraft] = useState<{ held: Held; at: [number, number] }>();
   const mirrored = isMirrored(drawing, side);
+  // The drawing is small among the questions and large on its own. Words keep one size.
+  const [[width, height], setSize] = useState<Point>([392, 400]);
+  useLayoutEffect(() => {
+    const measure = () => setSize([svg.current!.clientWidth || 392, svg.current!.clientHeight || 400]);
+    const watch = new ResizeObserver(measure);
+    watch.observe(svg.current!);
+    measure();
+    return () => watch.disconnect();
+  }, []);
+  const scale = Math.min(width / (BOX[0] + 92), height / BOX[1]);
+  const font = 13 / scale;
+  const reach = Math.min(Math.max(18, 16 / scale), 28); // what a finger can hit
 
   const under = (e: { clientX: number; clientY: number }): [number, number] | undefined => {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
@@ -102,14 +115,23 @@ export default function BodyDrawing({ drawing, side, markers, held, aiming, labe
     },
   });
 
-  // Labels of places close together stand under each other.
-  const labels: Point[] = [];
-  const clear = ([x, y]: Point): Point => {
-    const beside = ([a, b]: Point) => a > BOX[0] / 2 === x > BOX[0] / 2 && Math.abs(a - x) < 130 && Math.abs(b - y) < 17;
-    while (labels.some(beside)) y += 17;
-    labels.push([x, y]);
-    return [x, y];
-  };
+  const ends = markers.flatMap((m) => [
+    ...(m.view === drawing.id ? [{ m, at: at(m, "at"), start: true }] : []),
+    ...(m.to?.view === drawing.id ? [{ m, at: at(m, "to"), start: false }] : []),
+  ]);
+  const texts = ends
+    .filter((e) => e.start || e.m.view !== drawing.id)
+    .map(({ m, at, start }) => ({
+      at,
+      id: m.id,
+      lines: [start ? felt(m.symptoms) : felt(movesOf(m) ?? m.symptoms), ...(start ? (m.to && m.to.view !== drawing.id ? ["travels to another view"] : []) : ["from another view"])],
+    }));
+  const wide = (width / scale - BOX[0]) / 2;
+  const boxes = placeLabels(
+    texts.map((t) => ({ at: t.at, width: Math.max(...t.lines.map((l) => l.length)) * font * 0.56 + 4, height: t.lines.length * font * 1.2 })),
+    ends.map((e) => e.at),
+    [4 - wide, 2, BOX[0] + wide - 4, BOX[1] - 2],
+  );
 
   return (
     <svg
@@ -139,21 +161,22 @@ export default function BodyDrawing({ drawing, side, markers, held, aiming, labe
             {from && m.to && !to && <Travel from={from} to={[from[0], Math.min(from[1] + 46, 394)]} />}
             {from && (
               <g {...handle(m, "at")}>
-                <Mark marker={m} at={from} on={held?.id === m.id && held.end === "at"} />
+                <Mark marker={m} at={from} on={held?.id === m.id && held.end === "at"} reach={reach} />
               </g>
             )}
             {to && (
               <g {...handle(m, "to")}>
-                <circle cx={to[0]} cy={to[1]} r="18" fill="transparent" />
+                <circle cx={to[0]} cy={to[1]} r={reach} fill="transparent" />
                 <circle className="mark-end" cx={to[0]} cy={to[1]} r="8" />
                 {held?.id === m.id && held.end === "to" && <circle className="mark-held" cx={to[0]} cy={to[1]} r="20" />}
               </g>
             )}
-            {from && <Label at={clear(from)} text={felt(m.symptoms)} more={m.to && !there ? "travels to another view" : undefined} />}
-            {to && !from && <Label at={clear(to)} text={felt(m.symptoms)} more="from another view" />}
           </g>
         );
       })}
+      {texts.map((t, i) => (
+        <Label key={t.id} from={t.at} box={boxes[i]} lines={t.lines} font={font} />
+      ))}
     </svg>
   );
 }
@@ -164,19 +187,16 @@ const felt = (symptoms: Symptom[]) => {
   return symptoms.map((s, i) => (i ? SYMPTOMS[s].toLowerCase() : SYMPTOMS[s])).join(", ");
 };
 
-function Label({ at: [x, y], text, more }: { at: Point; text: string; more?: string }) {
-  const left = x > BOX[0] / 2;
-  const line = { x: left ? x - 22 : x + 22, textAnchor: left ? ("end" as const) : ("start" as const) };
+function Label({ from: [x, y], box, lines, font }: { from: Point; box: LabelBox; lines: string[]; font: number }) {
+  const near: Point = [Math.min(Math.max(x, box.x), box.x + box.width), Math.min(Math.max(y, box.y), box.y + box.height)];
   return (
     <g className="mark-label" aria-hidden="true">
-      <text {...line} y={y + 5}>
-        {text}
-      </text>
-      {more && (
-        <text {...line} y={y + 20} className="is-more">
-          {more}
+      {box.moved && <path d={`M${x},${y}L${near}`} />}
+      {lines.map((line, i) => (
+        <text key={line} x={box.x + 2} y={box.y + font * (0.95 + i * 1.2)} fontSize={font} className={i ? "is-more" : undefined}>
+          {line}
         </text>
-      )}
+      ))}
     </g>
   );
 }
@@ -195,10 +215,10 @@ function Travel({ from, to }: { from: Point; to: Point }) {
   );
 }
 
-function Mark({ marker: m, at: [x, y], on }: { marker: Marker; at: Point; on: boolean }) {
+function Mark({ marker: m, at: [x, y], on, reach }: { marker: Marker; at: Point; on: boolean; reach: number }) {
   return (
     <>
-      <circle cx={x} cy={y} r="18" fill="transparent" />
+      <circle cx={x} cy={y} r={reach} fill="transparent" />
       {m.wide && <circle className="mark-wide" cx={x} cy={y} r="42" />}
       {on && <circle className="mark-held" cx={x} cy={y} r={m.wide ? 47 : 20} />}
       {m.symptoms.length ? (
@@ -229,31 +249,32 @@ export const SymptomShape = ({ of }: { of: Symptom }) => (
 function Figure({ drawing, mirrored }: { drawing: Drawing; mirrored: boolean }) {
   const fingers = drawing.outline.filter((o) => o.kind === "finger");
   const others = drawing.outline.filter((o) => o.kind !== "finger");
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
     <g className="figure" transform={mirrored ? `translate(${BOX[0]} 0) scale(-1 1)` : undefined} aria-hidden="true">
       <defs>
         {/* The body goes on where the drawing ends. */}
-        <linearGradient id="body-ends" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={BOX[1]}>
+        <linearGradient id={`${id}-ends`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={BOX[1]}>
           <stop offset="0" stopColor="#000" />
           <stop offset="0.04" stopColor="#fff" />
           <stop offset="0.96" stopColor="#fff" />
           <stop offset="1" stopColor={drawing.whole ? "#fff" : "#000"} />
         </linearGradient>
-        <mask id="body-mask" maskUnits="userSpaceOnUse" x="-60" y="0" width="420" height={BOX[1]}>
-          <rect x="-60" y="0" width="420" height={BOX[1]} fill="url(#body-ends)" />
+        <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="-60" y="0" width="420" height={BOX[1]}>
+          <rect x="-60" y="0" width="420" height={BOX[1]} fill={`url(#${id}-ends)`} />
         </mask>
-        <linearGradient id="body-tone" x1="0" x2="1">
+        <linearGradient id={`${id}-tone`} x1="0" x2="1">
           <stop offset="0.6" stopColor="var(--body)" />
           <stop offset="1" stopColor="var(--body-shade)" />
         </linearGradient>
       </defs>
-      <g mask="url(#body-mask)">
+      <g mask={`url(#${id}-mask)`}>
       {/* All edges first, so that parts that meet have no line between them. */}
       {fingers.map((o, i) => (
         <path key={i} d={outlinePath(o)} fill="none" stroke="var(--body-line)" strokeWidth={o.width} strokeLinecap="round" />
       ))}
       {others.map((o, i) => (
-        <path key={i} d={outlinePath(o)} fill={fingers.length ? "var(--body)" : "url(#body-tone)"} stroke="var(--body-line)" strokeWidth={fingers.length ? 4 : 2} strokeLinejoin="round" />
+        <path key={i} d={outlinePath(o)} fill={fingers.length ? "var(--body)" : `url(#${id}-tone)`} stroke="var(--body-line)" strokeWidth={fingers.length ? 4 : 2} strokeLinejoin="round" />
       ))}
       {fingers.map((o, i) => (
         <path key={i} d={outlinePath(o)} fill="none" stroke="var(--body)" strokeWidth={o.width - 4} strokeLinecap="round" />
