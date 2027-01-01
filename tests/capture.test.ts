@@ -16,7 +16,7 @@ const places = (text: string) => read(text).places.map((p) => titleOf(p));
 const unread = (text: string) => { const d = read(text); return d.unread.map((u) => text.slice(u.from, u.to)).join(" | "); };
 const add = (visit: Visit, text: string, edits = NO_EDITS) => {
   const c = confirmation(visit, read(text), edits);
-  return applyDraft(visit, c.draft, c.chosen, c.notes.filter((n) => n.on).map((n) => n.text));
+  return applyDraft(visit, c.draft, c.chosen, c.notes.filter((n) => n.on));
 };
 const answer = (visit: Visit, at: number, id: string) => answerIn(visit, visit.concerns[at], questionsIn(visit, visit.concerns[at]).find((q) => q.id === id)!);
 
@@ -266,5 +266,92 @@ describe("lessons from texts that were new to the reader", () => {
     const d = readText(text, TODAY);
     expect(d.text).toBe(text);
     expect(d.proposals.map((p) => text.slice(p.from, p.to))).toEqual(["pain", "no prior surg", "hasnt tried anything"]);
+  });
+});
+
+describe("a description beside what is recorded already", () => {
+  const visitWith = (...texts: string[]) => texts.reduce((v, t) => add(v, t).visit, emptyVisit("x"));
+  const open = (visit: Visit, text: string, edits = NO_EDITS) => confirmation(visit, read(text), edits);
+  const hpi = (visit: Visit) => hpiText(writeHpi(visit));
+
+  it("does not give the day and details of one event to another", () => {
+    const before = visitWith("Left knee pain, twisted it");
+    const text = "Left knee pain, fell on ice yesterday";
+    const after = add(before, text).visit;
+    expect(hpi(after)).toContain("twisting");
+    expect(hpi(after)).not.toMatch(/Dec 29|on ice on/);
+    expect(answer(after, 0, "injury-date")).toBeUndefined();
+    // Once the fall is chosen, its day and the ice come with it.
+    const row = open(before, text).places[0].rows.find((r) => r.q.id === "mechanism")!;
+    const chosen = add(before, text, press(NO_EDITS, row.check[0])).visit;
+    expect(hpi(chosen)).toMatch(/fall on ice on Dec 29, 2026/);
+  });
+  it("does not give what was done at one visit to another", () => {
+    const before = visitWith("Left knee pain, seen at urgent care");
+    const after = add(before, "Left knee pain, went to the ER 12/28 and had an MRI").visit;
+    expect(answer(after, 0, "seen")?.picks).toEqual(["urgent-care"]);
+    expect(answer(after, 0, "seen-date")).toBeUndefined();
+    expect(answer(after, 0, "imaging")).toBeUndefined();
+  });
+  it("asks before a link replaces what a place has of its own", () => {
+    const before = visitWith("Left knee pain after a fall", "Right wrist pain, twisted it");
+    const text = "Left knee and right wrist pain after slipping on ice yesterday.";
+    const c = open(before, text);
+    expect(c.places[1].link?.on).toBeUndefined();
+    expect(c.places[1].link?.ask).toMatch(/has answers of its own/);
+    expect(c.toCheck).toBeGreaterThan(0);
+    const after = add(before, text).visit;
+    expect(answer(after, 1, "mechanism")?.picks).toEqual(answer(before, 1, "mechanism")?.picks);
+  });
+  it("adds nothing to a knee when it is not said which", () => {
+    const before = visitWith("Left knee pain", "Right knee pain");
+    const c = open(before, "knee bruising");
+    expect(c.places[0].why).toMatch(/side is not said/);
+    expect([c.count, c.draft.places.length, c.notes.length]).toEqual([0, 0, 0]);
+    expect(add(before, "knee bruising").visit).toEqual(before);
+    const after = add(before, "knee bruising", { ...NO_EDITS, side: { [c.places[0].id]: "right" } }).visit;
+    expect(answer(after, 0, "symptoms")).toBeUndefined();
+    expect(answer(after, 1, "symptoms")?.picks).toEqual(["bruising"]);
+  });
+  it("asks whether one side belongs to both, and both to one side", () => {
+    for (const [one, two] of [["Both knees pain and swelling", "Left knee no swelling, bruising"], ["Left knee pain", "Both knees swelling"]]) {
+      const before = visitWith(one);
+      const c = open(before, two);
+      expect(c.places[0].why).toMatch(/Recorded now/);
+      expect(add(before, two).visit).toEqual(before);
+    }
+    const before = visitWith("Both knees pain and swelling");
+    const c = open(before, "Left knee no swelling, bruising", { ...NO_EDITS, side: { [open(before, "Left knee no swelling, bruising").places[0].id]: "both" } });
+    expect(c.places[0].rows.flatMap((r) => r.check.map((x) => x.standing))).toContain("differs");
+  });
+  it("keeps the same words once", () => {
+    const text = "Left knee pain, feels like a zipper";
+    const visit = visitWith(text, text);
+    expect(visit.sources).toEqual([text]);
+    expect(visit.concerns[0].notes).toHaveLength(1);
+  });
+});
+
+describe("words and sides that belong somewhere", () => {
+  it("keeps a note with the body part it was said about, and lets that be corrected", () => {
+    const text = "Left knee pain and swelling. Right wrist pain, maybe some bruising.";
+    const { visit } = add(emptyVisit("x"), text);
+    expect(visit.concerns.map((c) => c.notes.map((n) => n.text))).toEqual([[], ["maybe some bruising"]]);
+    const knee = confirmation(emptyVisit("x"), read(text), NO_EDITS).places[0].id;
+    const moved = add(emptyVisit("x"), text, { ...NO_EDITS, about: { "maybe some bruising": knee } }).visit;
+    expect(moved.concerns.map((c) => c.notes.length)).toEqual([1, 0]);
+  });
+  it.each(["L knee pain, n/t BLE", "Left knee pain, no numbness in the legs"])("keeps both legs when the side of the knee is corrected: %s", (text) => {
+    const option = (edits = NO_EDITS) => confirmation(emptyVisit("x"), read(text), edits).places[0].rows.find((r) => r.q.id === "sensation")!.ready[0].p.option;
+    const id = confirmation(emptyVisit("x"), read(text), NO_EDITS).places[0].id;
+    expect(option()).toMatch(/both|either/);
+    expect(option({ ...NO_EDITS, side: { [id]: "right" } })).toBe(option());
+  });
+  it("makes two complaints of two sides in sentences of their own, and no complaint of a denied one", () => {
+    expect(places("Left knee is swollen and painful. Right shoulder pain. Right knee hurts, no swelling.")).toEqual(["Left knee", "Right shoulder", "Right knee"]);
+    expect(places("Right shoulder pain. She denies weakness, stiffness, neck pain and paresthesias.")).toEqual(["Right shoulder"]);
+    expect(places("Denies left knee pain.")).toEqual([]);
+    expect(say("Low back pain, worse on the left. No symptoms on the right.")).not.toContain("spots:lumbar-right");
+    expect(say("left knee pain. She has not tried any medication.")).not.toContain("treatments:nothing");
   });
 });

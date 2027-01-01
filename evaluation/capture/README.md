@@ -8,7 +8,10 @@ The expected answers were written by hand before the reader was run on them. The
 | --- | --- |
 | `development.json` | Read freely while the reader is built |
 | `held-out-1.json` | Written by someone who did not see the reader. Run once, after the reader was finished |
-| `held-out-2.json` | The same. Kept back for one final run after the lessons of the first were used |
+| `held-out-2.json` | The same. Kept back for a run after the lessons of the first were used |
+| `held-out-3.json` | The same, after the lessons of the second. Its wording is deliberately unlike the first two |
+| `held-out-4.json` | The same, after the lessons of the third, in ordinary wording |
+| `results/` | The first run of each held-out set, with every error |
 
 ## One case
 
@@ -56,6 +59,28 @@ Everything else that is recorded counts as unsupported.
 
 The IDs are in `lib/intake/questions.ts` and `lib/intake/regions.ts`.
 
+## Results
+
+The goal was no critical error on texts the reader had not met. **It was not reached.** Only the first run of a set says something about new texts. Afterwards its errors are used to improve the reader, and the set counts as seen.
+
+| First run | Reader at | Texts with a critical error | Precision | Recall | Wrong side | Reversed | Unsupported | Unclear, not asked | HPI exactly as expected |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| held-out-1 | 1a0e6a5 | 19 of 48 | 88% | 72% | 0 | 2 | 49 | 0 | 5 of 48 |
+| held-out-2 | 21539fb | 9 of 48 | 97% | 82% | 1 | 0 | 10 | 0 | 11 of 48 |
+| held-out-3 | 470c283 | 19 of 48 | 90% | 55% | 4 | 3 | 23 | 1 | 2 of 48 |
+| held-out-4 | 9b04eb3 | 12 of 48 | 96% | 82% | 3 | 0 | 16 | 0 | 9 of 48 |
+
+After the lessons of all four, the reader makes no critical error on the development texts. On the held-out sets, now seen, critical errors remain in 2, 3, 4 and 10 of 48 texts. These show that lessons were kept. They say nothing about new wording.
+
+Precision counts accepted extras as correct. An answer that was expected but asked as a question, or missed, lowers recall.
+
+### Limits
+
+- Word lists and rules read what someone thought of. New wording is read worse: the third set shows by how much.
+- One author wrote all held-out sets, about the same 24 stories, and had seen the option lists. Nobody else checked the labels. Some errors are differences of opinion about a label, such as whether pain in a finger is "one spot". They are counted as errors all the same.
+- The scorer was made stricter after an independent review, and all first runs were scored again with the readers of that time. A complaint the text does not make now counts with every answer under it. This changed the first set from 20 to 19 texts, because one place name was also unified.
+- The files under `results/` hold a modelled count of presses for sentences and for buttons. It leaves out reading, typing and mistakes that nobody notices, so it is no evidence of saved effort or time.
+
 ## What is measured
 
 Against `expect`, for answers that are offered for recording without a question:
@@ -67,4 +92,4 @@ Against `expect`, for answers that are offered for recording without a question:
 - **Presses** compared with entering the same answers with the buttons.
 - **HPI**: whether the generated history holds every expected answer, and nothing else.
 
-None of this is a clinical validation. The sentences are invented, few people wrote them, and presses are counted, not timed.
+None of this is a clinical validation. The sentences are invented, and presses are counted, not timed.

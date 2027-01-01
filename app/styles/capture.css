@@ -270,3 +270,14 @@
     padding-inline: var(--space-16);
   }
 }
+.capture-notes select {
+  max-width: calc(100% - 28px);
+  min-height: 40px;
+  margin: 0 0 var(--space-8) 28px;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: 500 var(--type-support) var(--sans);
+}

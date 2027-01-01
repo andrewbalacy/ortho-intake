@@ -99,8 +99,8 @@ const SPOT_WORDS: Record<string, string> = {
   "knee-outer": "lateral(?:ly)?|(?:the )?outer(?: side| part| aspect)?|(?:the )?outside(?: of (?:(?:the|his|her|their) )?knee)?",
   "knee-back": "posterior(?:ly)?|post\\b(?![- ]?op)|(?:in |on )?(?:the )?back of (?:(?:the|his|her|their) )?(?:r |l |right |left )?knee|(?:in|on) the back\\b|behind (?:the|his|her|their) (?:r |l |right |left )?knee",
   "lumbar-middle": "midline|central(?:ly)?|(?:right )?(?:in |across )?the middle(?: of (?:(?:the|his|her|their) )?(?:low(?:er)? )?back)?",
-  "lumbar-left": "(?:on |to )?(?:the |his |her |their )?(?:left|l|lt)[- ]?(?:side(?:d)?|low(?:er)? back|lumbar)|more on the left|(?:on |to )the left(?! (?:leg|calf|thigh|foot|buttock|knee|hip))|left[- ]sided",
-  "lumbar-right": "(?:on |to )?(?:the |his |her |their )?(?:right|r|rt)[- ]?(?:side(?:d)?|low(?:er)? back|lumbar)|more on the right|(?:on |to )the right(?! (?:leg|calf|thigh|foot|buttock|knee|hip))|right[- ]sided",
+  "lumbar-left": "(?<!\\bno (?:symptoms|pain|problems|issues|trouble|complaints) (?:on |to |in )?(?:the |his |her |their )?)(?<!\\bnothing (?:on |to |in )?(?:the |his |her |their )?)(?:(?:on |to )?(?:the |his |her |their )?(?:left|l|lt)[- ]?(?:side(?:d)?|low(?:er)? back|lumbar)|more on the left|(?:on |to )the left(?! (?:leg|calf|thigh|foot|buttock|knee|hip))|left[- ]sided)",
+  "lumbar-right": "(?<!\\bno (?:symptoms|pain|problems|issues|trouble|complaints) (?:on |to |in )?(?:the |his |her |their )?)(?<!\\bnothing (?:on |to |in )?(?:the |his |her |their )?)(?:(?:on |to )?(?:the |his |her |their )?(?:right|r|rt)[- ]?(?:side(?:d)?|low(?:er)? back|lumbar)|more on the right|(?:on |to )the right(?! (?:leg|calf|thigh|foot|buttock|knee|hip))|right[- ]sided)",
   "lumbar-buttock": "buttocks?|glutes?|gluteal",
   "shoulder-front": "anterior(?:ly)?|ant\\b|(?:the )?front(?: of (?:(?:the|his|her|their) )?shoulder)?",
   "shoulder-outer": "lateral(?:ly)?|(?:the )?outer(?: side| part| aspect)?|(?:the )?outside(?: of (?:(?:the|his|her|their) )?shoulder)?|(?:on |over )the side(?: of (?:(?:the|his|her|their) )?shoulder)?",
@@ -299,7 +299,7 @@ function read(original: string, today: string, before: Before): Draft {
     ["some", "help(?:s|ed|ing)? (?:just |only )?a little(?: bit)?|(?:moderate|temporary|short[- ]term|brief|intermittent|transient) relief|(?:takes?|took|taking) the edge off|helps (?:for a (?:while|bit|few hours|couple hours)|temporarily|briefly|sometimes|at night|when)|relief for|(?:is |are |was |were |been )?(?:help(?:s|ed|ing|ful)|(?<!(?:needs?|for|to|get|the|a) )help|relieve[sd](?: it)?)(?! (?:if|with))|relief", "How much it helped is not clear"],
   ];
   for (const [option, pattern, ask] of RESPONSES) scan("response", `(?:with |w\\/ ?|and (?:got|had|has|gets) |which |that |gives?(?: (?:her|him|them))? |gave(?: (?:her|him|them))? |provid(?:es|ed|ing) |has |have |had |got |gets |getting |only )*(?:${pattern})`, { q: "response", option, ...(ask ? { ask } : {}) });
-  scan("deny", "(?:hasn't|has not|haven't|have not|hadn't|not|never|didn't|did not)(?: really)?(?: yet)? (?:tried|try|taken|done|used|had)(?: (?:anything|any treatments?|any meds|any medications?|any))(?: (?:for it|yet|so far|at home|else))*|(?:has )?tried nothing(?: (?:yet|so far|for it))*|no (?:treatments?|tx|home treatment)(?: (?:yet|so far|tried|to date|attempted))*|nothing (?:tried|yet|so far|for it)(?: (?:yet|so far|for it))*|not tried anything", { q: "treatments", option: "nothing" });
+  scan("deny", "(?:hasn't|has not|haven't|have not|hadn't|not|never|didn't|did not)(?: really)?(?: yet)? (?:tried|try|taken|done|used|had)(?: (?:anything|any treatments?|any(?! med)))(?: (?:for it|yet|so far|at home|else))*|(?:has )?tried nothing(?: (?:yet|so far|for it))*|no (?:treatments?|tx|home treatment)(?: (?:yet|so far|tried|to date|attempted))*|nothing (?:tried|yet|so far|for it)(?: (?:yet|so far|for it))*|not tried anything", { q: "treatments", option: "nothing" });
 
   // Both sides
   const X = "(?: (?:one|side|knee|hip|shoulder|hand|wrist|foot|ankle|elbow))?";
@@ -454,7 +454,9 @@ function read(original: string, today: string, before: Before): Draft {
     const past = fine || Boolean(side) && (FINE.test(own) || (OLD.test(own) && !/\b(?:pain|hurts|sore)\b/.test(own)));
     const last = mentions.at(-1);
     const joined = Boolean(last?.strong) && /^ ?(?:,|\+|&|and|also|as well as|plus|the|his|her|their| )*$/.test(between(last!.to, from));
-    const denied = /^ (?:isn't|is not|aren't|are not|not|wasn't|doesn't|does not) (?:\w+ )?(?:swollen|swelling|sore|painful|tender|hurt|hurting|stiff|bruised|red|warm|involved|affected|bother\w*)\b/.test(text.slice(to)) || /\b(?:no|not|isn't|rather than|instead of|den(?:y|ies|ied|ying)|without|negative for)(?: (?:any|other|associated|prior|previous|new|significant|pain|numbness|tingling|swelling|weakness|symptoms|problems|issues|injury|trauma|in|of|with|to|the|his|her|their|or|and|either))* *$/.test(text.slice(clause.from, from));
+    const denied = /^ (?:isn't|is not|aren't|are not|not|wasn't|doesn't|does not) (?:\w+ )?(?:swollen|swelling|sore|painful|tender|hurt|hurting|stiff|bruised|red|warm|involved|affected|bother\w*)\b/.test(text.slice(to)) || /\b(?:no|not|isn't|rather than|instead of|den(?:y|ies|ied|ying)|without|negative for)(?: (?:any|other|associated|prior|previous|new|significant|pain|numbness|tingling|swelling|weakness|symptoms|problems|issues|injury|trauma|in|of|with|to|the|his|her|their|or|and|either))* *$/.test(text.slice(clause.from, from))
+      // "She denies weakness, stiffness, neck pain and paresthesias"
+      || (!one && !region.sided && /\b(?:den(?:y|ies|ied|ying)|no|without)(?:(?: \w+){1,3},)+ (?:or |and )?$/.test(text.slice(sentenceOf(from + 1).from, from)) && /^ (?:pain|stiffness|problems|symptoms|trouble)(?:,| and| or|\.)/.test(text.slice(to)));
     const reached = /\b(?:radiat\w+|shoot\w*|goes|going|runs?|travel\w*|spread\w*|extend\w*|refer\w*)(?: \w+){0,2} $/.test(text.slice(0, from));
     // "His neck was stiff first": over, or only how it began
     const began = /^ (?:(?:was|were|had been) )?\w+(?: \w+)? (?:prior to|first|at first|before|earlier|initially|too at first)\b/.test(text.slice(to));
@@ -515,6 +517,8 @@ function read(original: string, today: string, before: Before): Draft {
     const words = text.slice(clause.from, clause.to);
     const same = places.find((p) => p.region === m.region.id);
     const match = places.find((p) => related(m, p));
+    // "Left knee is swollen. Right shoulder pain. Right knee hurts.": said of each in a sentence of its own
+    const apart = same && !match && m.strong && m.side && same.side && same.side !== "both" && m.side !== "both" && !same.ask && !wrongly && !corrected.length && sentenceOf(m.from + 1).from > same.to && !FINE.test(words) && !OLD.test(words) && new RegExp(`\\b${COMPLAINT}\\b`).test(words) && new RegExp(`\\b${COMPLAINT}\\b`).test(text.slice(sentenceOf(same.from + 1).from, sentenceOf(same.from + 1).to));
     if (personIn(m) || (reachedBy(m) && !reachedOnly)) continue;
     if (match) {
       m.key = match.key;
@@ -527,7 +531,7 @@ function read(original: string, today: string, before: Before): Draft {
       continue;
     }
     // The other side, and it is only said to be well or to have been hurt long ago
-    if (same && m.side) {
+    if (same && m.side && !apart) {
       if (FINE.test(words) || OLD.test(words) || new RegExp(`\\bnot?\\b[^,]*$`).test(text.slice(clause.from, m.from))) continue;
       if (same.side && opposite(same.side) === m.side && new RegExp(`\\b${COMPLAINT}\\b`).test(words) && /\b(?:also|too|as well|and|now|other)\b/.test(words)) {
         // a second complaint of its own
@@ -549,7 +553,7 @@ function read(original: string, today: string, before: Before): Draft {
       if (OLD.test(words) && !/\b(?:pain|hurts|sore)\b/.test(words)) continue;
     }
     // Named beside another, and nothing says that it hurts: someone has to say so.
-    const maybe = places.length > 0 && !m.strong;
+    const maybe = (places.length > 0 && !m.strong) || apart || m.denied;
     const key = `p${places.length + 1}`;
     m.key = key;
     places.push({ key, region: m.region.id, from: m.from, to: m.to, ...(m.region.sided && m.side ? { side: m.side } : {}), ...(m.area ? { area: m.area } : {}), ...(maybe ? { maybe } : {}) });

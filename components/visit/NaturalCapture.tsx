@@ -5,7 +5,7 @@ import { Icon, StatusGlyph } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { plural } from "@/lib/dates";
 import { applyDraft, type Applied } from "@/lib/intake/capture/apply";
-import { choose, clauseAt, confirmation, NO_EDITS, press, type Edits, type Item, type PlaceView, type Row } from "@/lib/intake/capture/confirm";
+import { choose, clauseAt, confirmation, press, type Edits, type Item, type PlaceView, type Row } from "@/lib/intake/capture/confirm";
 import { readText } from "@/lib/intake/capture/read";
 import { titleOf } from "@/lib/intake/questions";
 import { regionOf } from "@/lib/intake/regions";
@@ -15,6 +15,8 @@ import { SIMULATED_TODAY } from "@/lib/simulation/today";
 interface Props {
   text: string; // held by the visit, so that closing this loses nothing
   setText: (text: string) => void;
+  edits: Edits; // held by the visit as well, so that a correction is not lost with a closed sheet
+  setEdits: (edits: Edits) => void;
   visit: Visit;
   concern: Concern | undefined; // the open one, for words that name no body part
   onAdd: (applied: Applied) => void;
@@ -26,23 +28,30 @@ const EXAMPLE =
 
 // Experimental. Ordinary sentences are read into proposed answers while they are typed. Nothing
 // is recorded until someone confirms, and one press confirms all that was said plainly.
-export default function NaturalCapture({ text, setText, visit, concern, onAdd, onClose }: Props) {
-  const [edits, setEdits] = useState<Edits>(NO_EDITS);
+export default function NaturalCapture({ text, setText, edits, setEdits, visit, concern, onAdd, onClose }: Props) {
   const field = useRef<HTMLTextAreaElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
+  const last = useRef(""); // the row of the last press
   const settled = useDeferredValue(text);
   const draft = useMemo(() => readText(settled, SIMULATED_TODAY, concern ? [concern] : []), [settled, concern]);
   const view = useMemo(() => confirmation(visit, draft, edits), [visit, draft, edits]);
   useEffect(() => field.current?.focus(), []);
 
   const written = settled.trim().length > 0;
-  const canAdd = written && view.places.length > 0 && settled === text;
+  const canAdd = written && view.draft.places.length > 0 && settled === text;
   const notes = view.notes.filter((n) => n.on);
 
   function add() {
     if (!canAdd) return;
-    onAdd(applyDraft(visit, view.draft, view.chosen, notes.map((n) => n.text)));
+    onAdd(applyDraft(visit, view.draft, view.chosen, notes));
   }
+
+  // A button that is gone after its own press hands the focus to what is there now.
+  useEffect(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const to = scroll.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(last.current)}"] button`) ?? scroll.current?.querySelector<HTMLElement>(".capture-place button") ?? field.current;
+    to?.focus({ preventScroll: true });
+  }, [edits]);
 
   // To the first thing that is still open
   function toFirst() {
@@ -62,7 +71,10 @@ export default function NaturalCapture({ text, setText, visit, concern, onAdd, o
         </button>
       </div>
 
-      <div className="capture-scroll" ref={scroll}>
+      <p className="sr-only" role="status">
+        {written && settled === text ? `${view.places.map((p) => titleOf(p.place)).join(", ") || "No body part found"}. ${plural(view.count, "answer")} ready, ${view.toCheck} to check.` : ""}
+      </p>
+      <div className="capture-scroll" ref={scroll} onClickCapture={(e) => (last.current = (e.target as HTMLElement).closest<HTMLElement>("[data-row]")?.dataset.row ?? "")}>
         <label className="capture-text">
           <span className="sr-only">What the patient reports, in your own words</span>
           <textarea
@@ -110,6 +122,15 @@ export default function NaturalCapture({ text, setText, visit, concern, onAdd, o
                     <input type="checkbox" checked={n.on} onChange={() => setEdits({ ...edits, notes: { ...edits.notes, [n.text]: !n.on } })} />
                     “{n.text}”
                   </label>
+                  {n.about && view.draft.places.length > 1 && (
+                    <select aria-label={`Body part of the note “${n.text}”`} value={n.about} onChange={(e) => setEdits({ ...edits, about: { ...edits.about, [n.text]: e.target.value } })}>
+                      {view.places.filter((p) => !p.why).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {titleOf(p.place)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </li>
               ))}
             </ul>
@@ -133,12 +154,12 @@ export default function NaturalCapture({ text, setText, visit, concern, onAdd, o
 }
 
 function PlaceCard({ view, text, first, edits, setEdits }: { view: PlaceView; text: string; first: boolean; edits: Edits; setEdits: (e: Edits) => void }) {
-  const { place, rows, link } = view;
+  const { place, rows, link, why } = view;
   const sided = regionOf(place.region).sided;
   const title = titleOf(place);
   const ready = rows.filter((r) => r.ready.length);
   const check = rows.filter((r) => r.check.length);
-  const unsure = place.ask || (sided && !place.side ? "The side is not said" : undefined);
+  const unsure = why || place.ask || (sided && !place.side ? "The side is not said" : undefined);
   return (
     <section className="capture-place" aria-label={title}>
       <header data-open={unsure ? true : undefined}>
@@ -149,7 +170,7 @@ function PlaceCard({ view, text, first, edits, setEdits }: { view: PlaceView; te
         {sided && (
           <div className="segments" role="group" aria-label={`Side of the ${regionOf(place.region).noun}`}>
             {(["left", "both", "right"] as const).map((side) => (
-              <button key={side} type="button" aria-pressed={place.side === side && !place.ask} onClick={() => setEdits({ ...edits, side: { ...edits.side, [view.id]: side } })}>
+              <button key={side} type="button" aria-pressed={place.side === side && !place.ask && !why} onClick={() => setEdits({ ...edits, side: { ...edits.side, [view.id]: side } })}>
                 {side[0].toUpperCase() + side.slice(1)}
               </button>
             ))}
@@ -162,7 +183,7 @@ function PlaceCard({ view, text, first, edits, setEdits }: { view: PlaceView; te
       {unsure && (
         <p className="capture-why">
           <StatusGlyph kind="unknown" />
-          {unsure}. Choose the side.
+          {unsure}.{!why && " Choose the side."}
         </p>
       )}
       {link && (
@@ -216,7 +237,7 @@ function AnswerRow({ row, items, place, edits, setEdits }: RowProps & { items: I
   const { q } = row;
   const others = q.options.filter((o) => !items.some((x) => x.p.option === o.id && !x.p.deny));
   return (
-    <div className="capture-row">
+    <div className="capture-row" data-row={`${place}|${q.id}`}>
       <h4>{q.label}</h4>
       <div className="chips">
         {items.map((x) => (
@@ -257,7 +278,7 @@ function CheckRow({ row, text, place, edits, setEdits }: RowProps & { text: stri
   const reasons = [...new Set(check.map((x) => (x.standing === "differs" ? `Recorded now: ${x.now?.toLowerCase()}. Nothing changes unless you choose it.` : x.p.ask!)))];
   const quotes = [...new Set(check.map((x) => clauseAt(text, x.p)))];
   return (
-    <div className="capture-row" data-open={row.settled ? undefined : true}>
+    <div className="capture-row" data-row={`${place}|${q.id}`} data-open={row.settled ? undefined : true}>
       <h4>{q.label}</h4>
       <p>
         {quotes.map((t) => (

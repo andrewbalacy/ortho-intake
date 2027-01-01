@@ -1,5 +1,5 @@
 import { describeAnswer } from "../preview";
-import { type Question } from "../questions";
+import { titleOf, type Question } from "../questions";
 import { regionOf } from "../regions";
 import type { Answer, Concern, Visit } from "../types";
 import { addConcern, addNote, answerIn, choose, concernOf, needsRelation, questionsIn, respond, setAnswer, setPlace, setState, setWhen, share } from "../visit";
@@ -9,10 +9,25 @@ import type { CapturedPlace, Draft, Proposal } from "./read";
 
 export type Standing = "new" | "same" | "differs";
 
-// The concern that a place in the text is about, if the visit has it already.
+// The concern that a place in the text is about, if the visit has it already. Without a side it is
+// only the one that has none either: nobody said which knee it is.
 export function concernFor(visit: Visit, place: CapturedPlace): Concern | undefined {
-  const same = visit.concerns.filter((c) => c.region === place.region && (!place.area || !c.area || c.area === place.area) && (place.region !== "other" || c.area === place.area));
-  return same.find((c) => c.side === place.side) ?? same.find((c) => !c.side || !place.side);
+  const same = visit.concerns.filter((c) => c.region === place.region && (c.side === place.side || !c.side) && (!place.area || !c.area || c.area === place.area) && (place.region !== "other" || c.area === place.area));
+  const exact = same.filter((c) => c.side === place.side);
+  const among = exact.length ? exact : same;
+  return among.find((c) => c.area === place.area) ?? (among.length === 1 ? among[0] : undefined);
+}
+
+// Why it is not clear which of the recorded complaints a place belongs to.
+export function unplaced(visit: Visit, place: CapturedPlace): string | undefined {
+  const region = regionOf(place.region);
+  if (!region.sided) return undefined;
+  const there = visit.concerns.filter((c) => c.region === place.region && c.side && (place.region !== "other" || c.area === place.area));
+  if (!place.side) return there.length ? "The side is not said. Nothing is added here until you choose it" : undefined;
+  if (concernFor(visit, place)?.side === place.side) return undefined;
+  const wider = there.find((c) => c.side === "both" || place.side === "both");
+  const name = (s: string) => s[0].toUpperCase() + s.slice(1);
+  return wider && `Recorded now: ${titleOf(wider).toLowerCase()}. “${name(wider.side!)}” adds to that, “${name(place.side)}” starts a complaint of its own. Nothing is added here until you choose`;
 }
 
 // Questions in the order in which one opens the next.
@@ -72,8 +87,10 @@ export interface Applied {
   skipped: Proposal[]; // confirmed, but there is no question for it now
 }
 
-// "chosen" holds the proposals that staff confirmed, and "notes" the words to keep as notes.
-export function applyDraft(before: Visit, draft: Draft, chosen: ReadonlySet<string>, notes: string[] = []): Applied {
+// "chosen" holds the proposals that staff confirmed, and "notes" the words to keep as notes, each
+// with the place that it was said about.
+export function applyDraft(before: Visit, draft: Draft, chosen: ReadonlySet<string>, notes: Array<{ text: string; place?: string }> = []): Applied {
+  if (!draft.places.length) return { visit: before, recorded: 0, skipped: [] };
   let visit = before;
   const ids = new Map<string, string>();
   for (const place of draft.places) {
@@ -115,8 +132,11 @@ export function applyDraft(before: Visit, draft: Draft, chosen: ReadonlySet<stri
     }
   }
   const first = ids.get(draft.places[0]?.key ?? "") ?? before.primary;
-  const kept = [...notes, ...skipped.map((p) => quoteOf(draft, p))].filter((t, i, all) => t && all.indexOf(t) === i);
-  if (first) for (const text of kept) visit = addNote(visit, first, text);
-  if (first && draft.text.trim()) visit = { ...visit, sources: [...(visit.sources ?? []), draft.text.trim()] };
+  for (const { text, place } of [...notes, ...skipped.map((p) => ({ text: quoteOf(draft, p), place: p.place }))]) {
+    const id = ids.get(place ?? "") ?? first;
+    if (id && text && !concernOf(visit, id)!.notes.some((n) => n.text === text)) visit = addNote(visit, id, text);
+  }
+  const source = draft.text.trim();
+  if (first && source && !visit.sources?.includes(source)) visit = { ...visit, sources: [...(visit.sources ?? []), source] };
   return { visit, concernId: first, recorded, skipped };
 }

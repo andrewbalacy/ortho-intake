@@ -42,6 +42,7 @@ export default function ResetDialog({ visit, concern, onClose, onConcern, onVisi
               selected, ready to start over.
             </p>
             {holding && holding.length > 0 && <p>What it shares with {join(holding)} stays recorded there.</p>}
+            {visit.sources && <p className="muted">The original text you typed stays with the visit.</p>}
             {several && <p className="muted">Other concerns do not change.</p>}
             <button type="button" className="button" onClick={() => onConcern(concern)}>
               Reset {titleOf(concern).toLowerCase()}

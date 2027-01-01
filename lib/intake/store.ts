@@ -1,3 +1,4 @@
+import { NO_EDITS, type Edits } from "./capture/confirm";
 import { isMarker } from "./body/markers";
 import { isOption, isQuestion } from "./questions";
 import { REGIONS } from "./regions";
@@ -153,9 +154,10 @@ export interface Unrecorded {
   shorthand: string;
   notes: Record<string, string>; // by concern
   described: string; // whole sentences, not added yet
+  edits: Edits; // what was corrected in the answers read from them
 }
 const unrecorded = new Map<string, Unrecorded>();
-export const readUnrecorded = (patientId: string): Unrecorded => unrecorded.get(patientId) ?? { shorthand: "", notes: {}, described: "" };
+export const readUnrecorded = (patientId: string): Unrecorded => unrecorded.get(patientId) ?? { shorthand: "", notes: {}, described: "", edits: NO_EDITS };
 export const keepUnrecorded = (patientId: string, typed: Unrecorded) => void unrecorded.set(patientId, typed);
 
 // ---- How staff like to work: the capture mode and the review panel. Not about any patient.

@@ -111,6 +111,29 @@ test("closing keeps the text, and undo brings it back", async ({ page }) => {
   await expect(field(page)).toHaveValue("left knee pain and swelling");
 });
 
+test("corrections survive closing, and the keyboard never loses its place", async ({ page }) => {
+  await describe(page, "left knee pain and swelling, maybe some bruising. right wrist pain, sounds like gravel");
+  await press(page, "Swelling");
+  await sheet(page).getByRole("group", { name: "Side of the knee" }).getByRole("button", { name: "Right" }).click();
+  await sheet(page).getByRole("button", { name: "Leave out", exact: true }).press("Enter");
+  expect(await page.evaluate(() => document.activeElement?.closest("dialog, [role=dialog]") !== null)).toBe(true);
+  await sheet(page).getByRole("button", { name: "Leave out right wrist" }).press("Enter");
+  expect(await page.evaluate(() => document.activeElement?.closest("dialog, [role=dialog]") !== null)).toBe(true);
+  await expect(sheet(page).getByRole("status")).toContainText(/Right knee\. \d answers? ready, 0 to check\./);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Continue your description/ }).click();
+  await expect(sheet(page).getByRole("heading", { name: "Right knee" })).toBeVisible();
+  await expect(sheet(page).getByRole("button", { name: "Swelling", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(sheet(page).getByRole("heading", { name: "Right wrist" })).toHaveCount(0);
+});
+
+test("a note says which body part it is about", async ({ page }) => {
+  await describe(page, "left knee pain. right wrist pain, maybe some bruising");
+  await expect(sheet(page).getByRole("combobox")).toHaveValue(/wrist/);
+  await add(page).click();
+  await expect(review(page).locator(".hpi")).toContainText(/for the right wrist: “maybe some bruising”/);
+});
+
 test("without a body part nothing can be added", async ({ page }) => {
   await describe(page, "swelling and pain since yesterday");
   await expect(sheet(page)).toContainText("Name the body part");
