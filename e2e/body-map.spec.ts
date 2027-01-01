@@ -41,7 +41,7 @@ async function screen(page: Page, x: number, y: number) {
   }, [x, y]);
 }
 // Fonts are drawn a little wider on some systems. A layout that only just fits is not enough.
-const widerLetters = (page: Page) => page.addStyleTag({ content: "* { letter-spacing: 0.4px }" });
+const widerLetters = (page: Page) => page.addStyleTag({ content: "* { letter-spacing: 0.8px }" });
 const tap = async (page: Page, x: number, y: number) => {
   const p = await screen(page, x, y);
   await page.mouse.click(p.x, p.y);

@@ -420,7 +420,7 @@
   }
   .body-map .body-stage {
     flex: 0 1 26dvh; /* gives way when the names need another row */
-    min-height: 130px;
+    min-height: 104px;
   }
   .body-drawing {
     touch-action: pan-y;
