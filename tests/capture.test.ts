@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyDraft, standingOf } from "@/lib/intake/capture/apply";
-import { choose, confirmation, NO_EDITS, press } from "@/lib/intake/capture/confirm";
+import { choose, confirmation, continues, NO_EDITS, press } from "@/lib/intake/capture/confirm";
 import { readText } from "@/lib/intake/capture/read";
 import { hpiText, writeHpi } from "@/lib/intake/hpi";
 import { titleOf } from "@/lib/intake/questions";
@@ -355,5 +355,36 @@ describe("words and sides that belong somewhere", () => {
     expect(places("left knee pain and left wrist no right wrist pain she fell on the ice yesterday")).toEqual(["Left knee", "Right wrist"]);
     expect(say("Low back pain, worse on the left. No symptoms on the right.")).not.toContain("spots:lumbar-right");
     expect(say("left knee pain. She has not tried any medication.")).not.toContain("treatments:nothing");
+  });
+});
+
+describe("what belongs to another event, text or body part", () => {
+  const visitWith = (...texts: string[]) => texts.reduce((v, t) => add(v, t).visit, emptyVisit("x"));
+  it("holds the details of the same kind of event on another day", () => {
+    const fall = add(visitWith("Left knee pain after a fall on 12/1"), "Left knee pain, fell on ice yesterday").visit;
+    expect(answer(fall, 0, "injury-date")?.when).toEqual({ kind: "date", date: "2026-12-01" });
+    expect(answer(fall, 0, "details")).toBeUndefined();
+    const seen = add(visitWith("Left knee pain, went to urgent care 12/1"), "Left knee pain, went to urgent care 12/28 and had an MRI").visit;
+    expect(answer(seen, 0, "imaging")).toBeUndefined();
+  });
+  it("still adds details of the event that is recorded", () => {
+    const { visit } = add(visitWith("Left knee pain after a fall yesterday"), "Left knee pain, fell on ice yesterday");
+    expect(answer(visit, 0, "details")?.picks).toEqual(["on-ice"]);
+  });
+  it("names the body part in a note if nobody confirmed it", () => {
+    const { visit } = add(emptyVisit("x"), "Left knee is swollen and painful. Right knee hurts, no swelling.");
+    expect(visit.concerns).toHaveLength(1);
+    expect(visit.concerns[0].notes.length).toBeGreaterThan(0);
+    expect(visit.concerns[0].notes.every((n) => n.text.startsWith("Right knee: "))).toBe(true);
+  });
+  it("says that a link waits for a side", () => {
+    const c = confirmation(visitWith("Left knee pain"), read("Knee and right wrist pain after a fall yesterday"), NO_EDITS);
+    expect(c.places[1].link).toMatchObject({ on: undefined, ask: expect.stringMatching(/First choose the side/) });
+  });
+  it("knows an edited text from a new one", () => {
+    expect(continues("left knee pain and swelling", "left knee pain and some swelling, tried ice")).toBe(true);
+    expect(continues("", "left knee")).toBe(true);
+    expect(continues("left knee pain and swelling", "")).toBe(false);
+    expect(continues("left knee pain and swelling", "Left knee bruising after a fall")).toBe(false);
   });
 });

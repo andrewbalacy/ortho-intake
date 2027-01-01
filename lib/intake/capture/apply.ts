@@ -132,7 +132,11 @@ export function applyDraft(before: Visit, draft: Draft, chosen: ReadonlySet<stri
     }
   }
   const first = ids.get(draft.places[0]?.key ?? "") ?? before.primary;
-  for (const { text, place } of [...notes, ...skipped.map((p) => ({ text: quoteOf(draft, p), place: p.place }))]) {
+  for (const { text: words, place } of [...notes, ...skipped.map((p) => ({ text: quoteOf(draft, p), place: p.place }))]) {
+    // A place that nobody confirmed is not in the visit. Its words name it, so that they are not taken
+    // for the first one's.
+    const absent = place && !ids.has(place) && draft.places.find((p) => p.key === place);
+    const text = absent && words ? `${titleOf(absent)}: ${words}` : words;
     const id = ids.get(place ?? "") ?? first;
     if (id && text && !concernOf(visit, id)!.notes.some((n) => n.text === text)) visit = addNote(visit, id, text);
   }

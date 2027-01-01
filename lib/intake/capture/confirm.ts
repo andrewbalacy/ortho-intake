@@ -58,6 +58,7 @@ const keyOf = (place: string, p: Proposal) => [place, p.question, `${p.deny ? "-
 // An answer that only means something together with another: the day of an injury, or what was
 // done at a visit elsewhere.
 const PARENT: Record<string, string> = { details: "mechanism", "injury-date": "mechanism", "seen-date": "seen", imaging: "seen", records: "seen", "since-surgery": "surgery", "surgery-date": "surgery" };
+const DAY: Record<string, string> = { mechanism: "injury-date", seen: "seen-date", surgery: "surgery-date" };
 
 // Numbness "there" was read for the side of the place. If the side is corrected, so is that.
 function forSide(p: Proposal, text: string, place: CapturedPlace, side: Side | undefined): Proposal {
@@ -115,11 +116,16 @@ export function confirmation(visit: Visit, draft: Draft, edits: Edits): Confirma
     // "Fell on ice yesterday" beside a recorded twist: without the fall, its day and the ice say nothing.
     const holder = (question: string): string | undefined => {
       const q = allQuestionsFor(concern).find((x) => x.id === PARENT[question]);
-      const parents = q ? own.filter((p) => p.question === q.id).map((p) => ({ p, s: standingOf(visit, corrected, p) })) : [];
-      if (!parents.length || [...extra].some((m) => m.question === q!.id)) return undefined;
-      if (parents.some(({ p, s }) => s.standing === "same" || edits.on[keyOf(id, p)])) return undefined;
-      const other = parents.find(({ s }) => s.standing === "differs");
-      return other && `Said about something else than what is recorded (${other.s.now?.toLowerCase()})`;
+      if (!q) return undefined;
+      // What was said about the event itself, and about its day. A fall on another day is another fall.
+      for (const id2 of [q.id, ...(DAY[q.id] === question ? [] : [DAY[q.id]])]) {
+        const said = own.filter((p) => p.question === id2).map((p) => ({ p, s: standingOf(visit, corrected, p) }));
+        const other = said.find(({ s }) => s.standing === "differs");
+        if (!other || said.some(({ p, s }) => s.standing === "same" || edits.on[keyOf(id, p)])) continue;
+        if (extra.some((m) => m.question === id2 && standingOf(visit, corrected, m).standing !== "same")) continue;
+        return `Said about something else than what is recorded (${other.s.now?.toLowerCase()})`;
+      }
+      return undefined;
     };
     for (const q of allQuestionsFor(concern)) {
       const held = PARENT[q.id] && holder(q.id);
@@ -159,6 +165,7 @@ export function confirmation(visit: Visit, draft: Draft, edits: Edits): Confirma
       const own = now && link.groups.some((g) => questionsIn(visit, now).some((q) => q.group === g && answerIn(visit, now, q)));
       const cause = first && questionsIn(visit, first).some((q) => q.group === "event" && answerIn(visit, first, q));
       if (now && !needsRelation(visit, now)) link = undefined; // settled already
+      else if (waiting.has(link.with)) link = { ...link, ask: `First choose the side of the ${titleOf(places.find((p) => p.key === link!.with)!).toLowerCase()}. Until then this is not recorded` };
       else if (own) link = { ...link, ask: `${titleOf(now)} has answers of its own about this. “Yes” replaces them with those of the ${titleOf(places.find((p) => p.key === link!.with)!).toLowerCase()}` };
       else if (cause && !link.ask) link = { ...link, ask: `Something is recorded for the ${titleOf(first).toLowerCase()} already. “Yes” uses it here as well` };
     }
@@ -195,6 +202,18 @@ export function confirmation(visit: Visit, draft: Draft, edits: Edits): Confirma
     count: chosen.size,
     toCheck: open,
   };
+}
+
+// Whether one text is the other after some editing. Corrections belong to a text, and a new one
+// starts without them.
+export function continues(before: string, after: string): boolean {
+  const [a, b] = [before.trim(), after.trim()];
+  const most = Math.min(a.length, b.length);
+  let head = 0;
+  while (head < most && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < most - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  return b.length > 0 && head + tail >= a.length / 2;
 }
 
 // ---- The presses

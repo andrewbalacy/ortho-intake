@@ -127,6 +127,20 @@ test("corrections survive closing, and the keyboard never loses its place", asyn
   await expect(sheet(page).getByRole("heading", { name: "Right wrist" })).toHaveCount(0);
 });
 
+test("corrections of one text never reach another", async ({ page }) => {
+  await describe(page, "left knee pain and swelling");
+  const side = (name: string) => sheet(page).getByRole("group", { name: "Side of the knee" }).getByRole("button", { name });
+  await side("Right").click();
+  await expect(sheet(page).getByRole("heading", { name: "Right knee" })).toBeVisible();
+  await field(page).fill("left knee bruising after a fall on the stairs");
+  await expect(sheet(page).getByRole("heading", { name: "Left knee" })).toBeVisible();
+  // The same after a small edit is kept.
+  await side("Right").click();
+  await field(page).fill("left knee bruising after a fall on the stairs, tried ice");
+  await expect(sheet(page).getByRole("button", { name: "Ice", exact: true })).toBeVisible();
+  await expect(sheet(page).getByRole("heading", { name: "Right knee" })).toBeVisible();
+});
+
 test("a note says which body part it is about", async ({ page }) => {
   await describe(page, "left knee pain. right wrist pain, maybe some bruising");
   await expect(sheet(page).getByRole("combobox")).toHaveValue(/wrist/);

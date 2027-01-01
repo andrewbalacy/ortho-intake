@@ -78,7 +78,7 @@ Precision counts accepted extras as correct. An answer that was expected but ask
 
 - Word lists and rules read what someone thought of. New wording is read worse: the third set shows by how much.
 - One author wrote all held-out sets, about the same 24 stories, and had seen the option lists. Nobody else checked the labels. Some errors are differences of opinion about a label, such as whether pain in a finger is "one spot". They are counted as errors all the same.
-- The scorer was made stricter after an independent review, and all first runs were scored again with the readers of that time. A complaint the text does not make now counts with every answer under it. This changed the first set from 20 to 19 texts, because one place name was also unified.
+- The scorer was made stricter after an independent review, and all first runs were scored again with the readers of that time (the whole `lib/intake` of the commit in the table). A complaint the text does not make now counts with every answer under it. This changed the first set from 20 to 19 texts, because one place name was also unified.
 - The files under `results/` hold a modelled count of presses for sentences and for buttons. It leaves out reading, typing and mistakes that nobody notices, so it is no evidence of saved effort or time.
 
 ## What is measured

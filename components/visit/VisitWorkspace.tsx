@@ -17,7 +17,7 @@ import { optionOf, PADS, STEPS, titleOf, type Question, type StepId } from "@/li
 import { recordOutcome } from "@/lib/intake/discrepancy";
 import { eventIn, regionsIn } from "@/lib/intake/shorthand";
 import { keepUnrecorded, readUnrecorded, setPrefs } from "@/lib/intake/store";
-import { NO_EDITS, type Edits } from "@/lib/intake/capture/confirm";
+import { continues, NO_EDITS, type Edits } from "@/lib/intake/capture/confirm";
 import type { Answer, Group, Informant, Registration, Visit } from "@/lib/intake/types";
 import {
   addConcern,
@@ -289,6 +289,7 @@ export default function VisitWorkspace({
     if (!after.concerns.length) {
       setShorthand("");
       setDescribed("");
+      setEdits(NO_EDITS);
     }
     setResetting(false);
     setPicking(false);
@@ -856,7 +857,10 @@ export default function VisitWorkspace({
       {describing && (
         <NaturalCapture
           text={described}
-          setText={setDescribed}
+          setText={(text) => {
+            if (!continues(described, text)) setEdits(NO_EDITS);
+            setDescribed(text);
+          }}
           edits={edits}
           setEdits={setEdits}
           visit={visit}
