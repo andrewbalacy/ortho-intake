@@ -47,7 +47,15 @@ export const movesOf = (m: Marker): Symptom[] | undefined => {
 };
 const moves = (m: Marker, ...symptoms: Symptom[]) => symptoms.some((s) => movesOf(m)?.includes(s));
 const onLimb = (m: Marker): boolean => Boolean(zoneOf(m)?.limb || (m.to && moves(m, "numbness", "tingling") && zoneOf(m.to)?.limb));
-export const sideOf = (m: Marker) => m.side ?? (m.to && zoneOf(m.to)?.side) ?? zoneOf(m)?.side;
+const sideAt = (m: Marker, spot: Spot) => m.side ?? zoneOf(spot)?.side;
+// The sides of the limb that a marker is about, for one question. Numbness is where it was marked,
+// and where it travels to only if it is numbness that travels. Undefined is a side that is not known.
+export function sidesOf(m: Marker, question: "travels" | "sensation"): Array<"left" | "right" | undefined> {
+  const mayBe = (spot: Spot) => (spot.name ? Boolean(zoneOf(spot)?.limb) : !belongsOffLimb(spot));
+  if (question === "travels") return m.to ? [sideAt(m, m.to)] : [];
+  const spread = m.to && (!movesOf(m) || moves(m, "numbness", "tingling")) && mayBe(m.to);
+  return [...(mayBe(m) ? [sideAt(m, m)] : []), ...(spread ? [sideAt(m, m.to!)] : [])];
+}
 
 // The markers that answer a question which is also asked with buttons, so that it is not asked
 // twice. For numbness and radiating pain, only a named place on that limb counts.
@@ -101,28 +109,26 @@ export function clashesIn(c: Concern, at: (question: string) => Answer | undefin
   for (const s of ["swelling", "bruising"] as const)
     if (at("symptoms")?.denied?.includes(s)) clash("symptoms", `no ${s}`, all.filter((m) => feels(m, s)), s);
   // "None in the left leg" is only about the left leg. A place that may be on it counts as well.
-  const about = (denial: string | undefined, marks: Marker[]) => {
+  const about = (question: "travels" | "sensation", marks: Marker[]) => {
+    const denial = at(question)?.picks[0];
     if (!denial?.startsWith("none-")) return [];
-    return marks.filter((m) => {
-      const side = sideOf(m);
-      return /^none-(either|there|both)/.test(denial) || !side || denial.includes(side);
-    });
+    return marks.filter((m) => /^none-(either|there|both)/.test(denial) || sidesOf(m, question).some((side) => !side || denial.includes(side)));
   };
   const limb = (m: Marker) => onLimb(m) || (!m.name && !belongsOffLimb(m)) || Boolean(m.to && !movesOf(m) && zoneOf(m.to)?.limb);
-  const numb = about(at("sensation")?.picks[0], all.filter((m) => feels(m, "numbness", "tingling") && limb(m)));
+  const numb = about("sensation", all.filter((m) => feels(m, "numbness", "tingling") && limb(m)));
   clash("sensation", "no numbness or tingling there", numb);
-  const down = about(at("travels")?.picks[0], all.filter((m) => m.to && feels(m, "pain") && (!movesOf(m) || moves(m, "pain")) && (zoneOf(m.to)?.limb || !m.to.name)));
+  const down = about("travels", all.filter((m) => m.to && feels(m, "pain") && (!movesOf(m) || moves(m, "pain")) && (zoneOf(m.to)?.limb || !m.to.name)));
   clash("travels", "no pain going down that way", down);
   // One side with a button and only the other on the map may both be true, so it is asked as well.
   for (const [question, what] of [["sensation", "numbness or tingling"], ["travels", "radiating pain"]] as const) {
     const said = at(question)?.picks[0]?.match(/^(left|right)-/)?.[1];
     const marks = marksFor(c, question);
-    if (said && marks.length && marks.every((m) => sideOf(m) && sideOf(m) !== said))
+    if (said && marks.length && marks.every((m) => sidesOf(m, question).every((side) => side && side !== said)))
       found.push({ question, text: `The answers name the ${said} side for ${what}, but the body map shows ${describeMarker(marks[0])}.` });
   }
   return found;
 }
-const belongsOffLimb = (m: Marker) => !nearestZones(drawingOf(m.view), toBox(m.at))[0].limb;
+const belongsOffLimb = (spot: Spot) => !nearestZones(drawingOf(spot.view), toBox(spot.at))[0].limb;
 
 // ---- Words
 
@@ -189,7 +195,10 @@ export function writeMarkers(c: Concern): MarkerSentence[] {
     // Exact places first, so that "wider area" is only about the one it was said of.
     return `${felt} involving ${list([...places(false), ...places(true).map((p) => `a wider area around ${p}`)])}`;
   });
-  if (phrases.length) out.push({ ids: named.map((m) => m.id), text: `the patient reports ${list(phrases)}` });
+  // "numbness involving the index finger and the thumb, and pain involving the palm"
+  const nested = phrases.some((p) => / and /.test(p));
+  const all = !nested ? list(phrases) : phrases.length > 2 ? phrases.join("; ") : phrases.join(", and ");
+  if (phrases.length) out.push({ ids: named.map((m) => m.id), text: `the patient reports ${all}` });
   // Two places without a name are two places, even in the same words.
   const rest = new Map<string, Marker[]>();
   for (const m of spots.filter((x) => !x.name)) {

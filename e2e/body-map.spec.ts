@@ -458,6 +458,24 @@ test("arrow keys in the small map move the marker, not the question", async ({ p
   expect((await markers(page, "sim-k4"))[0].at[1]).toBeGreaterThan(before.at[1]);
 });
 
+test("the small map follows a corrected side or body part", async ({ page }) => {
+  await start(page, "sim-k4", "Knee", "Left");
+  await openSmall(page);
+  await tap(page, 104, 206);
+  await pressSmall(page, "Pain");
+  await page.getByRole("button", { name: "Change left knee" }).click();
+  await page.getByRole("group", { name: "Side", exact: true }).getByRole("button", { name: "Both" }).click();
+  await small(page).getByRole("group", { name: "Which side" }).getByRole("button", { name: "Right" }).click();
+  await expect(small(page).getByRole("heading").first()).toHaveText("Right knee");
+  await expect(small(page).locator(".body-symptoms")).toHaveCount(0); // the left marker is not being edited
+  await page.getByLabel("Body region").selectOption("shoulder");
+  await page.getByRole("group", { name: "Side", exact: true }).getByRole("button", { name: "Left" }).click();
+  await expect(small(page).getByRole("heading").first()).toHaveText("Left shoulder");
+  await tap(page, 236, 190);
+  await pressSmall(page, "Swelling");
+  await expect(review(page)).toContainText("swelling involving the lateral aspect of the left shoulder");
+});
+
 test("a symptom confirms no name that is out of sight", async ({ page }) => {
   await start(page, "sim-k4", "Knee", "Left");
   await openSmall(page);

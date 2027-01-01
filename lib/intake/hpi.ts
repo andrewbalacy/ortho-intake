@@ -1,4 +1,4 @@
-import { marksFor, saidOnMap, sideOf, unclearTravel, unfelt, writeMarkers } from "./body/markers";
+import { marksFor, saidOnMap, sidesOf, unclearTravel, unfelt, writeMarkers } from "./body/markers";
 import { INFORMANTS, join, lower } from "./preview";
 import { eitherOf, optionOf, placeOf, type Question } from "./questions";
 import { regionOf } from "./regions";
@@ -204,18 +204,17 @@ export function writeHpi(visit: Visit): Sentence[][] {
       const marks = writeMarkers(c);
       const drawn = saidOnMap(c);
       const said = (question: string, option: string) => drawn.some((d) => d.question === question && d.option === option);
-      // "Down the left leg" is said already by a marker that travels there.
-      const mapped = (["travels", "sensation"] as const).flatMap((question) => {
-        const report = limbs.find((r) => r.concern === c.id && r.question === question && !r.denied);
-        const on = marksFor(c, question);
-        return report && report.sides.every((side) => on.some((m) => sideOf(m) === side)) ? [{ question, ids: on.map((m) => m.id) }] : [];
-      });
+      // "Down the left leg" is said already by a marker that travels there. Numbness at one spot
+      // does not say that the leg is numb, so that answer is always written.
+      const down = limbs.find((r) => r.concern === c.id && r.question === "travels" && !r.denied);
+      const going = marksFor(c, "travels");
+      const mapped = down?.sides.every((side) => going.some((m) => sidesOf(m, "travels").some((x) => x === side))) ? going.map((m) => m.id) : [];
       for (const { text, ids } of marks)
         say(
           text,
           ...ids.map((id) => `${c.id}:map-${id}`),
           ...drawn.filter((d) => ids.includes(d.id) && a(d.question)?.picks.includes(d.option)).map((d) => v.key(d.question)),
-          ...mapped.filter((x) => x.ids.some((id) => ids.includes(id))).map((x) => v.key(x.question)),
+          ...(mapped.some((id) => ids.includes(id)) ? [v.key("travels"), ...sayer(c.id, "travels").others.map((r) => `${r.concern}:travels`)] : []),
         );
       const shown = new Set(marksFor(c, "spots").map((m) => m.side));
       const unshown = c.side === "both" && shown.size === 1 ? (shown.has("left") ? "right" : "left") : undefined;
@@ -245,9 +244,8 @@ export function writeHpi(visit: Visit): Sentence[][] {
       const felt = a("sensation")?.picks[0];
       const once = (question: string) => sayer(c.id, question);
       const keys = (question: string) => [v.key(question), ...once(question).others.map((r) => `${r.concern}:${question}`)];
-      const open = (question: string) => once(question).here && !mapped.some((x) => x.question === question);
-      if (travels && !travels.startsWith("none-") && open("travels")) say(`the pain radiates down ${limbIn(travels)}`, ...keys("travels"));
-      if (felt && !felt.startsWith("none-") && open("sensation")) say(`reports numbness or tingling in ${felt === "there" ? (many ? the(c) : "the area") : limbIn(felt)}`, ...keys("sensation"));
+      if (travels && !travels.startsWith("none-") && once("travels").here && !mapped.length) say(`the pain radiates down ${limbIn(travels)}`, ...keys("travels"));
+      if (felt && !felt.startsWith("none-") && once("sensation").here) say(`reports numbness or tingling in ${felt === "there" ? (many ? the(c) : "the area") : limbIn(felt)}`, ...keys("sensation"));
 
       // A no that something else contradicts is never written as if it were settled.
       const clashing = (question: string, option?: string) =>

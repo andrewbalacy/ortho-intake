@@ -69,10 +69,10 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose,
   const lacks = lacksSide(concern) || (bilateral && !side);
   const spoken = (z: Zone) => z.label[0].toLowerCase() + z.label.slice(1);
   const title = side ? `${capital(side)} ${noun}` : titleOf(concern);
-  const now = markers.find((m) => m.id === held?.id);
+  const shown = markers.filter((m) => !m.side || m.side === side);
+  const now = shown.find((m) => m.id === held?.id); // never one of the other side
   const end = now?.to && held?.end === "to" ? "to" : "at";
   const spot: Spot | undefined = now && (end === "to" ? now.to : now);
-  const shown = markers.filter((m) => !m.side || m.side === side);
 
   function hold(next: Held | undefined) {
     setHeld(next);
@@ -369,7 +369,7 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose,
                   </button>
                 ))}
               </div>
-              {now.to && now.symptoms.length > 1 && (
+              {now.to && (now.symptoms.length > 1 || (now.symptoms.length > 0 && !movesOf(now))) && (
                 <div className="body-moves" role="group" aria-label="What travels">
                   <span>{movesOf(now) ? "Travels:" : "Which travels?"}</span>
                   {now.symptoms.map((s) => (

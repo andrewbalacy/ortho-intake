@@ -667,6 +667,7 @@ export default function VisitWorkspace({
                             >
                               {q.id === "spots" && mapHere && (
                                 <BodyMap
+                                  key={`${current.id}:${current.region}:${current.side}`}
                                   visit={visit}
                                   concern={current}
                                   marker={map?.marker}
@@ -829,6 +830,7 @@ export default function VisitWorkspace({
           onClose={(changed) => {
             setMap(undefined);
             if (changed) advance(visit, current.id, "spots", false);
+            else requestAnimationFrame(() => document.activeElement === document.body && document.getElementById("q-spots")?.focus());
           }}
         />
       )}

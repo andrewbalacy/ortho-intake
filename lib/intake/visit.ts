@@ -1,4 +1,4 @@
-import { clashesIn, correctSide, marksFor, sideOf, type Clash } from "./body/markers";
+import { clashesIn, correctSide, marksFor, sidesOf, type Clash } from "./body/markers";
 import { MECHANISMS, optionOf, placeOf, questionsFor, titleOf, type Option, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Group, Place, Side, Visit, When } from "./types";
@@ -113,11 +113,11 @@ export function limbReports(visit: Visit): LimbReport[] {
       if (!question) return [];
       const answer = answerIn(visit, c, q);
       const [, none, side, limb] = (["answered", "denied"].includes(answer?.state ?? "") && answer?.picks[0]?.match(/^(none-)?(left|right|both|either)-(.+)$/)) || [];
-      const sidesOf = (x: string) => (x === "left" || x === "right" ? [x] : ["left", "right"]);
-      const marked = new Set(marksFor(c, question).map(sideOf));
+      const limbSides = (x: string) => (x === "left" || x === "right" ? [x] : ["left", "right"]);
+      const marked = new Set(marksFor(c, question).flatMap((m) => sidesOf(m, question)));
       const own = regionOf(c.region).limb;
       return [
-        ...(side ? [{ concern: c.id, question, option: answer!.picks[0], denied: Boolean(none), limb: limb.replace("feet", "foot").replace(/s$/, ""), sides: sidesOf(side) }] : []),
+        ...(side ? [{ concern: c.id, question, option: answer!.picks[0], denied: Boolean(none), limb: limb.replace("feet", "foot").replace(/s$/, ""), sides: limbSides(side) }] : []),
         ...(own ? [...marked].filter((x) => x !== undefined).map((x) => ({ concern: c.id, question, denied: false, limb: own, sides: [x] })) : []),
       ];
     }),
@@ -136,8 +136,9 @@ export const conflictsIn = (visit: Visit, concern: Concern): Clash[] => {
   for (const no of reports.filter((r) => r.denied && r.concern === concern.id)) {
     const yes = reports.find((r) => !r.denied && r.concern !== concern.id && r.question === no.question && r.limb === no.limb && r.sides.some((s) => no.sides.includes(s)));
     if (!yes) continue;
-    const side = yes.sides.length > 1 ? "both" : yes.sides[0];
-    const where = side === "both" ? `both ${{ leg: "legs", foot: "feet", arm: "arms", hand: "hands" }[no.limb]}` : `the ${side} ${no.limb}`;
+    // Only the side that both are about, so that the message widens neither of them.
+    const both = yes.sides.filter((s) => no.sides.includes(s));
+    const where = both.length > 1 ? `either ${no.limb}` : `the ${both[0]} ${no.limb}`;
     found.push({ question: no.question, denial: true, text: `The answers here say no ${LIMB_MATTER[no.question]} ${where}, but it is recorded for ${placeOf(concernOf(visit, yes.concern)!)}.` });
   }
   return found;

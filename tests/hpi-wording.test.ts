@@ -146,6 +146,35 @@ describe("one leg, asked about for two concerns", () => {
   });
 });
 
+describe("found by the second independent review", () => {
+  it("numbness at one spot does not stand for the whole leg", () => {
+    let v = press(point(start(), "c1", "knee-front", "kneecap", ["numbness"], "left"), "c1", "sensation", "left-leg");
+    expect(text(v)).toContain("Reports numbness or tingling in the left leg.");
+    v = addConcern(v, { region: "lumbar" }).visit;
+    const back = v.concerns[1].id;
+    v = press(share(v, back, "c1", ["event"]), back, "sensation", "left-leg");
+    expect(count(text(v), "Reports numbness or tingling in the left leg.")).toBe(1);
+  });
+  it("numbness that stays on the left is not on the side that the pain travels to", () => {
+    const calf = travelTo(point(start("lumbar"), "c1", "lumbar-legs-back", "left-calf", ["pain", "numbness"]), "c1", "right-calf");
+    const v = toggleMove(calf, "c1", 2, "pain");
+    const after = (option: string) => press(v, "c1", "sensation", option);
+    const clashes = (x: Visit) => conflictsIn(x, concernOf(x, "c1")!).length;
+    expect(["right-leg", "left-leg", "none-left-leg", "none-right-leg", "none-either-leg"].map((o) => clashes(after(o)))).toEqual([1, 0, 1, 0, 1]);
+    expect(text(after("right-leg"))).toContain("Reports numbness or tingling in the right leg.");
+  });
+  it("a conflict names only the side that was denied", () => {
+    const { v, back } = both();
+    const clash = press(press(v, "c1", "sensation", "none-left-leg"), back, "sensation", "both-legs");
+    expect(conflictsIn(clash, concernOf(clash, "c1")!)[0].text).toBe("The answers here say no numbness or tingling in the left leg, but it is recorded for the low back.");
+  });
+  it("separates symptoms at several places with more than an and", () => {
+    let v = start("hand");
+    for (const [zone, s] of [["index", "numbness"], ["ring", "numbness"], ["thumb", "pain"]] as const) v = point(v, "c1", "hand-palm", drawingOf("hand-palm").zones.find((z) => z.id.includes(zone))!.id, [s], "left");
+    expect(text(v)).toContain("numbness involving the left index finger and ring finger, and pain involving the base of the left thumb.");
+  });
+});
+
 describe("states that are not the same", () => {
   it("not asked, denied, unsure, declined and reported read differently", () => {
     const say = (change: (v: Visit) => Visit) => text(change(start()));
