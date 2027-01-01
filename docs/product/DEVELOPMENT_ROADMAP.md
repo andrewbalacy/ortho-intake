@@ -39,6 +39,7 @@ PR numbers are independent of assignment IDs. The order changed on December 31, 
 | 004B | Rooming refinement: history preview, chart discrepancies, Rooming Mode, resets | Released, PR 28 |
 | Front desk (was 008) | Plain-language pre-intake, reviewed by the medical assistant | Released, PR 29 |
 | 005 | Body map for symptoms | In review, PR 30. Its merge needs separate approval |
+| 006A | Natural language capture, typed text only | Experimental, in review. Simulated patients only |
 | 006 | Voice documentation | Proposal only. Not authorized to build |
 | 007 | Digital summary and provider handoff | Not started |
 | Not numbered (was 006) | Unified chart review | Not started |

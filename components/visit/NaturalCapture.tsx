@@ -82,7 +82,7 @@ export default function NaturalCapture({ text, setText, visit, concern, onAdd, o
           />
         </label>
         <p id="capture-about" className="fine">
-          Simulated patients only. Your text stays in this browser tab. Nothing is recorded until you add it.
+          Simulated patients only. Experimental: it can misread, so check the answers against your words. Nothing is recorded until you add it.
         </p>
         {!written && (
           <button type="button" className="text-button" onClick={() => setText(EXAMPLE)}>
