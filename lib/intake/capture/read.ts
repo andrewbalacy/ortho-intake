@@ -1,0 +1,1166 @@
+import { optionOf, questionOf, type Option } from "../questions";
+import { REGIONS, regionOf, type Region } from "../regions";
+import type { Concern, Side, When } from "../types";
+import { daysBefore } from "../when";
+import { findTimes } from "./times";
+
+// Reads ordinary sentences, clinic shorthand or a typed transcript into proposed answers.
+//
+// There is no model behind it, only word lists and rules, and it runs in the browser. It proposes
+// and never records: staff confirm. What the text says plainly is proposed as such. What is
+// hedged, contradicted or tied to another side is proposed as a question ("ask"). Words that no
+// rule understood are listed, so that nothing typed is lost. What is not mentioned is never
+// proposed, and a place in words never becomes a marker on the body map.
+
+export interface Span {
+  from: number;
+  to: number;
+}
+export interface CapturedPlace extends Span {
+  key: string;
+  region: string;
+  side?: Side;
+  area?: string;
+  ask?: string; // why the place or its side needs a look
+}
+export interface Proposal extends Span {
+  id: string;
+  place: string; // the key of a captured place
+  question: string;
+  option?: string;
+  deny?: true;
+  state?: "unsure" | "declined";
+  when?: When;
+  about?: string[]; // the treatments a response is for
+  ask?: string; // why it is a question and not ready to record
+}
+export interface Link {
+  place: string;
+  with: string;
+  groups: Array<"event" | "care">;
+  ask?: string;
+}
+export interface Draft {
+  text: string;
+  places: CapturedPlace[];
+  links: Link[]; // places that the text says were hurt by one event
+  proposals: Proposal[];
+  unread: Span[];
+}
+
+// The same length as the text, so that positions stay true.
+const plain = (text: string) => text.toLowerCase().replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/\s/g, (c) => (c === "\n" ? "\n" : " "));
+
+// ---- Word lists. Options bring their own words from the question set. These are the ways of
+// saying the same thing in a sentence. Each is a regular expression over lower case text.
+
+const SYMPTOM_WORDS: Record<string, string> = {
+  swelling: "swelling|swollen|swells(?: up)?|swelled(?: up)?|edema|puffy|puffiness|puffs up",
+  bruising: "bruising|bruised|bruises?|ecchymosis|ecchymotic|black and blue",
+  stiffness: "stiffness|stiff|stiffens(?: up)?",
+  weakness: "(?:leg |arm |hand |grip )?weakness|weak(?! grip)",
+  catching: "catching(?: (?:and|or|\\/) locking)?|locking(?: (?:and|or|\\/) catching)?|locks(?: up)?|locked up|catches|mechanical symptoms",
+  tightness: "tightness|tight",
+  buckling: "buckling|buckles|buckled|giving (?:out|way)|gives (?:out|way)|gave (?:out|way)|instability|unstable",
+  loose: "(?:feels |feeling )?(?:loose|unstable)|instability|looseness",
+  headache: "headaches?",
+  "neck-symptoms": "neck (?:pain|stiffness|symptoms)",
+};
+const LIMIT_WORDS: Record<string, string> = {
+  "bearing-weight": "(?:bear(?:ing)?|put(?:ting)?|tolerat(?:e|ing)) (?:any |much |full |his |her |their )?weight(?: bearing)?(?: on)?|weight[- ]?bear(?:ing)?|wb(?:ing)?|weightbear(?:ing)?",
+  walking: "walk(?:s|ing)?|ambulat(?:e|ing|ion)",
+  stairs: "(?:(?:go(?:ing)?|climb(?:ing)?|using|do(?:ing)?|getting) )?(?:up (?:and|or) down |up |down )?(?:the )?(?:stairs|steps(?! in))",
+  standing: "stand(?:s|ing)?(?! up from)",
+  sitting: "sit(?:s|ting)?(?! up)",
+  sleeping: "sleep(?:s|ing)?",
+  bending: "bend(?:s|ing)?|flexing|flexion",
+  straightening: "straighten(?:s|ing)?|extend(?:ing)?|extension",
+  twisting: "twisting|turning(?: a| the)? (?:doorknobs?|keys?|knobs?|handles?)|rotating|opening jars|open jars",
+  lifting: "lift(?:ing)?|carry(?:ing)?",
+  carrying: "carry(?:ing)?|lift(?:ing)?(?! (?:the |his |her |their )?(?:r |l |right |left )?arm)",
+  "raising-arm": "(?:rais(?:e|ing)|lift(?:ing)?) (?:the |his |her |their )?(?:r |l |right |left )?arm(?: overhead| over (?:his|her|their|the) head| up)?|(?:reach(?:ing)?|lift(?:ing)?|work(?:ing)?) (?:up |above |over |overhead|the top shelf|a top shelf|high shelves)[a-z ]{0,8}?(?=\\b)|overhead(?: (?:activities|activity|reaching|lifting|work|reach))?|abduction|elevation",
+  "lying-on-it": "(?:lying|laying|lie|lay|sleep(?:ing)?|roll(?:ing)?) (?:down )?(?:on|onto) (?:it|(?:the |that |his |her |their |either |both )?(?:affected |same )?(?:r |l |right |left )?(?:sides?|shoulders?|hips?))",
+  gripping: "grip(?:ping)?(?! strength)|grasp(?:ing)?|opening jars|open jars",
+  "pushing-up": "push(?:ing)?(?: (?:up|off|herself|himself|themselves|doors?))*",
+  typing: "typ(?:e|ing)",
+  "bending-finger": "(?:fully |completely )?(?:bend(?:ing)?|flex(?:ing)?)(?: (?:it|the finger|that finger|the thumb))?|mak(?:e|ing) a (?:full )?fist",
+  "straightening-finger": "(?:fully |completely )?(?:straighten(?:ing)?|extend(?:ing)?)(?: (?:it|the finger|that finger|the thumb))?",
+  holding: "hold(?:ing)?(?: (?:things|objects|onto things|on to things|a cup|cups|a pen))?|dropp(?:ing|ed)|drops",
+  shoes: "(?:wear(?:ing)?|get(?:ting)?|put(?:ting)?)(?: on)? (?:a |his |her |their )?(?:regular |normal )?shoes?(?: on)?",
+  socks: "(?:put(?:ting)?|get(?:ting)?|pull(?:ing)?) (?:on )?(?:his |her |their )?(?:socks?(?: (?:and|or|\\/) shoes?)?|shoes? (?:and|or|\\/) socks?)(?: on)?|socks(?: (?:and|or|\\/) shoes)?|shoes (?:and|or|\\/) socks",
+  "turning-head": "(?:turn(?:ing)?|rotat(?:e|ing)) (?:the |his |her |their )?(?:head|neck)|look(?:ing)? over (?:the |his |her |their |either |a )?shoulder|check(?:ing)? (?:a |the |his |her |their )?blind spots?",
+  looking: "look(?:ing)? (?:up|down)(?: (?:or|and) (?:up|down))?",
+};
+const SPOT_WORDS: Record<string, string> = {
+  "knee-front": "anterior(?:ly)?(?: knee)?|ant\\b|(?:front|kneecap)(?: of (?:the|his|her|their) knee)?|patellar?|under the kneecap",
+  "knee-inner": "medial(?:ly)?|(?:the )?inner(?: side| part| aspect)?|(?:the )?inside(?: of (?:the|his|her|their) knee)?",
+  "knee-outer": "lateral(?:ly)?|(?:the )?outer(?: side| part| aspect)?|(?:the )?outside(?: of (?:the|his|her|their) knee)?",
+  "knee-back": "posterior(?:ly)?|post\\b(?![- ]?op)|(?:in |on )?(?:the )?back of (?:the|his|her|their) (?:r |l |right |left )?knee|(?:in|on) the back\\b|behind (?:the|his|her|their) (?:r |l |right |left )?knee",
+  "lumbar-middle": "midline|central(?:ly)?|(?:right )?(?:in |across )?the middle(?: of (?:the|his|her|their) (?:low(?:er)? )?back)?",
+  "lumbar-left": "(?:on |to )?(?:the |his |her |their )?(?:left|l|lt)[- ]?(?:side(?:d)?|low(?:er)? back|lumbar)|more on the left|(?:on |to )the left(?! (?:leg|calf|thigh|foot|buttock|knee|hip))|left[- ]sided",
+  "lumbar-right": "(?:on |to )?(?:the |his |her |their )?(?:right|r|rt)[- ]?(?:side(?:d)?|low(?:er)? back|lumbar)|more on the right|(?:on |to )the right(?! (?:leg|calf|thigh|foot|buttock|knee|hip))|right[- ]sided",
+  "lumbar-buttock": "buttocks?|glutes?|gluteal",
+  "shoulder-front": "anterior(?:ly)?|ant\\b|(?:the )?front(?: of (?:the|his|her|their) shoulder)?",
+  "shoulder-outer": "lateral(?:ly)?|(?:the )?outer(?: side| part| aspect)?|(?:the )?outside(?: of (?:the|his|her|their) shoulder)?|(?:on |over )the side(?: of (?:the|his|her|their) shoulder)?",
+  "shoulder-back": "posterior(?:ly)?|post\\b(?![- ]?op)|(?:in |on )?(?:the )?back of (?:the|his|her|their) (?:r |l |right |left )?shoulder|(?:in|on) the back\\b|behind (?:the|his|her|their) shoulder",
+  "shoulder-top": "superior(?:ly)?|(?:on |over |at )?(?:the )?top(?: of (?:the|his|her|their) shoulder)?(?! shelf)",
+  "wrist-thumb": "radial(?:ly)?(?: side)?|(?:the )?thumb[- ]side(?:d)?",
+  "wrist-little": "ulnar(?:ly)?(?: side)?|(?:the )?(?:little finger|pinky|small finger)[- ]side",
+  "wrist-palm": "volar(?:ly)?|palmar|(?:the )?palm[- ]side|(?:the )?underside",
+  "wrist-back": "dorsal(?:ly)?|(?:the )?(?:back|top) of (?:the|his|her|their) (?:r |l |right |left )?wrist|dorsum",
+  "hand-palm": "palm(?:ar)?|volar",
+  "hand-back": "dorsal(?:ly)?|(?:the )?back of (?:the|his|her|their) (?:r |l |right |left )?hand|dorsum",
+  "ankle-outer": "lateral(?:ly)?|(?:the )?outer(?: side| part| aspect| ankle)?|(?:the )?outside(?: of (?:the|his|her|their) (?:ankle|foot))?",
+  "ankle-inner": "medial(?:ly)?|(?:the )?inner(?: side| part| aspect| ankle)?|(?:the )?inside(?: of (?:the|his|her|their) (?:ankle|foot))?",
+  "foot-heel": "heel",
+  "foot-bottom": "plantar(?! fasc)|(?:on )?(?:the )?(?:bottom|sole|arch)(?: of (?:the|his|her|their) (?:r |l |right |left )?(?:foot|heel))?",
+  "foot-top": "dorsal|dorsum|(?:on )?(?:the )?top of (?:the|his|her|their) (?:r |l |right |left )?foot",
+  "foot-toes": "toes",
+  "hip-groin": "(?:in |into )?(?:the |his |her |their )?(?:r |l |right |left )?groin|anterior(?:ly)?",
+  "hip-outer": "lateral(?:ly)?|(?:the )?outer(?: side| part| aspect| hip)?|(?:the )?outside(?: of (?:the|his|her|their) hip)?|(?:on |over )the side(?: of (?:the|his|her|their) hip)?",
+  "hip-buttock": "buttocks?|glutes?|gluteal|posterior(?:ly)?",
+  "elbow-outer": "lateral(?:ly)?|(?:the )?outer(?: side| part| aspect| elbow)?|(?:the )?outside(?: of (?:the|his|her|their) elbow)?",
+  "elbow-inner": "medial(?:ly)?|(?:the )?inner(?: side| part| aspect| elbow)?|(?:the )?inside(?: of (?:the|his|her|their) elbow)?",
+  "elbow-back": "posterior(?:ly)?|(?:the )?(?:back|tip|point) of (?:the|his|her|their) (?:r |l |right |left )?elbow|(?:in|on) the back\\b",
+  "elbow-front": "anterior(?:ly)?|(?:the )?front of (?:the|his|her|their) (?:r |l |right |left )?elbow|(?:the )?crook of (?:the|his|her|their) elbow",
+  "cervical-middle": "midline|central(?:ly)?|(?:right )?(?:in )?the middle(?: of (?:the|his|her|their) neck)?",
+  "cervical-left": "(?:on |to )?(?:the |his |her |their )?(?:left|l|lt)[- ]?(?:side(?:d)?|neck)|more on the left|(?:on |to )the left(?! (?:arm|hand|shoulder|elbow))",
+  "cervical-right": "(?:on |to )?(?:the |his |her |their )?(?:right|r|rt)[- ]?(?:side(?:d)?|neck)|more on the right|(?:on |to )the right(?! (?:arm|hand|shoulder|elbow))",
+  "other-front": "(?:the )?front of (?:the|his|her|their) \\w+",
+  "other-back": "(?:the )?back of (?:the|his|her|their) \\w+",
+  "other-side": "(?:on )?the side of (?:the|his|her|their) \\w+",
+  "all-over": "diffuse(?:ly)?|all over|generalized|everywhere|(?:the )?(?:whole|entire) (?:knee|shoulder|hand|wrist|foot|ankle|elbow|hip)|throughout",
+};
+const HAND_SPOTS: Record<string, string> = {
+  "hand-thumb": "thumb", "hand-index": "index(?: finger)?|pointer(?: finger)?", "hand-middle": "middle(?: finger)?|long finger", "hand-ring": "ring(?: finger)?", "hand-little": "(?:little|small|pinky)(?: finger)?|pinkie",
+};
+const TREATMENT_WORDS: Record<string, string> = {
+  ice: "ice(?: packs?)?|icing|iced(?: it)?",
+  heat: "heat(?:ing)?(?: pads?)?|hot packs?",
+  tylenol: "tylenol|acetaminophen|apap",
+  ibuprofen: "ibuprofen|ibu(?:prof)?|advil|motrin",
+  naproxen: "naproxen|aleve|naprosyn",
+  brace: "(?:knee |wrist |ankle |back |elbow |thumb |compression |neoprene |elastic |ace )?(?:braces?|bracing|wrap(?:ped|ping|s)?|splint(?:ed|ing|s)?|sleeves?|strap)|sling|walking boot|ace bandage|boot",
+  rest: "rest(?:ing|ed)?",
+  therapy: "physical therapy|physio|pt(?= (?:helps?|helped|with|gave|gives|is|was|has|did|x|twice|2x|3x|2|3|sessions?|exercises?|in|and|w\\/|some|good|no|for)\\b)|(?:formal |outpatient |home )pt(?=[,.;)]|$)|(?<=(?:tried|did|doing|with|w\\/|and|in|had|does|started|ice|[,+/;.]) ?)pt(?=[,.;)+/]|$)|therapy|(?:home |pt |at-home )?(?:exercises?|stretch(?:es|ing)?|hep)",
+  injection: "(?:cortisone |steroid |corticosteroid )?(?:injections?|shots?)|cortisone|csi",
+};
+const OTHER_NAMES: Array<[string, string]> = [["groin", "hip"], ["kneecap", "knee"], ["patella", "knee"], ["achilles", "foot"], ["tka", "knee"], ["tkr", "knee"], ["tha", "hip"], ["thr", "hip"]];
+const SPORTS = "playing \\w+|(?:at |during |in |from |@ ?)?(?:a |his |her |their |the )?(?:soccer|basketball|football|volleyball|baseball|softball|tennis|hockey|gymnastics|wrestling|lacrosse|rugby|pickleball|skiing|snowboarding|sports?)(?: (?:practice|game|match|tournament))?|during practice|at practice";
+
+const A_SIDE = "(?:left|right|lt|rt|l|r|both|bilateral(?:ly)?|bilat|b\\/l|bl)";
+const SIDES: Record<string, Side> = { left: "left", lt: "left", l: "left", right: "right", rt: "right", r: "right", both: "both", bilateral: "both", bilaterally: "both", bilat: "both", "b/l": "both", bl: "both" };
+const sideOf = (word: string | undefined) => (word ? SIDES[word.replace(/[^a-z/]/g, "")] : undefined);
+const opposite = (side: Side | undefined) => (side === "left" ? "right" : side === "right" ? "left" : undefined);
+
+// A new statement begins. What was denied, hard or hedged before it is over.
+const TURN = "\\b(?:but|however|though|although|reports?|states?|says?|endorses?|admits?|has|have|had|is|are|was|were|does|tried|tries|trying|using|uses|used|took|takes|taking|started|began|since|still|only|now|then|while|notes?|there's|it's|complains?|c\\/o|positive|hurts?|aches|seen|went|landed|who|which|that)\\b|\\+";
+
+type Kind =
+  | "place" | "pick" | "deny" | "state" | "injury" | "surgery" | "nosurgery" | "priorword" | "numb" | "travel" | "pain" | "response" | "neg" | "limit" | "hard" | "easy" | "hedge" | "gone" | "person" | "avoid" | "cue" | "time" | "since" | "link" | "xray";
+interface Hit extends Span {
+  kind: Kind;
+  q?: string;
+  option?: string;
+  word: string;
+  groups: Array<string | undefined>;
+  when?: When;
+  ask?: string;
+  since?: true;
+  year?: true;
+}
+
+interface Mention extends Span {
+  region: Region;
+  side?: Side;
+  area?: string;
+  strong: boolean;
+  key?: string;
+}
+
+export function readText(original: string, today: string, before: Array<Pick<Concern, "region" | "side" | "area">> = []): Draft {
+  const text = plain(original);
+  const taken = new Uint8Array(text.length); // letters that a rule has understood
+  const hits: Hit[] = [];
+  const isFree = (from: number, to: number) => !taken.subarray(from, to).some((x) => x);
+  const mark = ({ from, to }: Span) => taken.fill(1, from, to);
+  const scan = (kind: Kind, pattern: string, more: Partial<Hit> | ((m: RegExpMatchArray) => Partial<Hit> | null) = {}, keepFree = false) => {
+    for (const m of text.matchAll(new RegExp(`(?<![a-z0-9'])(?:${pattern})(?![a-z0-9])`, "g"))) {
+      const word = m[0].trimEnd();
+      const from = m.index;
+      const to = from + word.length;
+      if (!word || !isFree(from, to)) continue;
+      const extra = typeof more === "function" ? more(m) : more;
+      if (!extra) continue;
+      hits.push({ kind, from, to, word, groups: [...m].slice(1), ...extra });
+      if (!keepFree) mark({ from, to });
+    }
+  };
+
+  // ---- Sentences and clauses
+  const ends = [...text.matchAll(/[;!?\n]+|\.(?=\s|$)(?<!\b(?:pt|approx|vs|dr|st)\.)/g)].map((m) => ({ at: m.index, end: m.index + m[0].length, asks: m[0].includes("?") }));
+  // "pt." may be the patient. "PT." at the end of a sentence is not.
+  for (const m of original.matchAll(/\bPT\.(?= [A-Z]|$)/g)) ends.push({ at: m.index + 2, end: m.index + 3, asks: false });
+  ends.sort((a, b) => a.at - b.at);
+  const sentences: Array<Span & { asks: boolean }> = [];
+  for (let from = 0, i = 0; from < text.length; i++) {
+    const end = ends[i];
+    sentences.push({ from, to: end?.at ?? text.length, asks: Boolean(end?.asks) });
+    from = end?.end ?? text.length;
+  }
+  const sentenceOf = (at: number) => sentences.find((s) => at >= s.from && at <= s.to) ?? sentences.at(-1)!;
+  const clauseOf = (at: number): Span => {
+    const s = sentenceOf(at);
+    const marks = [...text.slice(s.from, s.to).matchAll(/,|\(|\)|:|\bbut\b|\bhowever\b|\balthough\b|\bthough\b/g)].map((m) => s.from + m.index);
+    return { from: Math.max(s.from, ...marks.filter((m) => m < at)), to: Math.min(s.to, ...marks.filter((m) => m > at)) };
+  };
+  const between = (a: number, b: number) => text.slice(Math.min(a, b), Math.max(a, b));
+
+  // ---- Corrections while speaking: "left, no sorry, right". What was taken back is not read.
+  const corrected: Array<Span & { now: number }> = [];
+  const FIX = "(?:no(?:,? (?:wait|sorry|actually|i mean|make that|excuse me|it's|its))+|sorry(?:,? (?:i mean|make that|it's|no))*|i mean(?:t)?|wait(?:,? no)?|actually(?:,? no)?|correction|scratch that|strike that|excuse me|make that|i'm sorry|rather)";
+  for (const m of text.matchAll(new RegExp(`\\b(left|right)\\b(?: [a-z]+)?[,.\\- ]*(?:uh |um |er )*${FIX}[,.:\\- ]*(?:it's |its |it is |that's |the )*(left|right)\\b`, "g"))) {
+    if (m[1] === m[2]) continue;
+    const now = m.index + m[0].length - m[2].length;
+    corrected.push({ from: m.index, to: now, now });
+  }
+  const unit = "(?:days?|weeks?|months?|years?)";
+  const num = "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)";
+  for (const m of text.matchAll(new RegExp(`\\b(?:about |for )?${num} ${unit}(?: ago)?[,.\\- ]*(?:uh |um )*${FIX}[,.:\\- ]*(?=(?:about |more like |like )?${num} ${unit})`, "g")))
+    corrected.push({ from: m.index, to: m.index + m[0].length, now: m.index + m[0].length });
+  const dayWord = "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|yesterday|today)";
+  for (const m of text.matchAll(new RegExp(`\\b(?:on )?${dayWord}[,.\\- ]*(?:uh |um )*${FIX}[,.:\\- ]*(?=(?:on |it was )?${dayWord})`, "g")))
+    corrected.push({ from: m.index, to: m.index + m[0].length, now: m.index + m[0].length });
+  for (const c of corrected) mark(c);
+  // Any other correction: whatever stands right before it may have been taken back.
+  const fixes = [...text.matchAll(new RegExp(`(?<![a-z])${FIX}(?![a-z])`, "g"))].filter((m) => /sorry|i mean|wait|scratch|strike|correction|make that/.test(m[0]) && isFree(m.index, m.index + m[0].length)).map((m) => ({ from: m.index, to: m.index + m[0].length }));
+  fixes.forEach(mark);
+
+  // ---- Whole phrases first, so that their words are not read one by one
+  scan("state", "(?:(?:declin(?:es?|ed|ing)|refus(?:es?|ed|ing)|prefers? not|would rather not|(?:does not|doesn't|didn't|did not) (?:want|wish) to|won't|would not|wouldn't)(?: to)? (?:say|discuss|explain|share|talk about|go into|elaborate on|state|describe|give|disclose|answer)?(?: about)? ?(?:how|what|the mechanism|mechanism|moi)(?: (?:it|this|the injury|exactly|of injury))*(?: (?:happened|started|occurred|was|got hurt))?)", { q: "mechanism", option: "declined" });
+  const DONT_KNOW = "(?:can't|cannot|can not|couldn't|could not|doesn't|does not|didn't|did not|unable to|not able to|not|isn't|is|was)? ?(?:really |exactly |honestly |quite )?(?:recall|remember|know|say|tell(?: you| me)?|sure|certain|unsure|uncertain|unknown|pinpoint)(?: of| about)?";
+  scan("state", `(?:${DONT_KNOW}|unsure(?: of| about)?|unclear|unknown) (?:exactly |the exact |exact |of )*(?:when(?: exactly)?(?: (?:it|this|the pain|the \\w+|they|symptoms|that|\\w+ \\w+))?(?: (?:all|first|really|actually))?(?: (?:start(?:ed)?|began|happened|came on))?|onset|start date)`, (m) => (/^(?:is |was )?(?:recall|remember|know|say|tell|sure|certain)/.test(m[0].trim()) ? null : { q: "onset", option: "unsure" }));
+  scan("state", `(?:${DONT_KNOW}|unsure|unclear) (?:how|what)(?: (?:it|this|exactly|she|he|they|happened|the \\w+|did it))*(?: (?:happened|started|occurred|hurt it|did|did it|caused it))?`, (m) => (/^(?:is |was )?(?:recall|remember|know|say|tell|sure|certain)/.test(m[0].trim()) ? null : { q: "mechanism", option: "unsure" }));
+  scan("cue", "nothing else|no other (?:complaints?|concerns?|symptoms?|injuries|issues|problems)|(?:no|denies) (?:known )?(?:drug |medication )?allergies");
+  scan("avoid", "allerg(?:y|ic)(?: to)?|intoleran\\w+(?: to)?|can't take|cannot take|(?:is |was )?not (?:currently )?(?:taking|using)|(?:isn't|hasn't been|has not been|wasn't) (?:taking|using)|ask(?:s|ed|ing)? (?:about|for|if)|want(?:s|ed|ing)?(?: to)?|would like(?: to)?|interested in|wonder(?:s|ing)?(?: if| about)?|hop(?:es?|ing) (?:for|to)|request(?:s|ing|ed)?|refills?(?: of| on)?|plans? to|will try|going to (?:try|start)|afraid of|worried (?:about|that|it)|worries|concerned(?: about| that| it)?|recommend(?:ed|s)?|told (?:to|her to|him to|them to)|advised(?: to)?|suggested|thinking about|thinks about|ran out of|stopped taking because|avoids?|offered|declined|prescribed|scheduled for|waiting (?:for|on)|supposed to");
+
+  // Surgery
+  scan("state", "(?:declin(?:es?|ed)|refus(?:es?|ed)|prefers? not|would rather not|won't) (?:to )?(?:say|discuss|answer|talk about|share)[a-z ]{0,24}? (?:surgery|surgeries|surgical history|sx)", { q: "surgery", option: "declined" });
+  const OPERATION = "(?:(?:total |partial )?(?:knee |hip |shoulder )?(?:replacement|arthroplasty)|replaced|tka|tha|tkr|thr|arthroscop(?:y|ic surgery)|(?:knee )?scope(?:d)?|(?:acl|rotator cuff|meniscus|meniscal|labral|tendon) (?:reconstruction|repair|surgery)|orif|fusion|fused|laminectomy|(?:carpal tunnel )?release|operations?|operated on|surger(?:y|ies)|surgical (?:procedure|history))";
+  const SX = `(?:${OPERATION}|sx)`;
+  scan("state", "(?:unsure|not sure|unknown)(?: (?:if|whether|about|of))?(?: (?:any|there was|they had|she had|he had))* (?:prior |previous )?(?:surger(?:y|ies)|sx)", { q: "surgery", option: "unsure" });
+  scan("deny", "(?:den(?:ies|ied|ying)|no|without|w\\/o)(?: any| known| new| further)* (?:falls?(?:,| or|\\/| and)? (?:or )?(?:injur(?:y|ies)|trauma)|injur(?:y|ies)|trauma|injur(?:y|ies) or falls?|new injur(?:y|ies)) since(?: the| her| his| their)?(?: \\w+)? ?(?:surgery|operation|sx|replacement|procedure|then)", { q: "since-surgery", option: "none-since" });
+  scan("deny", "no (?:falls?|trips?)(?: or \\w+)? since(?: the| her| his| their)? ?(?:surgery|operation|sx|replacement|procedure|then)?", { q: "since-surgery", option: "none-since", ask: "“No falls” does not say that there was no other injury" });
+  scan("nosurgery", "(?<=\\b(?:no|den(?:y|ies|ied)|without|never)\\b(?: (?:any|known))*(?: (?:prior|previous|past))? (?:injur(?:y|ies)|inj|trauma|problems?|issues?|knee problems?|back problems?) )(?:or|nor|and) (?:any )?(?:prior |previous )?(?:sx|surger(?:y|ies))(?! since)", { q: "surgery", option: "no-surgery" });
+  scan("nosurgery", `(?:no|den(?:y|ies|ied)|never|without|w\\/o|(?:has|have|had)(?:n't| not| never)(?: had)?)(?: had| been)?(?: any| a| h\\/o| hx of| history of)*(?: prior| previous| past| earlier)?(?: (?:hx|h\\/o|history|hx of|history of))?(?: (?:left|right|l|r))?(?: (?:knee|hip|shoulder|wrist|hand|back|neck|elbow|foot|ankle|spine|spinal))?(?: (?:or|\\/|and)(?: (?:knee|back|neck|spine))?)? ?${SX}`, (m) => {
+    // "no prior hx or sx" denies both
+    if (/\b(?:hx|history) ?(?:or|nor|\/|and) /.test(m[0])) hits.push({ kind: "deny", q: "prior", option: "none-prior", from: m.index!, to: m.index! + m[0].length, word: m[0], groups: [] });
+    return { q: "surgery", option: "no-surgery" };
+  });
+  scan("deny", "(?:\\+ )?(?:status[- ]post|s\\/p|post[- ]?op(?:erative(?:ly)?)?|pod ?#?\\d+|after (?:her|his|their|the) (?:surgery|operation|replacement)|since (?:her|his|their|the) (?:surgery|operation|replacement))(?! (?:fall|slip|inj|mva|mvc|twist|jam|hit|ground|foosh|trip|lift))", { kind: "cue", q: "after-surgery" });
+  scan("surgery", `(?:had (?:a |an |his |her |their )?|prior |previous |past |hx (?:of )?|h\\/o |history of |with )*(?:(?:left|right|l|r) (?:knee|hip|shoulder|wrist|hand|elbow|ankle|foot) )?(?:(?:knee|hip|shoulder|back|neck|lumbar|spine|wrist|hand|elbow|ankle|foot) )?${OPERATION}`);
+
+  // What is known not to have happened
+  const NO = "(?:no|den(?:y|ies|ied|ying)|without|w\\/o|(?:doesn't|does not|didn't|did not|can't|cannot) (?:recall|remember|report|have))";
+  scan("deny", `${NO}(?: any| known| a| specific)* (?:new|recent) (?:(?:fall|falls|trauma)(?:,| or|\\/| and) ?(?:or )?)?(?:injur(?:y|ies)|trauma|inj|incident|event|accident)|nothing new happened|no new inj`, { q: "mechanism", option: "ongoing" });
+  scan("deny", `${NO}(?: any| known| specific| obvious| a| particular| precipitating| inciting| acute| real)*(?: (?:falls?)(?:,| or|\\/| and) ?(?:or )?)? ?(?:(?:known )?(?:injur(?:y|ies)|trauma|inj|incident|accident|injury or fall|inciting event|event|moi))(?! (?:since|there before|before that))(?: or (?:trauma|injury|falls?|accident))*|atraumatic|nki|non-?traumatic|nothing (?:specific |in particular |really )?happened(?: to (?:it|him|her|them))?|(?:didn't|did not) (?:do anything|hurt it|injure it)(?: to (?:it|injure it|hurt it))?|(?:came on|started|began) (?:without|w\\/o|with no)(?: any)? (?:injury|trauma)`, { q: "mechanism", option: "no-injury" });
+
+  // Response to treatment. A help without a degree is asked about, never given one.
+  const RESPONSES: Array<[string, string, string?]> = [
+    ["worse", "(?:made|makes|making|make) (?:it|things|the pain|them) (?:much |a lot |even )?worse|worsen(?:s|ed)(?: it)?|aggravate[sd] it"],
+    ["unsure", "(?:unsure|not sure|isn't sure|can't tell|cannot tell|couldn't tell|doesn't know|does not know|hard to say|unclear)(?: of)?(?: if| whether)?(?: (?:it|that|this|they|any of it|the \\w+|\\w+))?(?: (?:really|actually|even))?(?: (?:is|are|was))? ?(?:help(?:s|ed|ing)?|making a difference|made a difference|did anything|does anything|response|relief|effect)|unsure response"],
+    ["no-relief", "(?:without|no|zero|w\\/o|not any|(?:didn't|did not|doesn't|does not|don't|hasn't|has not|haven't|not) (?:get|give|gave|given|provide|provided|have|had|gotten|getting|much)(?: any| her| him| them)*) (?:significant |real |any )?(?:relief|help|improvement|benefit|change|effect)|(?:doesn't|does not|didn't|did not|don't|do not|isn't|is not|aren't|hasn't|has not|haven't|not|never)(?: really| been)? help(?:s|ed|ing)?(?! much| a lot| a ton| enough)(?: (?:at all|any|it|him|her|them))?|(?:hasn't|has not|haven't|didn't|did not|doesn't|does not)(?: really)? (?:done|do) (?:anything|much of anything|a thing)|(?:nothing|neither|none of (?:it|them|that|these|those))(?: (?:has|have|is|really|seems to|one))*(?: \\w+)? help(?:s|ed|ing)?|no better"],
+    ["minimal", "(?:minimal|min\\.?|little|very little|slight|not much|barely any|hardly any|minor|only a little) (?:to no )?(?:relief|help|improvement|benefit|change|effect)|(?:barely|hardly|minimally)(?: even)? help(?:s|ed|ing)?|(?:doesn't|does not|didn't|did not|isn't|hasn't|not) (?:really )?help(?:ed|ing)? much|help(?:s|ed|ing)? (?:just |only )?(?:a little(?: bit)?|slightly|very little|minimally|a tiny bit)|takes the edge off a little"],
+    ["good", "(?:good|great|significant|excellent|substantial|major|marked|lots of|a lot of|much|complete|full|total) (?:relief|help|improvement|benefit|response)|(?:really |definitely )?help(?:s|ed|ing)? (?:a lot|a ton|significantly|tremendously|greatly|quite a bit|very much|well)|works? (?:great|well|really well)|significantly better with"],
+    ["some", "(?:some|mild|partial|a bit of|fair|modest) (?:relief|help|improvement|benefit)|(?:kind of |sort of )?help(?:s|ed|ing)? (?:some(?:what)?|a bit|partially|a fair amount|out some)(?! at)|(?:somewhat|partially|partly) (?:helpful|relieved|helps?|helped)"],
+    ["some", "(?:moderate|temporary|short[- ]term|brief|intermittent|transient) relief|takes the edge off|took the edge off|helps (?:for a (?:while|bit|few hours|couple hours)|temporarily|briefly|sometimes|at night|when)|relief for|(?:is |are |was |were |been )?(?:help(?:s|ed|ing|ful)|(?<!(?:needs?|for|to|get|the|a) )help|relieve[sd](?: it)?)(?! (?:if|with))|relief", "How much it helped is not clear"],
+  ];
+  for (const [option, pattern, ask] of RESPONSES) scan("response", `(?:with |w\\/ ?|and (?:got|had|has|gets) |which |that |gives?(?: (?:her|him|them))? |gave(?: (?:her|him|them))? |provid(?:es|ed|ing) |has |have |had |got |gets |getting |only )*(?:${pattern})`, { q: "response", option, ...(ask ? { ask } : {}) });
+  scan("deny", "(?:hasn't|has not|haven't|have not|hadn't|not|never|didn't|did not)(?: really)?(?: yet)? (?:tried|try|taken|done|used|had)(?: (?:anything|any treatments?|any meds|any medications?|any))(?: (?:for it|yet|so far|at home|else))*|(?:has )?tried nothing(?: (?:yet|so far|for it))*|no (?:treatments?|tx|home treatment)(?: (?:yet|so far|tried|to date|attempted))*|nothing (?:tried|yet|so far|for it)(?: (?:yet|so far|for it))*|not tried anything", { q: "treatments", option: "nothing" });
+
+  // Both sides
+  const X = "(?: (?:one|side|knee|hip|shoulder|hand|wrist|foot|ankle|elbow))?";
+  scan("pick", `(?:right|rt|r)${X}(?: is| are| being| hurts| feels)?(?: (?:much|a little|a bit|slightly|usually|always|definitely|the))* worse(?: one| side)?(?: than(?: the)? (?:left|lt|l)${X})?|r ?> ?l|worse (?:on|in) the (?:right|r)\\b${X}(?! (?:leg|arm))|(?:right|r) (?:greater|more) than (?:the )?(?:left|l)`, { q: "worse-side", option: "worse-right" });
+  scan("pick", `(?:left|lt|l)${X}(?: is| are| being| hurts| feels)?(?: (?:much|a little|a bit|slightly|usually|always|definitely|the))* worse(?: one| side)?(?: than(?: the)? (?:right|rt|r)${X})?|l ?> ?r|worse (?:on|in) the (?:left|l)\\b${X}(?! (?:leg|arm))|(?:left|l) (?:greater|more) than (?:the )?(?:right|r)`, { q: "worse-side", option: "worse-left" });
+  scan("pick", "(?:both (?:sides |knees |hips |hands )?(?:are |hurt |feel )?(?:about )?(?:the same|equal(?:ly)?)|(?:about )?equal(?:ly)? (?:bad |painful )?(?:on )?both sides|r ?= ?l|l ?= ?r|neither (?:one |side )?is worse|about the same on both sides)", { q: "worse-side", option: "worse-same" });
+
+  // Numbness and radiation. Where it is follows after the word.
+  const LIMBS = "(?:legs?|les?|arms?|ues?|hands?|feet|foot|fingers?|toes?|thumb|calf|calves|thighs?|shins?|forearms?|upper arms?|extremit(?:y|ies)|ble|bue|lle|rle|lue|rue|heel|buttocks?|knees?|elbow|wrist|ankle)";
+  const WHICH = `(?:(?:the|his|her|their|my|either|neither|any|one|same|affected|lower|upper|entire|whole|back of the|back of his|back of her|outside of the|down|into|${A_SIDE}) )*`;
+  const WHERE = `(?: (?:or|and|\\/) (?:weakness|pain))?(?: (?:sensation|sensations|symptoms|feeling))?(?: (?:that )?(?:goes|going|runs|radiating|radiates|extending|traveling))?(?:,? (?:(?:in|down|to|into|of|along|through|throughout|at|from|on|over)(?: (?:the|his|her|their))? ?)?((?:${WHICH})${LIMBS}(?: (?:and|or|\\/|to|into) (?:the |his |her |their )?(?:${A_SIDE} )?${LIMBS})*))?(?: (on the (?:left|right)|bilaterally|b\\/l|on (?:both|either) sides?))?`;
+  const NUMB = "(?:n\\/t|n&t|numb(?:ness|ing)?(?:,? ?(?:and|or|\\/|&|nor|no|and\\/or)? ?(?:no |any )?(?:tingling|tingles|tingly))?|tingl(?:ing|es|y)(?:,? ?(?:and|or|\\/|&|nor)? ?numb(?:ness)?)?|paresthesias?|pins (?:and|&|n) needles|(?:goes|going|went|falls|falling|gets|getting|feels) (?:numb|asleep|to sleep)(?: (?:and|or) ting(?:ly|ling|les))?)";
+  scan("numb", `${NUMB}${WHERE}`);
+  const GO = "(?:radiat(?:es?|ed|ing|ion)|shoot(?:s|ing)?|shot|runs?|running|goes|going|go|travel(?:s|ing|led)?|moves|moving|spreads?|spreading|extends?|extending|refers?|referred|sciatica)";
+  scan("travel", `(?:pain )?${GO}(?: pain)?(?: (?:that )?(?:sometimes|also|occasionally))?(?:,? ?(?:(?:down|into|to|through|in|along|towards?|past|from|of)(?: (?:the|his|her|their|back of|side of|outside of|front of))* ?)+((?:${WHICH})${LIMBS}(?: (?:and|or|\\/|to|into|down to|past|all the way to|toward) (?:the |his |her |their )?(?:${A_SIDE} )?${LIMBS})*))`);
+  scan("travel", "(?:pain )?(?:radiat(?:es?|ing|ion)|radicular (?:symptoms|pain)|radiculopathy|sciatica)");
+  scan("pain", "(?:pain|stays|staying)[a-z ]{0,8}(?:stays|staying) (?:in|put|local)[a-z ]{0,16}|localized", { kind: "cue" });
+
+  // Seen elsewhere, pictures and papers
+  scan("deny", "(?:hasn't|has not|haven't|not|never|(?:den(?:ies|ied)|no)(?: any)?)(?: yet)?(?: been)?(?: to)? (?:(?:prior |previous |outside |other )?(?:seen|evaluated|checked|looked at|eval(?:uation)?s?|been seen|visits?|care|medical (?:care|attention))|see a (?:doctor|provider))(?: (?:anywhere|anyone|by anyone|elsewhere|for (?:this|it)|else|yet|by (?:a |another )?(?:doctor|provider)|at any other \\w+))*(?! (?:by|at))", (m) => (/^(?:not|no) (?:care|visits?)$/.test(m[0].trim()) ? null : { q: "seen", option: "not-seen" }));
+  const SEEN_BY: Array<[string, string]> = [
+    ["urgent-care", "urgent care(?: clinic| center)?|uc|walk-in clinic|minute ?clinic"],
+    ["emergency", "(?:the )?(?:emergency (?:room|department|dept)|er|ed|emergency)(?! of)"],
+    ["surgeon", "(?:(?:the|her|his|their) )?surgeon(?:'s)?(?: office)?"],
+    ["other-clinic", "(?:(?:the|her|his|their) )?(?:pcp|primary(?: care)?(?: (?:doctor|provider|physician|office))?|family (?:doctor|doc))|(?:another|a different|other|an outside|a|an)(?: \\w+){0,2} (?:clinic|office|orthopedist|orthopedic office|ortho(?! intake))|outside (?:clinic|office|ortho)"],
+  ];
+  for (const [option, pattern] of SEEN_BY) scan("pick", `(?:(?:was |were |been |got )?(?:seen|saw|evaluated|checked(?: out)?|went|taken|treated|presented)(?: (?:in|at|by|to|for (?:this|it) (?:in|at|by)))?(?: the| an| a| her| his| their)? )?(?:${pattern})(?: (?:visit|eval(?:uation)?|trip))?`, { q: "seen", option });
+  const IMAGE = "x-?rays?|x rays?|xrs?|films|radiographs|mri?s?(?<=mris?)|ct(?: scan)?s?|imaging|images|pictures";
+  scan("deny", `(?:no|without|w\\/o|(?:didn't|did not|weren't|were not|wasn't|not)(?: (?:do|take|get|have|taken|done|given))?)(?: any| an| a)? (?:${IMAGE})(?: (?:were |was )?(?:taken|done|obtained|performed|yet))?`, (m) => (/images|pictures/.test(m[0]) && /bring|brought/.test(text.slice(Math.max(0, m.index! - 30), m.index)) ? null : { q: "imaging", option: "no-imaging" }));
+  scan("state", `(?:unsure|not sure|doesn't (?:know|remember|recall)|can't (?:recall|remember))(?: (?:if|whether|about))?(?: (?:any|there (?:was|were)|they (?:did|took|had|got)|she had|he had|an|a))* ?(?:${IMAGE})(?: (?:was|were) (?:done|taken|obtained))?`, { q: "imaging", option: "unsure" });
+  scan("cue", "(?:didn't|did not|doesn't|does not|don't) (?:bring|have) (?:the |any |a )?(?:(?:report|disc|cd|images|records|films|paperwork)(?:,? (?:or|and|nor) (?:the |a )?)?){2,}(?: with (?:them|her|him))?|no (?:outside )?records(?: (?:available|brought|with \\w+|today|here))*|brought nothing(?: with (?:them|her|him))?|(?:no|neither) (?:report|disc|cd) (?:or|nor|and|\\/) (?:report|disc|cd|images)|didn't bring (?:anything|any records|records)", { kind: "pick", q: "records", option: "nothing-here" });
+  for (const [option, noun] of [["disc", "(?:disc|disk|cd)"], ["report", "(?:report|paperwork)"]] as const)
+    scan("pick", `(?<!(?:didn't|not|doesn't|don't) )(?:brought|has|have|with)(?: in)?(?: along)?(?: the| a| her| his| their)?(?: (?:report|disc|disk|cd|paperwork)(?:,| and)(?: the| a)?)? (?:x-?ray |mri |imaging )?${noun}(?: (?:with (?:them|her|him)|today|here))*`, { q: "records", option }, true);
+  for (const h of hits.filter((x) => x.q === "records")) mark(h);
+  scan("xray", "x-?rays?|x rays?|xrs?|films|radiographs", { q: "imaging", option: "xray" });
+  scan("xray", "mris?", { q: "imaging", option: "mri" });
+  scan("xray", "ct(?: scans?)?|cat scan", { q: "imaging", option: "ct" });
+
+  // Earlier trouble with the same place
+  const PAST = "(?:prior|previous|past|earlier|old|hx of|h\\/o|history of|hx|history)";
+  const HURT = "(?:injur(?:y|ies|ed)|inj|dislocat(?:ions?|ed)|sprain(?:s|ed)?|fractures?|fractured|fx|broke|broken|tears?|tore|torn|strain(?:s|ed)?|subluxations?)";
+  const EARLIER = "(?:prior|previous|past|earlier|hx of|h\\/o|history of|hx|history)";
+  const TROUBLE = "(?:problems?|issues?|trouble|complaints?|episodes?|pain|flares?|flare-?ups?|arthritis|oa)";
+  const PARTS = "(?:knee |back |neck |hip |shoulder |wrist |hand |ankle |foot |elbow |similar |same |other |such )?";
+  const NOT = "(?:no|den(?:y|ies|ied|ying)|never(?: had)?(?: any)?|without|w\\/o|(?:hasn't|has not|haven't)(?: had)?(?: any)?)";
+  scan("deny", `${NOT}(?: any| known| significant)* (?:${PAST}|problems) ${PARTS}(?:(?:${TROUBLE}|probs?)(?:,| or|\\/| and| nor)+ ?(?:any )?(?:prior )?(?:${HURT})|(?:${HURT})(?:,| or|\\/| and| nor)+ ?(?:any )?(?:prior )?(?:${TROUBLE}|probs?))`, { q: "prior", option: "none-prior" });
+  scan("deny", `${NOT}(?: any| known| significant)* (?:${PAST}) ${PARTS}(?:${HURT})`, { q: "prior", option: "-prior-injury" });
+  scan("deny", `(?:${NOT}(?: any| known| significant)* (?:${PAST}) ${PARTS}(?:${TROUBLE}|probs?)|never had (?:any )?(?:problems?|issues?|trouble|pain)(?: (?:with (?:it|this|that|the \\w+|her \\w+|his \\w+|their \\w+)|before|there|like this))*|no (?:problems?|issues?) (?:before|prior|with (?:it|the \\w+|this \\w+) before)|first time (?:this has happened|having this))`, { q: "prior", option: "-prior-problem" });
+  scan("deny", "no (?:prior |previous |past |significant )?(?:hx|history|pmh)(?! of)", { q: "prior", option: "none-prior" });
+  scan("priorword", `(?:${PAST}) ${PARTS}${HURT}(?: (?:of|to|in|on))?|(?:hurt|injured|sprained|broke|tore|fractured|dislocated|strained|twisted|rolled|tweaked|did)(?: (?:the|his|her|their|this|that|it|same|exact|${A_SIDE}|\\w+))* (?:before|previously|last (?:year|yr|season|summer|winter|spring|fall)|(?:several |a few |many |some |\\d+ )?(?:years|yrs) (?:ago|back))`, { q: "prior", option: "prior-injury" });
+  scan("priorword", `(?:${EARLIER}) ${PARTS}${TROUBLE}(?: (?:with|in))?|(?:had|has had|having)(?: the)? (?:same|similar)(?: \\w+)?(?: \\w+)? ?(?:before|previously|(?:a few |several |\\w+ )?years (?:ago|back)|in (?:19|20)\\d\\d)|same (?:thing|pain|problem)(?: (?:happened|as))?(?: \\w+){0,3}? (?:before|years (?:ago|back)|in (?:19|20)\\d\\d|last year)|(?:happened|flared up|came on|gone through this) (?:before|previously)|(?:was )?told (?:\\w+ ){0,3}(?:had|has|have|it was|something about|about) (?:\\w+ )?arthritis`, { q: "prior", option: "prior-problem" });
+  scan("priorword", "arthritis|oa\\b", { q: "prior", option: "prior-problem", ask: "Was this an earlier problem with the same place?" });
+
+  // How it happened
+  const fallGround = "(?:on|onto|in) (?:the |some |a |a patch of |patch of |black |wet )*(?:ice|icy \\w+)";
+  const injury = (option: string, pattern: string, extra: Partial<Hit> = {}) => scan("injury", pattern, { q: "mechanism", option, ...extra });
+  for (const m of text.matchAll(/\b(?:fell (?:asleep|behind|ill|apart)|falls? (?:asleep|risk)|slipped (?:disc|disk)|hit or miss|left (?:the|work|her|his|their|it|at|for|early|home|off|over|untreated|alone)\b(?! (?:knee|hip|shoulder|wrist|hand|foot|ankle|elbow|leg|arm))|right (?:now|away|after|before|when|as|there|handed|hand dominant|at the|back)|all right|(?:left|right)[- ]hand(?:ed|[- ]dominant)|rhd|lhd|hit (?:his|her|their|the)? ?(?:head|limit))\b/g)) {
+    if (!isFree(m.index, m.index + m[0].length)) continue;
+    if (/^hit/.test(m[0]) && !/limit|miss/.test(m[0])) continue;
+    hits.push({ kind: "cue", from: m.index, to: m.index + m[0].length, word: m[0], groups: [] });
+    if (!/^(left|right) (the|after|before|when|as|at|away|there|back|now)/.test(m[0])) mark({ from: m.index, to: m.index + m[0].length });
+    else mark({ from: m.index, to: m.index! + 5 });
+  }
+  injury("fall", `(?:tripped and fell|trip and fall|tripp(?:ed|ing)|fell (?:after|when|while)(?: \\w+){0,3} tripp(?:ed|ing))`, { groups: ["tripped"] });
+  injury("fall", "(?:slip(?:ped|ping)?(?: and (?:fell|fall|landed))?|(?:fell|fall(?:ing|en)?)(?: down| over| onto| out| backwards?| forwards?)?|glf|foosh|took a (?:fall|spill|tumble)|went down|wiped out|landed (?:hard )?(?:on|directly))(?! (?:risk|season))");
+  injury("vehicle", "mva|mvc|(?:car|motor vehicle|vehicle|auto|motorcycle|bike) (?:accident|crash|wreck|collision)|rear[- ]ended|(?:got|was) hit by a car");
+  injury("twist", "(?:twist(?:ed|ing injury|s)|roll(?:ed)|pivot(?:ed|ing)|planted and (?:twisted|turned|pivoted)|inverted|tweaked)(?: (?:it|the|his|her|their|an))?(?! over in bed)");
+  injury("hit", "(?:hit|struck|bumped|banged|jammed|stubbed|kicked|smashed|slammed|whacked|got hit|direct (?:blow|hit)|crushed|tackled|elbowed)(?: (?:it|by|with|on|in|against|the|his|her|their|a))*");
+  injury("lift", "(?:(?:after|from|when|while|started|began|by|s\\/p|was) )?(?:lifted|(?<=(?:after|from|when|while|started|began|by|s\\/p|was) )(?:lifting|reaching|picking up|moving)|picked up|reached(?: (?:up|out|behind|back|for|overhead))*)(?: (?:a|an|the|some|for|up))*");
+  injury("lift", "(?<=\\b(?:inj|injury|injured|strained|hurt (?:it|his|her|their) ?\\w*)\\b[^.;,]{0,20} )(?:lifting|reaching|moving|picking up|carrying)");
+  injury("overuse", "overuse|repetitive(?: \\w+)?|repeated use|overdid it", { ask: "Was this what started it?" });
+  injury("overuse", "(?:after |from |while )?(?:painting|raking|shoveling|gardening|yard ?work|typing all day|running more)(?: (?:a|the|his|her|their) \\w+)?", { ask: "Was this what started it?" });
+  injury("other-injury", "dislocated|popped out|came out(?: of (?:the )?(?:socket|place))?", { ask: "How it was injured is not clear" });
+  injury("other-injury", "(?:sprain(?:ed)?|strain(?:ed)?|inj(?:ury|ured)?|got hurt|hurt (?:it|his|her|their|the|my)\\b)", { ask: "How it was injured is not clear" });
+  scan("pick", fallGround, { q: "details", option: "on-ice" });
+  scan("pick", "(?:down|on|off)(?: of)? (?:the |some |a few |a flight of |his |her |their |\\d |two |three )*(?:stairs|steps|staircase)|down (?:\\d|two|three|four|five|a few) (?:stairs|steps)", (m) => (hits.some((h) => h.option === "fall" && h.to <= m.index! && m.index! - h.to < 25) ? { q: "details", option: "stairs-fall" } : null));
+  scan("pick", "(?:off|from)(?: of)? (?:a |the |his |her |their )?(?:ladder|roof|height|scaffold(?:ing)?|tree)", { q: "details", option: "height" });
+  scan("pick", SPORTS, { q: "details", option: "sport" });
+  scan("pick", "at (?:his |her |their )?(?:work|job)|on the job|@ ?work", { q: "details", option: "work" });
+
+  for (const t of findTimes(text, today)) {
+    if (!isFree(t.from, t.to)) continue;
+    hits.push({ kind: "time", word: text.slice(t.from, t.to), groups: [], ...t });
+    mark(t);
+  }
+
+  // ---- Which body parts it is about
+  const FINE = /\b(?:is|are|feels?|was|has been) (?:totally |completely |just |perfectly |doing )?(?:fine|ok|okay|good|normal|unaffected|great|not (?:bothering|involved|affected|hurting|a problem))\b|\bno (?:problems?|issues?|pain|symptoms?) (?:in|with|on)\b|\bnot? (?:in |on )?(?:the )?$/;
+  const OLD = /\b(?:broke|broken|fractured|fx|hx|history|years ago|previously|replaced|surgery|prior|previous|last year|used to|back in|in (?:19|20)\d\d|before)\b/;
+  const unsaid = (t: string) => corrected.reduce((u, c) => (c.to <= u.length ? u.slice(0, c.from) + " ".repeat(c.to - c.from) + u.slice(c.to) : u), t);
+  const names = REGIONS.flatMap((region) => [...region.say, ...(region.areas ?? [])].map((name) => ({ region, name }))).concat(OTHER_NAMES.map(([name, id]) => ({ region: regionOf(id), name }))).sort((a, b) => b.name.length - a.name.length);
+  const mentions: Mention[] = [];
+  const COMPLAINT = "(?:pain(?:s|ful)?|hurt(?:s|ing)?|sore(?:ness)?|ache(?:s|y)?|aching|inj(?:ury|ured|uries)?|stiff(?:ness)?|swollen|swelling|problems?|issues?|complaints?|bothering|bugging|killing|discomfort|tender|throbbing|burning)";
+  const nameList = names.map((n) => n.name.replace(/[-/]/g, "\\$&"));
+  const placePattern = new RegExp(`(?<![a-z0-9'])(?:(${A_SIDE})(?: (?:and|&|\\+) (${A_SIDE}))?[ -]+)?(?:(?:big|great|upper|2nd|second|3rd|third|4th|fourth|5th|fifth) (?=toe|arm|back|finger))?(${[...new Set(nameList)].join("|")})(?![a-z0-9])(?:[, (-]+(${A_SIDE})(?![a-z0-9'/])(?! (?:${[...new Set(nameList)].join("|")}|leg|arm|side|worse|is worse|hand|greater|more|>)))?`, "g");
+  for (const m of text.matchAll(placePattern)) {
+    const [, one, two] = m;
+    let [, , , name, after] = m;
+    const from = m.index;
+    let to = from + m[0].length;
+    if (name === "toe" && /\b(?:big|great) toe/.test(m[0])) name = "big toe";
+    const nth = /\b(?:(2nd|second)|(3rd|third)|(4th|fourth)|(?:5th|fifth)) finger/.exec(m[0]);
+    if (nth) name = nth[1] ? "index finger" : nth[2] ? "middle finger" : nth[3] ? "ring finger" : "little finger";
+    if (name === "arm") continue;
+    if (after && /^(?:l|r|both)$/.test(after) && !/[,(-]/.test(m[0].slice(-after.length - 2))) { to -= after.length; after = undefined as unknown as string; }
+    const { region } = names.find((n) => n.name === name)!;
+    if (nth) name = m[3];
+    // "back" is the low back only if it is not "came back", "the back of" or "back in"
+    if (name === "back") {
+      if (/^ ?(?:of|in\b(?! pain)|to\b|at work|again|then|home|when)/.test(text.slice(to)) || /(?:come|came|comes|went|go|goes|going|get|gets|got|the front and the|put|call|called|brought|held|dates?|upper|mid|few \w+|years) $/.test(text.slice(Math.max(0, from - 20), from))) continue;
+    }
+    if ((name === "side" || name === "toe") && /^ ?(?:touch|walk|raises)/.test(text.slice(to))) continue;
+    if (!isFree(to - name.length - (after ? after.length + 1 : 0), to) && !isFree(from, to)) {
+      // A rule has read it already, as in "right knee surgery". It may still name the place.
+      if (!/^(?:right|left|r|l)/.test(m[0])) continue;
+    }
+    const both = (one && two && sideOf(one) !== sideOf(two)) || sideOf(one) === "both" || (after && sideOf(after) === "both");
+    const fixed = corrected.find((c) => c.from <= from && from < c.to);
+    if (fixed && fixed.now >= to) continue;
+    const side = both ? "both" : sideOf(one) ?? sideOf(after);
+    const area = nth ? (nth[1] ? "index finger" : nth[2] ? "middle finger" : nth[3] ? "ring finger" : "little finger") : region.areas?.includes(name) ? name.replace(/^feet$/, "foot").replace(/^heel$/, "heel").replace(/s$/, "") : undefined;
+    const clause = clauseOf(from + 1);
+    const near = text.slice(Math.max(clause.from, from - 30), Math.min(sentenceOf(from + 1).to, to + 26));
+    const led = text.slice(Math.max(0, from - 24), from);
+    const landing = /(?:landed|land(?:ing)?|caught|with|onto|by|between|against|hand on|fell on)(?: (?:\w+self|(?:directly |hard )?on|with|the|his|her|their|an outstretched|outstretched|it))* $/.test(led);
+    const inside = /(?:side|part|aspect|front|back|top|bottom|inside|outside|middle|tip|palm|outer|inner) (?:of|to) (?:the |his |her |their |that )?$/.test(led);
+    const starts = new RegExp(`^[\\s,.:-]*(?:(?:\\d+ ?(?:yo?|year old)? ?[mf]?|pt|patient|so|ok(?:ay)?|um|uh|this|is|a|the|here|for|with|w\\/|c\\/o|complains? of|reports?|presents?|presenting|has|having|cc|follow[- ]?up|f\\/u|new|and|also|her|his|their|on|visit|who|she|he|they|comes? in|came in|today|secondary|primary|also|other|plus|second complaint|:|-|status post|s\\/p|nontraumatic|atraumatic|acute|chronic|persistent|ongoing|worsening|old|year|male|female|\\+|as well) ?)*$`).test(text.slice(sentenceOf(from + 1).from, from));
+    const hurt = /\b(?:twist(?:ed)?|hurt|injured|sprained|jammed|stubbed|rolled|tweaked|dislocated|strained|smashed|crushed|inj)(?: (?:the|his|her|their|a|my))? *$/.test(unsaid(text.slice(0, from)));
+    const idle = /^ (?:stayed |was |got )?(?:planted|caught|stuck)/.test(text.slice(to));
+    const own = text.slice(clause.from, clause.to);
+    const past = Boolean(side) && (FINE.test(own) || (OLD.test(own) && !/\b(?:pain|hurts|sore)\b/.test(own)));
+    const last = mentions.at(-1);
+    const joined = Boolean(last?.strong) && /^ ?(?:,|\+|&|and|also|as well as|plus|the|his|her|their| )*$/.test(between(last!.to, from));
+    const denied = /\b(?:no|den(?:y|ies|ied|ying)|without|negative for)(?: (?:any|other|associated|prior|previous|new|significant|pain|numbness|tingling|swelling|weakness|symptoms|problems|issues|injury|trauma|in|of|with|to|the|his|her|their|or|and|either))* *$/.test(text.slice(clause.from, from));
+    const reached = /\b(?:radiat\w+|shoot\w*|goes|going|runs?|travel\w*|spread\w*|extend\w*|refer\w*)(?: \w+){0,2} $/.test(text.slice(0, from));
+    const strong = !denied && !reached && !OTHER_NAMES.some(([n]) => n === name) && !landing && !inside && !idle && !past && (joined || hurt || starts || new RegExp(`\\b${COMPLAINT}\\b`).test(near));
+    mentions.push({ region, side, area, from, to, strong });
+  }
+  // "left no sorry right knee": the side stands apart from its name
+  // Another side named apart: "the right is fine", "nothing on the right"
+
+  // ---- Which mentions are complaints
+  const places: CapturedPlace[] = [];
+  const related = (m: Mention, p: { region: string; side?: Side; area?: string }) =>
+    p.region === m.region.id && (!m.side || !p.side || p.side === m.side || p.side === "both") && (m.region.id !== "other" || !m.area || !p.area || p.area === m.area);
+  const ordered = [...mentions.filter((m) => m.strong), ...(mentions.some((m) => m.strong) ? [] : mentions)];
+  // "Mother had both hips replaced" is not about the patient. "Mother says it is swollen" is.
+  const RELATIVE = "(?:husband|wife|spouse|partner|mother|father|mom|dad|brother|sister|son|daughter|friend|roommate|cousin|aunt|uncle|grand\\w+|neighbor|coworker)";
+  const personal = new RegExp(`\\b${RELATIVE}(?:(?:'s)? (?:also |just |recently |once )*(?:has|had|have|got|needed|broke|tore|takes|took|uses|used|is having|went through|with the same|with a|with bad|knee|hip|shoulder|back|wrist)\\b|'s\\b)|\\bfamily (?:hx|history)\\b|\\b(?:like|same as) (?:his|her|their) ${RELATIVE}\\b`);
+  const personIn = (span: Span): boolean => personal.test(text.slice(span.from, span.to));
+  for (const m of ordered) {
+    const clause = clauseOf(m.from + 1);
+    const words = text.slice(clause.from, clause.to);
+    const same = places.find((p) => p.region === m.region.id);
+    const match = places.find((p) => related(m, p));
+    if (personIn(clause) || hits.some((h) => ["numb", "travel"].includes(h.kind) && h.from < m.from && m.from < h.to)) continue;
+    if (match) {
+      m.key = match.key;
+      if (!match.side && m.side) match.side = m.side;
+      if (!match.area && m.area && m.region.id !== "hand") match.area = m.area;
+      continue;
+    }
+    // The other side, and it is only said to be well or to have been hurt long ago
+    if (same && m.side) {
+      if (FINE.test(words) || OLD.test(words) || new RegExp(`\\bnot?\\b[^,]*$`).test(text.slice(clause.from, m.from))) continue;
+      if (same.side && opposite(same.side) === m.side && new RegExp(`\\b${COMPLAINT}\\b`).test(words) && /\b(?:also|too|as well|and|now|other)\b/.test(words)) {
+        // a second complaint of its own
+      } else {
+        m.key = undefined;
+        same.ask = `The text says ${same.side} and ${m.side}`;
+        continue;
+      }
+    }
+    if (places.length && !same) {
+      const known = [...places].some((p) => regionOf(p.region).limb === ({ foot: "foot", hand: "hand" } as Record<string, string>)[m.region.id]);
+      if (known && !new RegExp(`\\b(?:also|too|second|other|and|plus|\\+)\\b`).test(text.slice(Math.max(0, clause.from - 3), m.to + 12)) && !m.side) continue;
+      if (OLD.test(words) && !/\b(?:pain|hurts|sore)\b/.test(words)) continue;
+    }
+    const key = `p${places.length + 1}`;
+    m.key = key;
+    places.push({ key, region: m.region.id, from: m.from, to: m.to, ...(m.region.sided && m.side ? { side: m.side } : {}), ...(m.area ? { area: m.area } : {}) });
+  }
+  // A side on its own completes a place that has none: "knee pain, left"
+  for (const p of places) {
+    const region = regionOf(p.region);
+    if (p.side || !region.sided) continue;
+    const near = new RegExp(`\\b(?:the |on the )?(left|right)(?: one| side)?\\b(?! (?:leg|arm|hand|foot))`).exec(text.slice(p.to, sentenceOf(p.from + 1).to));
+    if (near) {
+      p.side = near[1] as Side;
+      const clause = clauseOf(p.to + near.index + 1);
+      if (!/^[\s,.:(]*(?:(?:the|on|one|side|left|right) ?)+[\s)]*$/.test(text.slice(clause.from, clause.to))) p.ask = `Is “${near[1]}” the side of the ${region.noun}?`;
+    }
+  }
+  // Without a body part in the text, it is about the one that is open.
+  const open = before[0];
+  const assumed = !places.length && open;
+  if (assumed) places.push({ key: "p1", region: open.region, from: 0, to: 0, ...(open.side ? { side: open.side } : {}), ...(open.area ? { area: open.area } : {}) });
+  for (const c of corrected) {
+    const p = places.find((x) => x.side && Math.abs(x.from - c.now) < 30 && between(c.now, c.now + 6).startsWith(x.side));
+    if (p) p.ask = undefined;
+  }
+  for (const m of mentions) {
+    if (!m.key) m.key = places.find((p) => related(m, p) && (m.side === p.side || !m.side))?.key;
+    if (m.key && !OTHER_NAMES.some(([n]) => text.slice(m.from, m.to).endsWith(n)) && !hits.some((h) => h.from < m.to && m.from < h.to && h.kind !== "cue")) mark(m);
+  }
+  if (!places.length) return { text: original, places, links: [], proposals: [], unread: leftovers(text, taken, sentences) };
+
+  // Another side or another person's: what is said there is not about the patient's complaint.
+  const foreign: Span[] = [];
+  for (const s of sentences)
+    for (const m of text.slice(s.from, s.to).matchAll(/[^,;]+/g)) {
+      const span = { from: s.from + m.index, to: s.from + m.index + m[0].length };
+      if (personIn(span)) foreign.push(span);
+    }
+  for (const m of mentions) {
+    if (m.key || !m.side) continue;
+    const p = places.find((x) => x.region === m.region.id);
+    if (p) foreign.push(clauseOf(m.from + 1));
+  }
+  // "denies neck pain" beside a shoulder is not about pain in the shoulder
+  const elsewhere = mentions.filter((m) => !m.key && !places.some((p) => p.region === m.region.id) && !OTHER_NAMES.some(([n]) => n === text.slice(m.from, m.to))).map((m) => clauseOf(m.from + 1));
+  // "broke the left one years ago" beside a right wrist
+  for (const m of text.matchAll(/\b(?:the |his |her |their )?(left|right|other|opposite)(?: one| side| knee| wrist| hip| shoulder| ankle| hand| foot| elbow)?\b/g)) {
+    const clause = clauseOf(m.index + 1);
+    const words = text.slice(clause.from, clause.to);
+    const sided = places.filter((p) => p.side === "left" || p.side === "right");
+    if (sided.length !== places.length || !sided.length) continue;
+    const isOther = /other|opposite/.test(m[1]) ? /\b(?:other|opposite) (?:one|side|knee|wrist|hip|shoulder|ankle|hand|foot|elbow)\b/.test(m[0]) : sided.every((p) => p.side !== m[1]);
+    if (isOther && (FINE.test(words) || OLD.test(words)) && !corrected.some((c) => c.from <= m.index && m.index < c.to)) foreign.push(clause);
+  }
+  const isForeign = (h: Span) => foreign.some((f) => h.from >= f.from && h.to <= f.to + 1);
+
+  // ---- What is found beside each place. The words depend on the region.
+  const placeAt = (at: number, to = at): CapturedPlace => {
+    const s = sentenceOf(at);
+    // "swelling of the left knee"
+    const next = mentions.find((m) => m.key && m.from >= to && m.from - to < 22 && /^(?: ?(?:of|in|on|to|at|over|around|for|with)(?: (?:the|his|her|their|that|this))? ?| )$/.test(between(to, m.from)));
+    const inClause = mentions.filter((m) => m.key && m.from <= at && m.from >= s.from).at(-1);
+    const earlier = mentions.filter((m) => m.key && m.from <= at).at(-1);
+    const later = mentions.find((m) => m.key && m.from > at);
+    return places.find((p) => p.key === (next ?? inClause ?? earlier ?? later)?.key) ?? places[0];
+  };
+  const optionsAt = (regionId: string, words: Record<string, string>, options: Option[], q: string) => {
+    for (const option of options) {
+      const pattern = words[option.id];
+      if (!pattern) continue;
+      for (const m of text.matchAll(new RegExp(`(?<![a-z0-9'])(?:${pattern})(?![a-z0-9])`, "g"))) {
+        const word = m[0].trimEnd();
+        const [from, to] = [m.index, m.index + word.length];
+        if (!word || placeAt(from, to).region !== regionId) continue;
+        const clash = mentions.some((x) => x.key && from < x.to && x.from < to && from >= x.from && to <= x.to);
+        if (clash && q !== "spots") continue;
+        const named = (i: number) => mentions.some((x) => x.from <= i && i < x.to);
+        if (taken.subarray(from, to).some((x, i) => x && !(q !== "symptoms" && !clash && named(from + i)))) continue;
+        hits.push({ kind: q === "limits" ? "limit" : "pick", q, option: option.id, from, to, word, groups: [] });
+        mark({ from, to });
+      }
+    }
+  };
+  const regions = [...new Set(places.map((p) => p.region))].map(regionOf);
+  for (const r of regions) optionsAt(r.id, LIMIT_WORDS, [...r.limits].sort((a, b) => (LIMIT_WORDS[b.id]?.length ?? 0) - (LIMIT_WORDS[a.id]?.length ?? 0)), "limits");
+  for (const r of regions) optionsAt(r.id, SYMPTOM_WORDS, r.symptoms, "symptoms");
+  for (const r of regions) optionsAt(r.id, r.id === "hand" ? { ...SPOT_WORDS, ...HAND_SPOTS } : SPOT_WORDS, [...r.spots, { id: "all-over", label: "" }], "spots");
+  for (const [option, pattern] of Object.entries(TREATMENT_WORDS)) scan("pick", pattern, { q: "treatments", option });
+  scan("pain", "pain(?:s|ful)?|hurt(?:s|ing)?|sore(?:ness)?|ach(?:es?|y|ing|iness)|discomfort|tender(?:ness)?|throbb(?:ing|s)|burning");
+
+  // ---- Words that change what stands beside them
+  const cues = (pattern: string) => [...text.matchAll(new RegExp(`(?<![a-z0-9'])(?:${pattern})(?![a-z0-9])`, "g"))].map((m) => ({ from: m.index, to: m.index + m[0].length, word: m[0] }));
+  const NEGS = cues("den(?:y|ies|ied|ying)|no|nothing|not|without|w\\/o|never|nor|neither|(?:is|are|was|were|does|do|did|has|have|had)n't|negative for|neg for|absent|free of").filter((n) => !(n.word === "no" && /^ *(?:[,;.)]|$)/.test(text.slice(n.to)))) // "swelling: no, weakness: yes"
+    .filter((n) => !/^not$/.test(n.word) || !/^ (?:only|just|sure|certain)/.test(text.slice(n.to)));
+  const HEDGES = cues("maybe|might(?: be| have)?|possibl[ey]|perhaps|may (?:be|have)|not (?:really )?sure|unsure|thinks?|questionable|\\?|could be|seems?(?: like)?|probably|if|unclear|i guess|sometimes wonders|suspects?|sort of|kind of|supposedly|borderline|equivocal|some days maybe");
+  const GONE = cues("resolved|gone(?: now| away)?|went away|went down|gone down|no longer|used to(?: have| be)?|at first|initially|better now|has improved|stopped|subsided|cleared up|went back to normal|for a few (?:minutes|hours|days)|right after|afterwards?|earlier(?: this| last)?|(?:was|were|had been)(?= (?:swollen|bruised|stiff|numb))|not anymore|any ?more|faded|mostly gone");
+  const HARD = "(?:difficult(?:y|ies)?(?: with| in)?|diff(?: w\\/| with)?|trouble(?: with)?|(?:a )?hard time|hard to|unable(?: to)?|can't|cannot|can not|can barely|barely able to|struggl(?:es|ing|ed)(?: to| with)?|painful to|hurts to|hurts (?:when|with|while)|painful with|problems? (?:with )?|tough to|limited(?: with| in| by)?|not able to|isn't able to|couldn't|could not|pain (?:with|when|while|on)|worse (?:with|when|on|after|going)|aggravated by|limits?|inability to|issues with|refuses to|avoid(?:s|ing)|hesitant to|worst (?:with|when)|increase[sd]? with|interferes with|won't|no longer able to)";
+  const hardBefore = cues(HARD);
+  // "pain with stairs" makes the pain worse. It is not said to be hard to do.
+  const worsens = (w: string) => /^(?:pain |painful with|worse |worst |aggravated|increase|hurts (?:when|with|while))/.test(w);
+  const HARD_AFTER = /^(?:[a-z ]{0,28}?)?(?: is| are| was| gets| has been|'s| being)(?: \w+)? (?:hard|difficult|tough|a problem|painful|rough|a struggle|impossible|limited|challenging|the worst|an issue|bad)\b|^ (?:hurts|difficult|difficulty|limited|painful)\b/;
+  const EASY_AFTER = /^(?:[a-z ]{0,20}?)?(?: is| are)(?: \w+)? (?:fine|ok|okay|no problem|not (?:a )?(?:problem|hard|difficult|an issue)|normal|unaffected|unlimited|good)\b|^ (?:ok|okay|fine|without (?:difficulty|trouble|a problem|pain|issue))\b/;
+
+  const inOrder = [...hits].sort((a, b) => a.from - b.from);
+  const findings = inOrder.filter((h) => !["cue", "avoid", "time"].includes(h.kind));
+  const asList = (from: number, to: number) => /^(?:[\s,/&+]|\b(?:and|or|nor|any|no|the|a|an|in|on|of|to|his|her|their|other|associated|significant|much|new|current|recent|known|obvious|overlying|visible|also|with|some|real|legs?|arms?|hands?|it|radiating|numbness|tingling)\b)*$/.test(between(from, to));
+
+  // "no" reaches the first thing after it, and on through a list. A denial reaches further. What
+  // may or may not belong to the list is asked.
+  const polarity = (h: Hit): "yes" | "no" | "ask" => {
+    const s = sentenceOf(h.from);
+    if (/^ *(?:[:=-]|is|are|was|were)? *(?:none|no|absent|negative|neg|denied|not present|not reported)(?= *(?:[,;.)]|$))/.test(text.slice(h.to, s.to + 1))) return "no";
+    if (/^ *[:=-]? *(?:yes|present|positive)\b/.test(text.slice(h.to, s.to))) return "yes";
+    const neg = NEGS.filter((n) => n.to <= h.from && n.from >= s.from && !hits.some((x) => x !== h && ["deny", "nosurgery", "state", "response", "injury"].includes(x.kind) && x.from <= n.from && n.to <= x.to)).at(-1)
+      // the list goes on after a whole phrase such as "denies injury"
+      ?? undefined;
+    const phrase = hits.filter((x) => ["deny", "nosurgery"].includes(x.kind) && x.from >= s.from && x.to <= h.from && /^(?:den|no\b|never|without|w\/o|neg)/.test(x.word)).at(-1);
+    const isPhrase = Boolean(phrase && (!neg || phrase.to > neg.to));
+    const start = isPhrase ? phrase : neg;
+    if (!start) return "yes";
+    // "right shoulder (not the left), pain": what is in brackets ends there
+    if (/^[^(]*\)/.test(between(start.to, h.from))) return "yes";
+    const word = start.word;
+    let gap = between(start.to, h.from);
+    // What stands in between as a finding of its own is part of the list.
+    for (const x of findings.filter((f) => f.from >= start.to && f.to <= h.from)) gap = gap.replace(text.slice(x.from, x.to), " ".repeat(2));
+    for (const x of mentions.filter((f) => f.from >= start.to && f.to <= h.from)) gap = gap.replace(text.slice(x.from, x.to), "  ");
+    if (new RegExp(TURN).test(gap)) return "yes";
+    const inList = findings.filter((f) => f.from >= start.to && f.to <= h.from);
+    const denies = /^den|^neg/.test(word);
+    const last = inList.at(-1);
+    const joint = last ? between(last.to, h.from) : gap;
+    const first = !last && !isPhrase;
+    if (first || (isPhrase && !last && !/,/.test(joint) && /\b(?:or|nor)\b|\//.test(joint))) {
+      const between = gap.replace(/\b(?:any|a|an|the|no|more|or|nor|much|other|using|used|taking|taken|tried|try|really|in|on|at|of|to|current|significant|has|have|had|been|did|does|gotten|done|formal|yet)\b/g, "");
+      if (/[()]/.test(gap) || /\w[^,]*,/.test(between)) return denies && !/[()]/.test(gap) ? "ask" : "yes";
+      if (h.q === "treatments" || h.q === "spots") return first && !/\w/.test(between) ? "no" : "yes";
+      if (/,/.test(gap)) return "ask";
+      // "no significant swelling", but not "no one has looked at the swelling"
+      return gap.trim().split(/\s+/).filter(Boolean).length <= 4 ? "no" : "ask";
+    }
+    if (h.q === "treatments") return last?.q === "treatments" && /,|\b(?:or|nor)\b/.test(joint) ? "ask" : "yes";
+    if (["response", "details", "seen", "imaging", "worse-side"].includes(h.q ?? "") || h.kind === "injury") return /\bor\b|\bnor\b/.test(joint) ? "ask" : "yes";
+    if (h.q === "spots") return /\bor\b/.test(joint) ? "ask" : "yes";
+    if (h.kind === "pain") return /\b(?:or|nor)\b/.test(joint) ? "no" : /,/.test(joint) ? (denies ? "ask" : "yes") : "yes";
+    if (!asList(0, 0) || !/^[^]*$/.test(joint)) return "ask";
+    const loose = joint.replace(/\b(?:and|or|nor|any|no|the|a|in|on|of|to|his|her|their|other|associated|significant|new|also|with|either|both|legs?|arms?|left|right)\b|[\s,/&+]/g, "");
+    if (/\b(?:or|nor)\b|\//.test(joint) && !loose) return "no";
+    const rest = text.slice(h.to, s.to);
+    const closes = / (?:or|nor) /.test(h.word) || /^[^.;]*?,? (?:or|nor) /.test(rest) && !new RegExp(`^[^.;]*?(?:${TURN})[^.;]*? or `).test(rest);
+    if (/,/.test(joint)) return denies || isPhrase ? (closes && !loose ? "no" : "ask") : closes && !loose ? "no" : "ask";
+    if (/\band\b|&|\+/.test(joint)) return denies && !loose ? "no" : loose ? "yes" : "ask";
+    return "yes"; // "no bruising stairs are hard"
+  };
+
+  const proposals: Proposal[] = [];
+  const propose = (place: string, h: Span, question: string, rest: Partial<Proposal>) =>
+    void proposals.push({ id: "", place, question, from: h.from, to: h.to, ...rest });
+
+  // Why a finding cannot be taken as said. Undefined if it can.
+  const doubt = (h: Hit): string | undefined => {
+    const s = sentenceOf(h.from);
+    if (s.asks) return "The text asks this";
+    const clause = clauseOf(h.from);
+    const others = findings.filter((f) => f !== h && f.from >= clause.from && f.to <= clause.to);
+    const free = (from: number, to: number) => !others.some((f) => f.from >= from && f.to <= to && !asList(Math.min(f.to, h.from), Math.max(f.to, h.from) === f.to ? h.from : h.from));
+    const hedge = HEDGES.find((c) => c.from >= clause.from - 1 && c.to <= clause.to + 1 && !hits.some((x) => ["state", "response"].includes(x.kind) && x.from <= c.from && c.to <= x.to) && ((c.to <= h.from && h.from - c.to < 40 && free(c.to, h.from)) || (c.from >= h.to && c.from - h.to < 24 && free(h.to, c.from) && /not|unsure|unclear|\?|thinks|maybe|possibl|probabl|guess/.test(c.word))));
+    if (hedge) return `“${original.slice(hedge.from, hedge.to)}” leaves it open`;
+    if (fixes.some((f) => f.from >= h.to && f.from - h.to < 12)) return "It may have been taken back";
+    if (["symptoms", "limits", "sensation", "spots"].includes(h.q ?? "") || h.kind === "numb" || h.kind === "travel") {
+      const gone = GONE.find((c) => !(h.kind === "limit" && /any ?more/.test(c.word)) && c.from >= s.from && c.to <= s.to && ((c.from >= h.to && c.from - h.to < 45 && free(h.to, c.from) && !(/^(?:right after|afterwards?|earlier|at first|initially)/.test(c.word) && c.from - h.to > 14)) || (c.to <= h.from && h.from - c.to < 14 && free(c.to, h.from))));
+      if (gone) return `“${original.slice(gone.from, gone.to)}”: is it still there?`;
+    }
+    return undefined;
+  };
+  const avoided = (h: Hit) => {
+    const clause = clauseOf(h.from);
+    return hits.some((a) => a.kind === "avoid" && a.from >= clause.from && a.to <= h.from && !new RegExp(`\\b(?:tried|helps?|helped)\\b`).test(between(a.to, h.from)));
+  };
+  const withNo = (h: Hit, ask: string | undefined) => {
+    const p = polarity(h);
+    return { no: p === "no", ask: ask ?? (p === "ask" ? "Is this part of what is denied?" : undefined) };
+  };
+  const limitedTo = (h: Span, q: string, place: CapturedPlace) => {
+    const concern = { id: "", region: place.region, side: place.side, area: place.area, answers: {}, shared: {}, notes: [] } as Concern;
+    return questionOf(concern, q)?.options ?? [];
+  };
+
+  // ---- Events
+  const injuries = findings.filter((h) => h.kind === "injury" && !isForeign(h) && !avoided(h));
+  const isOld = (h: Hit) => {
+    const clause = clauseOf(h.from);
+    const words = text.slice(clause.from, clause.to);
+    return /\b(?:years ago|prior|previous|previously|hx|h\/o|history|last (?:year|season)|in (?:19|20)(?:[01]\d|2[0-5]))\b/.test(words);
+  };
+  const real = injuries.filter((h) => polarity(h) === "yes" && !isOld(h));
+  const joinedTo = new Set(places.filter((p) => mentions.some((m) => m.key && m.to <= p.from && m.to > p.from - 40 && /^ ?(?:,|\+|&|and|also|as well as|plus|the|his|her|their| )*$/.test(between(m.to, p.from)))).map((p) => p.key));
+  const separate = (p: CapturedPlace) => !joinedTo.has(p.key) && /\b(?:also|separate(?:ly)?|unrelated|another|second|in addition|while (?:here|she's here|he's here)|different)\b/.test(text.slice(Math.max(0, sentenceOf(p.from + 1).from), p.from));
+  const strongest = (list: Hit[]) => list.find((h) => h.option !== "other-injury" && !h.ask) ?? list.find((h) => h.option === "other-injury") ?? list[0];
+  const links: Link[] = [];
+  const causeOf = new Map<string, Hit>();
+  const main = strongest(real);
+  const isNone = (h: Hit) => h.kind === "deny" && h.q === "mechanism";
+  const noInjury = hits.filter((h) => isNone(h) && !isForeign(h));
+  const stated = hits.filter((h) => h.kind === "state" && h.q === "mechanism");
+  if (places.length > 1) {
+    const own = new Map(places.map((p) => [p.key, [...real, ...noInjury].filter((h) => placeAt(h.from, h.to).key === p.key)]));
+    const [first, ...rest] = places;
+    const together = (p: CapturedPlace) => main && !separate(p) && (sentenceOf(main.from).from <= p.from || p.from < main.from);
+    // One event is told and no other. Each place that is not set apart was hurt by it.
+    const events = real.filter((h) => h.option !== "other-injury" || h === main);
+    const apart = rest.filter((p) => separate(p) || (own.get(p.key) ?? []).some((h) => h !== main && isNone(h)) || (main && noInjury.length > 0));
+    if (main && events.length >= 1) {
+      causeOf.set(first.key, main);
+      for (const p of rest) {
+        if (apart.includes(p) || !together(p)) continue;
+        const s = sentenceOf(main.from);
+        const named = [first, p].every((x) => mentions.some((m) => m.key === x.key && m.from >= s.from && m.to <= s.to));
+        const ahead = main.from < first.from;
+        const listed = sentenceOf(first.from + 1) === sentenceOf(p.from + 1);
+        links.push({ place: p.key, with: first.key, groups: ["event"], ...(named || ahead || listed ? {} : { ask: "Did the same event hurt both?" }) });
+      }
+    }
+    for (const p of places) {
+      if (links.some((l) => l.place === p.key)) continue;
+      const mine = strongest((own.get(p.key) ?? []).filter((h) => !isNone(h)));
+      if (mine) causeOf.set(p.key, mine);
+      else if (p === first && apart.length && causeOf.get(p.key) && placeAt(main.from, main.to).key !== p.key) causeOf.delete(p.key);
+    }
+  } else if (main) causeOf.set(places[0].key, main);
+
+  for (const [key, h] of causeOf) {
+    const own = real.filter((x) => x !== h && !x.ask && x.option !== h.option && x.option !== "other-injury" && !(h.option === "fall") && placeAt(x.from, x.to).key === key);
+    propose(key, h, "mechanism", { option: h.option, ...(doubt(h) || h.ask || own.length ? { ask: doubt(h) ?? h.ask ?? "The text names more than one cause" } : {}) });
+    if (h.groups.includes("tripped") || real.some((x) => x.groups.includes("tripped"))) propose(key, h, "details", { option: "tripped" });
+    for (const d of hits.filter((x) => x.q === "details" && !isForeign(x))) {
+      const s = sentenceOf(h.from);
+      const near = d.from >= s.from && d.to <= s.to;
+      if (!near && !(d.option === "sport" && !["work"].includes(d.option!))) continue;
+      if (places.length > 1 && !near) continue;
+      if (!["fall", "twist", "hit", "lift"].includes(h.option!) || (d.option && ["on-ice", "stairs-fall", "height"].includes(d.option) && h.option !== "fall")) continue;
+      propose(key, d, "details", { option: d.option, ...(near && !h.ask ? {} : { ask: "Is this how it happened?" }) });
+    }
+  }
+  const mechanismFor = (key: string) => proposals.some((p) => p.place === key && p.question === "mechanism");
+  for (const h of [...noInjury, ...stated]) {
+    const all = places.length > 1 && /\b(?:either|both|neither)\b/.test(text.slice(h.to, h.to + 20));
+    for (const p of all ? places : [places.length > 1 && h.from < places[0].from ? places[0] : placeAt(h.from, h.to)]) {
+      const value = h.kind === "state" ? { state: h.option as "unsure" | "declined" } : { option: h.option };
+      const now = proposals.find((x) => x.place === p.key && x.question === "mechanism" && !x.state);
+      if (now && (now.option === h.option || (h.kind === "state" && h.option === "unsure"))) continue;
+      if (now && now.ask && now.option !== "no-injury") {
+        if (now.option === "overuse" && !h.ask) { now.ask = "Was this what started it?"; }
+      }
+      const clash = now && !now.ask;
+      if (clash) now.ask = "The text says both that there was an injury and that there was none";
+      propose(p.key, h, "mechanism", { ...value, ...(clash || h.ask || doubt(h) ? { ask: clash ? now.ask : (h.ask ?? doubt(h)) } : {}) });
+    }
+  }
+
+  // ---- Surgery
+  const surgeries = hits.filter((h) => h.kind === "surgery" && !isForeign(h) && !avoided(h) && polarity(h) !== "no");
+  for (const h of hits.filter((x) => x.kind === "nosurgery" || (x.kind === "surgery" && !isForeign(x) && polarity(x) === "no") || (x.kind === "state" && x.q === "surgery"))) {
+    if (isForeign(h)) continue;
+    const after = text.slice(h.to, h.to + 24);
+    const all = places.length > 1 && (/\b(?:either|both|any of)\b/.test(after) || h.from > places.at(-1)!.from && /\bno (?:prior )?surger(?:y|ies)\b/.test(h.word) && !mentions.some((m) => m.key && m.from > h.to && m.from < h.to + 24) && links.length > 0 && sentenceOf(h.from) !== sentenceOf(places.at(-1)!.from + 1));
+    for (const p of all ? places : [placeAt(h.from, h.to)]) propose(p.key, h, "surgery", h.kind === "state" ? { state: h.option as "unsure" | "declined" } : { option: "no-surgery", ...(doubt(h) ? { ask: doubt(h) } : {}) });
+  }
+  const operation = new Map<string, Hit>();
+  for (const h of surgeries) {
+    if (/^(?:surger(?:y|ies)|sx|operations?)$/.test(h.word) && /\b(?:since|after|before)\b[a-z ]{0,8}$/.test(text.slice(Math.max(0, h.from - 16), h.from))) continue;
+    const named = new RegExp(`\\b${A_SIDE}\\b`).exec(h.word);
+    const p = placeAt(h.from, h.to);
+    const side = sideOf(named?.[0]);
+    const part = /\b(knee|hip|shoulder|wrist|hand|back|neck|elbow|ankle|foot|lumbar|spine)\b/.exec(h.word)?.[1] ?? /^ (?:on |of |to )?(?:the |his |her |their )?(?:left |right |l |r )?(knee|hip|shoulder|wrist|hand|back|neck|elbow|ankle|foot)\b/.exec(text.slice(h.to))?.[1];
+    const mine = part ? regionOf(p.region).say.some((w) => w === part || w.endsWith(` ${part}`)) || (p.region === "lumbar" && /back|lumbar|spine/.test(part)) : true;
+    if (!mine || (side && p.side && p.side !== "both" && side !== p.side)) continue;
+    const earlier = operation.get(p.key);
+    if (earlier) continue;
+    operation.set(p.key, h);
+    const ask = polarity(h) === "ask" ? "Is this part of what is denied?" : doubt(h);
+    propose(p.key, h, "surgery", { option: "had-surgery", ...(ask ? { ask } : {}) });
+  }
+  const post = hits.find((h) => h.q === "after-surgery");
+  for (const [key, h] of operation) {
+    if (mechanismFor(key) && !proposals.some((p) => p.place === key && p.option === "after-surgery")) {
+      const now = proposals.find((p) => p.place === key && p.question === "mechanism")!;
+      if (now.option !== "no-injury") continue;
+    }
+    if (mechanismFor(key)) continue;
+    const near = post && Math.abs(post.to - h.from) < 30;
+    // An operation of years ago is history.
+    const date = hits.find((t) => t.kind === "time" && sentenceOf(t.from) === sentenceOf(h.from))?.when;
+    const recent = date && ((date.kind === "date" && date.date >= daysBefore(today, 365)) || (date.kind === "ago" && date.unit !== "year"));
+    if (!near && !recent) continue;
+    propose(key, near ? { from: post.from, to: h.to } : h, "mechanism", { option: "after-surgery", ...(near ? {} : { ask: "Is this visit about the surgery?" }) });
+  }
+  if (post && !operation.size && !causeOf.size) {
+    const p = placeAt(post.from, post.to);
+    if (!mechanismFor(p.key)) propose(p.key, post, "mechanism", { option: "after-surgery" });
+  }
+  for (const h of hits.filter((x) => x.q === "since-surgery")) {
+    const p = placeAt(h.from, h.to);
+    const sure = proposals.find((x) => x.place === p.key && x.option === "after-surgery");
+    if (sure && !h.ask && operation.size) sure.ask = undefined;
+    if (!sure && !mechanismFor(p.key)) propose(p.key, h, "mechanism", { option: "after-surgery", ...(h.ask ? { ask: "Is this visit about the surgery?" } : {}) });
+    propose(p.key, h, "since-surgery", { option: "none-since", ...(h.ask ? { ask: h.ask } : {}) });
+  }
+
+  // ---- Seen elsewhere
+  const sharedCare = links.length > 0 && links.every((l) => !l.ask);
+  const careOf = (h: Hit) => {
+    const p = placeAt(h.from, h.to);
+    return places.length > 1 && sharedCare && (p === places.at(-1) || links.some((l) => l.place === p.key)) ? places[0] : p;
+  };
+  const visits = hits.filter((h) => h.q === "seen" && h.kind === "pick" && !isForeign(h) && !avoided(h) && polarity(h) !== "no" && !/\b(?:has|have|follows? (?:up )?with|referred (?:here )?(?:by|from)|sent (?:here )?by|closed|see)\b[a-z ]{0,8}$/.test(text.slice(Math.max(0, h.from - 24), h.from)) && !/^(?:'s)? (?:is |was )?closed/.test(text.slice(h.to)));
+  const visited = new Map<string, Hit[]>();
+  for (const h of visits) {
+    const key = careOf(h).key;
+    visited.set(key, [...(visited.get(key) ?? []), h]);
+  }
+  for (const [key, list] of visited) {
+    const places1 = [...new Set(list.map((h) => h.option))];
+    for (const option of places1) {
+      const h = list.find((x) => x.option === option)!;
+      // An office without a word for a visit may only be mentioned.
+      const plainly = /^(?:was |were |been |got )?(?:seen|saw|evaluated|checked|went|taken|treated|presented)/.test(h.word) || /\b(?:seen|went|visit|evaluated|at|to)\b/.test(text.slice(Math.max(clauseOf(h.from).from, h.from - 30), h.from)) || ["urgent-care", "emergency"].includes(option!) || hits.some((x) => x.kind === "xray" && sentenceOf(x.from) === sentenceOf(h.from));
+      const ask = places1.length > 1 ? "The text names more than one place" : (doubt(h) ?? (plainly ? undefined : "Were they seen there for this?"));
+      propose(key, h, "seen", { option, ...(ask ? { ask } : {}) });
+    }
+  }
+  for (const h of hits.filter((x) => x.q === "seen" && x.kind === "deny")) if (!visited.size) propose(careOf(h).key, h, "seen", { option: "not-seen", ...(doubt(h) ? { ask: doubt(h) } : {}) });
+  if (visited.size) {
+    for (const h of hits.filter((x) => x.q === "imaging" && !isForeign(x))) {
+      const p = placeAt(h.from, h.to);
+      if (!visited.has(careOf(h).key) || avoided(h)) continue;
+      if (h.kind === "state") propose(p.key, h, "imaging", { state: "unsure" });
+      else {
+        const none = h.kind === "deny" || polarity(h) === "no";
+        propose(p.key, h, "imaging", { option: none ? "no-imaging" : h.option, ...(doubt(h) ? { ask: doubt(h) } : {}) });
+      }
+    }
+    for (const h of hits.filter((x) => x.q === "records")) propose(careOf(h).key, h, "records", { option: h.option });
+  }
+
+  // ---- Treatments and what came of them
+  const TRIED = /\b(?:tried|trying|tries|using|uses|used|use|taking|takes|took|taken|with|w\/|has been|have been|been|wearing|wears|wore|on|doing|does|did|got|had|gets|getting|treated|managing|relief|helps?|helped|gives?|gave|applied|applying|alternating|attempted|home|rx|tx|treatments?|including)\b/;
+  const meds = hits.filter((h) => h.q === "treatments" && h.kind === "pick" && !isForeign(h));
+  const answers = hits.filter((h) => h.kind === "response" && !isForeign(h));
+  const used: Hit[] = [];
+  for (const h of meds) {
+    const clause = clauseOf(h.from);
+    const s = sentenceOf(h.from);
+    if (avoided(h)) continue;
+    const p = polarity(h);
+    const before = text.slice(clause.from, h.from);
+    if (/^rest/.test(h.word) && (/\b(?:at|the|for|no|getting|of) $/.test(before) || /^ (?:of|pain)/.test(text.slice(h.to)))) continue;
+    if (h.word === "ice" && /\b(?:on|the) $/.test(before)) continue;
+    const beside = meds.some((m) => m !== h && (m.from > h.from ? m.from - h.to : h.from - m.to) < 24) || answers.some((a) => a.from >= s.from && a.to <= s.to);
+    const bare = !/[a-z]{3,}/.test(text.slice(clause.from, clause.to).replace(h.word, "").replace(/\b(?:and|daily|prn|qhs|at night|nightly|with|for|night|the|some|otc|bid|mg|only|helps?)\b/g, ""));
+    if (p === "no") continue;
+    const old = /\b(?:years ago|last year|in (?:19|20)\d\d)\b/.test(text.slice(clause.from, clause.to)) && !beside;
+    const asks = doubt(h) ?? (p === "ask" ? "Is this part of what is denied?" : old ? "Was this for the current problem?" : !beside && !bare && !TRIED.test(text.slice(s.from, h.from)) && !TRIED.test(text.slice(h.to, clause.to)) ? "Was this tried?" : undefined);
+    used.push(h);
+    const key = careOf(h).key;
+    if (!proposals.some((x) => x.place === key && x.question === "treatments" && x.option === h.option)) propose(key, h, "treatments", { option: h.option, ...(asks ? { ask: asks } : {}) });
+  }
+  if (!used.length) for (const h of hits.filter((x) => x.q === "treatments" && x.kind === "deny")) propose(careOf(h).key, h, "treatments", { option: "nothing" });
+  const given = new Set<Hit>();
+  for (const [i, r] of answers.entries()) {
+    const s = sentenceOf(r.from);
+    const key = (h: Hit) => careOf(h).key;
+    const from = Math.max(s.from, answers[i - 1]?.to ?? 0);
+    const nextR = answers[i + 1]?.from ?? Infinity;
+    let about = used.filter((t) => t.from >= from && t.to <= r.from);
+    const linked = used.filter((t) => t.from >= r.to && t.from < Math.min(s.to, nextR) && /^[^,]*?\b(?:with|from|w\/|by|for|to|using)\b/.test(text.slice(r.to, t.from)));
+    if (linked.length && (!about.length || /^ ?(?:with|from|w\/|by|for|to|using)\b/.test(text.slice(r.to)))) about = linked.filter((t) => !/,[^,]*\b(?:but|no)\b/.test(between(r.to, t.from)));
+    // "no relief from ice" is not followed by a treatment with a response of its own
+    if (!about.length) {
+      const previous = used.filter((t) => t.to <= r.from && !given.has(t));
+      const s0 = sentences[sentences.indexOf(s) - 1];
+      about = previous.filter((t) => t.from >= (s0?.from ?? 0));
+      if (!about.length && /\b(?:nothing|none|any of)\b/.test(r.word + text.slice(r.to, r.to + 14))) about = used.filter((t) => t.to <= r.from);
+    }
+    if (!about.length) continue;
+    about.forEach((t) => given.add(t));
+    const hedged = doubt(r);
+    propose(key(about[0]), r, "response", {
+      about: [...new Set(about.map((t) => t.option!))],
+      ...(r.option === "unsure" ? { state: "unsure" } : { option: r.option }),
+      ...(r.ask || (hedged && r.option !== "unsure") ? { ask: r.ask ?? hedged } : {}),
+    });
+  }
+  if (links.length && used.length && used.every((t) => careOf(t).key === places[0].key)) links.forEach((l) => { l.groups = ["event", "care"]; });
+  else if (links.length && visited.size) links.forEach((l) => { l.groups = ["event", "care"]; });
+
+  // ---- Symptoms, limits and places
+  const painful = new Map<string, Hit>();
+  const noPain: Hit[] = [];
+  for (const h of hits.filter((x) => x.kind === "pain")) {
+    if (isForeign(h) || elsewhere.some((c) => h.from >= c.from && h.to <= c.to && !mentions.some((m) => m.key && m.from >= c.from && m.to <= c.to))) continue;
+    const p = placeAt(h.from, h.to);
+    if (polarity(h) === "no") {
+      const qualified = /^ (?:at|with|when|while|in|on|down|during|medially|laterally|unless|until|if|right now|today)\b/.test(text.slice(h.to));
+      if (!qualified && /\b(?:no|denies|denied|without|not) (?:any )?$/.test(text.slice(Math.max(0, h.from - 14), h.from))) noPain.push(h);
+    } else if (!painful.has(p.key) && !doubt(h)) painful.set(p.key, h);
+  }
+  for (const h of hits.filter((x) => x.q === "spots")) {
+    if (isForeign(h)) continue;
+    const p = placeAt(h.from, h.to);
+    const clause = clauseOf(h.from);
+    if (!limitedTo(h, "spots", p).some((o) => o.id === h.option)) continue;
+    const pol = polarity(h);
+    if (pol === "no") continue;
+    const words = text.slice(clause.from, clause.to);
+    const hasPain = hits.some((x) => x.kind === "pain" && x.from >= clause.from && x.to <= clause.to);
+    const beside = hits.find((x) => (x.q === "symptoms" || x.kind === "numb") && x.from >= clause.from && x.to <= clause.to && /^[a-z ]{0,14}$/.test(between(Math.min(x.to, h.to), Math.max(x.from, h.from))));
+    const numb = !hasPain && hits.some((x) => x.kind === "numb" && ((x.from >= clause.from && x.to <= clause.to) || (x.to <= h.from && x.from >= sentenceOf(h.from).from && !hits.some((y) => y.kind === "pain" && y.from > x.to && y.to < h.from))));
+    const fingerOf = p.region === "hand" && p.area && h.option && new RegExp(HAND_SPOTS[h.option] ?? "$^").test(p.area);
+    if (fingerOf && !hasPain) continue;
+    const ask = doubt(h) ?? (pol === "ask" ? "Is this part of what is denied?" : numb ? "Is there pain there, or only numbness?" : beside && !hasPain ? "Is there pain there?" : /\b(?:scar|mass|lump|cyst|incision|rash|landed|hit|struck)\b/.test(words) && !hasPain ? "Is there pain there?" : undefined);
+    propose(p.key, h, "spots", { option: h.option, ...(ask ? { ask } : {}) });
+  }
+  for (const h of noPain) {
+    const p = placeAt(h.from, h.to);
+    const clash = painful.has(p.key) || proposals.some((x) => x.place === p.key && x.question === "spots");
+    propose(p.key, h, "spots", { option: "no-pain", ...(clash ? { ask: "The text also says that there is pain" } : {}) });
+  }
+  for (const [key, h] of painful) if (!proposals.some((x) => x.place === key && x.question === "spots")) propose(key, h, "spots", { option: "one-spot" });
+
+  for (const h of hits.filter((x) => x.q === "symptoms")) {
+    if (isForeign(h) || avoided(h)) continue;
+    const p = placeAt(h.from, h.to);
+    const { no, ask } = withNo(h, doubt(h));
+    if (isOld(h) && !no) continue;
+    // "No catching" does not deny the locking as well.
+    const option = optionOf({ options: limitedTo(h, "symptoms", p) }, h.option!);
+    const half = no && option.wide && !/ (?:and|or|\/) /.test(h.word) && !/mechanical/.test(h.word);
+    // "left knee and right wrist, both swollen"
+    const every = places.length > 1 && /\bboth(?: (?:are|feel|look|were))? $/.test(text.slice(0, h.from)) ? places.filter((x) => limitedTo(h, "symptoms", x).some((o) => o.id === h.option)) : [p];
+    for (const x of every) propose(x.key, h, "symptoms", { option: h.option, ...(no ? { deny: true } : {}), ...(ask || half ? { ask: ask ?? `Does this deny all of “${option.label.toLowerCase()}”?` } : {}) });
+  }
+  let carried: { to: number; key: string } | undefined;
+  for (const h of hits.filter((x) => x.kind === "limit").sort((a, b) => a.from - b.from)) {
+    if (isForeign(h)) continue;
+    const p = placeAt(h.from, h.to);
+    const s = sentenceOf(h.from);
+    const lead = hardBefore.filter((c) => c.to <= h.from + 1 && c.from >= s.from).at(-1);
+    const gap = lead ? between(lead.to, h.from) : "";
+    const others = (from: number) => hits.some((x) => !["limit", "cue", "time", "avoid"].includes(x.kind) && x.from >= from && x.to <= h.from);
+    const postfix = (HARD_AFTER.test(text.slice(h.to, clauseOf(h.to).to)) || EASY_AFTER.test(text.slice(h.to, clauseOf(h.to).to))) && hits.some((x) => x.kind === "limit" && lead && x.from >= lead.to && x.to <= h.from && /^ *$/.test(between(x.to, h.from)));
+    const near = lead && !postfix && !others(lead.to) && !new RegExp(TURN.replace("|that", "")).test(gap) && (gap.trim().split(/\s+/).length <= 5 || (carried && carried.to > lead.to && asList(carried.to, h.from))) && !/,/.test(gap.replace(/, ?(?:and |or )?$/, carried ? "" : ","));
+    const listed = !near && !postfix && carried && carried.key === p.key && carried.to >= s.from && asList(carried.to, h.from) && between(carried.to, h.from).trim() !== "";
+    const rest = text.slice(h.to, clauseOf(h.to).to);
+    const nextLimit = hits.filter((x) => x.kind === "limit" && x.from > h.from).sort((a, b) => a.from - b.from)[0];
+    const until = nextLimit && !asList(h.to, nextLimit.from) ? rest.slice(0, nextLimit.from - h.to) : rest;
+    const hardAfter = HARD_AFTER.test(until) && !EASY_AFTER.test(until);
+    const easy = EASY_AFTER.test(until);
+    const canDo = new RegExp(`\\b(?:can|able to|still)(?: still)? (?:${between(h.from, h.to).replace(/[^a-z ]/g, ".")})$`).test(text.slice(s.from, h.to)) && !/\b(?:not|un)(?: )?able to/.test(text.slice(s.from, h.to));
+    const hedge = doubt(h);
+    if (near || listed) {
+      const denied = lead && !worsens(lead.word) && NEGS.some((n) => n.to <= lead.from && n.from >= s.from && between(n.to, lead.from).trim().split(/\s+/).filter(Boolean).length <= 2 && !/,/.test(between(n.to, lead.from)));
+      const only = lead && worsens(lead.word);
+      const spotOn = /^hurts to|^painful to/.test(lead?.word ?? "");
+      carried = { to: h.to, key: p.key };
+      propose(p.key, h, "limits", { option: h.option, ...(denied ? { deny: true } : {}), ...(hedge || (only && !spotOn) ? { ask: hedge ?? "It is said to hurt then. Is it hard to do?" } : {}) });
+    } else if (hardAfter) {
+      carried = undefined;
+      const notHard = /\bnot\b|n't\b/.test(until.match(HARD_AFTER)?.[0] ?? "");
+      propose(p.key, h, "limits", { option: h.option, ...(notHard ? { deny: true } : {}), ...(hedge ? { ask: hedge } : {}) });
+    } else if (easy) {
+      propose(p.key, h, "limits", { option: h.option, deny: true, ...(hedge ? { ask: hedge } : {}) });
+    } else if (canDo && /\b(?:block|minutes?|feet|limp|short|only|few|cane|crutch|walker|slow)/.test(rest)) {
+      propose(p.key, h, "limits", { option: h.option, ask: "Is this hard to do?" });
+    } else if (h.option === "holding" && /^drop/.test(h.word)) {
+      const { no, ask } = withNo(h, hedge);
+      propose(p.key, h, "limits", { option: h.option, ...(no ? { deny: true } : {}), ...(ask ? { ask } : {}) });
+    } else {
+      for (let i = h.from; i < h.to; i++) taken[i] = 0; // the word says nothing about this question here
+    }
+  }
+
+  // ---- Numbness and radiation
+  const LIMB_IS: Record<string, RegExp> = {
+    leg: /\b(?:legs?|les?|lle|rle|ble|calf|calves|thighs?|shins?|extremit|knees?|lower)\b/, arm: /\b(?:arms?|ues?|lue|rue|bue|forearms?|upper|extremit|elbow)\b/, hand: /\b(?:hands?|fingers?|thumb)\b/, foot: /\b(?:foot|feet|toes?|heel|ankle)\b/,
+  };
+  const sidesIn = (where: string, p: CapturedPlace): { side?: Side; either?: boolean; assumed?: boolean } => {
+    if (/\b(?:either|neither|any|both|b\/l|bilat\w*|ble|bue|bl)\b|either side|both sides/.test(where)) return { side: "both", either: true };
+    const left = /\b(?:left|lt|l|lle|lue)\b/.test(where);
+    const right = /\b(?:right|rt|r|rle|rue)\b/.test(where);
+    if (left && right) return { side: "both", either: true };
+    if (left || right) return { side: left ? "left" : "right" };
+    if (/\b(?:legs|arms|hands|feet|les|ues|extremities|calves|thighs|fingers|toes)\b/.test(where) && !/\b(?:fingers|toes)\b/.test(where)) return { side: "both", either: true };
+    return { side: p.side, assumed: true };
+  };
+  for (const h of hits.filter((x) => x.kind === "numb")) {
+    if (isForeign(h)) continue;
+    // "no tingling in the legs", said after the wrist, is about the knee
+    const limbs = h.groups.filter(Boolean).join(" ");
+    const here = placeAt(h.from, h.from);
+    const p = !limbs || LIMB_IS[regionOf(here.region).limb ?? ""]?.test(limbs) ? here : (places.find((x) => LIMB_IS[regionOf(x.region).limb ?? ""]?.test(limbs)) ?? here);
+    const region = regionOf(p.region);
+    const options = limitedTo(h, "sensation", p).map((o) => o.id);
+    const trailing = new RegExp(`^(?: (?:in|of|down) (?:the )?)?,? ?(?:the )?(?:${A_SIDE} )?${LIMBS}(?= (?:goes|is|are|feels|gets))`).exec("") ?? null;
+    const own = mentions.find((m) => m.key === p.key && m.to <= h.from && h.from - m.to < 14);
+    const where = [h.groups.filter(Boolean).join(" "), trailing ?? ""].join(" ").trim();
+    const { no, ask } = withNo(h, doubt(h));
+    const nothing = /^(?:,? (?:or|and|nor))? ?$/.test(where);
+    const limb = region.limb;
+    const right = !where || !limb || LIMB_IS[limb].test(where);
+    const close = where && limb && !right && ((limb === "leg" && LIMB_IS.foot.test(where)) || (limb === "arm" && LIMB_IS.hand.test(where)) || (limb === "hand" && /fingers?|thumb|arm/.test(where)));
+    if (!right && !close) { for (let i = h.from; i < h.to; i++) taken[i] = 0; continue; }
+    const { side, either, assumed: guessed } = sidesIn(where, p);
+    let option: string | undefined;
+    if (no) option = !limb ? "none-there" : either || (nothing && !region.sided) || (side === "both") || !side ? options.find((o) => o.startsWith("none-either")) : options.find((o) => o.startsWith(`none-${side}-`));
+    else option = !limb ? "there" : side === "both" ? options.find((o) => o.startsWith("both-")) : options.find((o) => o.startsWith(`${side}-`));
+    let why = ask;
+    if (!option && !no && limb) { option = `${side ?? "left"}-${limb}`; why ??= "Which side is it?"; }
+    if (!option) { for (let i = h.from; i < h.to; i++) taken[i] = 0; continue; }
+    const sameLimb = (limb === "hand" && ["wrist", "hand"].includes(p.region) && /fingers?|thumb/.test(where)) || (limb === "foot" && /toes/.test(where)) || (limb === "hand" && ["hand"].includes(p.region)) || (limb === "foot" && p.region === "foot") || Boolean(own && limb && new RegExp(`\\b${limb}`).test(text.slice(own.from, own.to)));
+    if (!no && !why && nothing && !sameLimb && limb) why = "Where is it felt?";
+    if (!why && region.sided && !p.side && nothing && limb) why = "Which side is it?";
+    if (!no && !why && where && guessed && !sameLimb && limb) why = "Which side is it?";
+    if (close && !why) why = no ? `It is only denied for the ${where.replace(/^(?:the|his|her|their) /, "")}` : `The text says ${where}`;
+    propose(p.key, h, "sensation", { option, ...(why ? { ask: why } : {}) });
+  }
+  for (const h of hits.filter((x) => x.kind === "travel")) {
+    if (isForeign(h)) continue;
+    const p = places.find((x) => regionOf(x.region).travels && x === placeAt(h.from, h.from)) ?? undefined;
+    const limb = p && regionOf(p.region).travels;
+    const where = h.groups.filter(Boolean).join(" ").trim();
+    const { no, ask } = withNo(h, doubt(h));
+    const fits = limb && (!where || LIMB_IS[limb].test(where) || (limb === "leg" ? LIMB_IS.foot : LIMB_IS.hand).test(where));
+    const onward = !where && /^ (?:to|into|down|in|toward) /.test(text.slice(h.to)); // to a place that is not the limb
+    if (!p || !limb || !fits || onward || (!where && !/radi|sciat/.test(h.word))) { for (let i = h.from; i < h.to; i++) taken[i] = 0; continue; }
+    const { side, either, assumed: guessed } = where ? sidesIn(where, p) : { side: undefined, either: false, assumed: true };
+    if (no) {
+      if (side && !either && !guessed) propose(p.key, h, "travels", { option: `none-either-${limb}`, ask: `It is only denied for the ${side} side` });
+      else propose(p.key, h, "travels", { option: `none-either-${limb}`, ...(ask ? { ask } : {}) });
+    } else if (!where || guessed || !side) propose(p.key, h, "travels", { option: `left-${limb}`, ask: "Which side does it go down?" });
+    else propose(p.key, h, "travels", { option: side === "both" ? `both-${limb}s` : `${side}-${limb}`, ...(ask ? { ask } : {}) });
+  }
+
+  // ---- Earlier trouble, worse side, unsure onset
+  for (const h of hits.filter((x) => x.q === "prior")) {
+    if (isForeign(h)) continue;
+    const p = placeAt(h.from, h.to);
+    const other = mentions.some((m) => !m.key && m.from >= clauseOf(h.from).from && m.to <= clauseOf(h.from).to);
+    if (other) continue;
+    const all = places.length > 1 && /\b(?:either|both)\b/.test(text.slice(h.to, h.to + 20));
+    for (const x of all ? places : [p]) {
+      if (h.kind === "deny") propose(x.key, h, "prior", h.option === "none-prior" ? { option: "none-prior" } : { option: h.option!.slice(1), deny: true, ...(doubt(h) ? { ask: doubt(h) } : {}) });
+      else {
+        const pol = polarity(h);
+        const ask = h.ask ?? (/told/.test(h.word) ? "Was this about the same place?" : undefined) ?? doubt(h) ?? (pol === "ask" ? "Is this part of what is denied?" : undefined);
+        if (!proposals.some((y) => y.place === x.key && y.question === "prior" && y.option === h.option)) propose(x.key, h, "prior", { option: h.option, ...(pol === "no" ? { deny: true } : {}), ...(ask ? { ask } : {}) });
+      }
+    }
+  }
+  for (const h of hits.filter((x) => x.q === "worse-side")) {
+    const p = places.find((x) => x.side === "both");
+    if (p) propose(p.key, h, "worse-side", { option: h.option, ...(doubt(h) ? { ask: doubt(h) } : {}) });
+    else for (let i = h.from; i < h.to; i++) taken[i] = 0;
+  }
+
+  // ---- Times belong to the nearest thing that has a date
+  const dated = new Set<string>();
+  const times = hits.filter((h) => h.kind === "time").sort((a, b) => a.from - b.from);
+  for (const t of times) {
+    if (isForeign(t)) continue;
+    const s = sentenceOf(t.from);
+    const clause = clauseOf(t.from);
+    const p = placeAt(t.from, t.to);
+    const same = (h: Span) => h.from >= s.from && h.to <= s.to;
+    const distance = (h: Span) => (h.to <= t.from ? t.from - h.to : h.from - t.to) + (h.from >= clause.from && h.to <= clause.to ? 0 : 14);
+    const cause = hits.filter((h) => h.kind === "injury" && same(h) && [...causeOf.values()].some((c) => c === h || c.option === h.option || h.option !== "overuse")).filter((h) => !isOld(h) || !t.year);
+    const began = cues("start(?:ed|ing)?|began|onset|came on|noticed|since|going on").filter((c) => same(c) && (c.to <= t.from || c.from >= t.to)).map((c) => ({ ...c, far: 2 }));
+    const felt = cues("pain|hurt(?:s|ing)?|bothering|bugging|sore|ach(?:es|ing|y)|been|symptoms|stiff(?:ness)?|swelling|swollen").filter(same).map((c) => ({ ...c, far: cause.length && !t.since ? -25 : 2 }));
+    const anchors = [
+      ...cause.map((h) => ({ type: "injury-date" as const, d: distance(h) - 6 })),
+      ...[...operation.values(), ...surgeries].filter(same).map((h) => ({ type: "surgery-date" as const, d: distance(h) - 8 })),
+      ...visits.filter(same).map((h) => ({ type: "seen-date" as const, d: distance(h) - 4 })),
+      ...hits.filter((h) => h.kind === "priorword" && same(h)).map((h) => ({ type: "none" as const, d: distance(h) - 8 })),
+      ...used.filter(same).map((h) => ({ type: "none" as const, d: distance(h) + (t.since ? 30 : 4) })),
+      ...answers.filter(same).map((h) => ({ type: "none" as const, d: distance(h) - 8 })),
+      ...hits.filter((h) => h.kind === "avoid" && same(h)).map((h) => ({ type: "none" as const, d: distance(h) })),
+      ...hits.filter((h) => h.kind === "xray" && same(h)).map((h) => ({ type: "seen-date" as const, d: distance(h) + 2 })),
+      ...hits.filter((h) => h.kind === "limit" && same(h)).map((h) => ({ type: "none" as const, d: distance(h) })),
+      ...[...began, ...felt].map((h) => ({ type: "onset" as const, d: distance(h) - h.far })),
+    ].sort((a, b) => a.d - b.d);
+    let type: string = t.since && !anchors.some((a) => a.type !== "onset" && a.d <= 0) ? (anchors.some((a) => a.type === "injury-date" && a.d < 10) ? "injury-date" : "onset") : (anchors[0]?.type ?? "onset");
+    if (!anchors.length && s.to - s.from > 60 && !t.since) type = "none";
+    // "swelling started two days later", "pain worse since Monday"
+    if (type === "onset" && /\b(?:worse|better|worsening|improving|increas\w+|flared?)\b[a-z ]{0,14}$/.test(text.slice(s.from, t.from))) type = "none";
+    if (type === "onset" && t.year && !t.since && !began.length) type = "none";
+    if (type === "none") { if (!hits.some((h) => h.kind === "priorword" && same(h))) for (let i = t.from; i < t.to; i++) taken[i] = 0; continue; }
+    if (t.year && type === "injury-date") continue;
+    const target = type === "seen-date" ? careOf(t).key : type === "injury-date" ? (links.some((l) => l.place === p.key) || !causeOf.has(p.key) ? (causeOf.has(places[0].key) ? places[0].key : p.key) : p.key) : p.key;
+    if (type === "surgery-date" && !operation.has(target)) continue;
+    if (type === "seen-date" && !visited.has(target)) continue;
+    if (type === "injury-date" && !proposals.some((x) => x.place === target && x.question === "mechanism" && x.option && ["fall", "twist", "hit", "lift", "vehicle", "other-injury"].includes(x.option))) {
+      type = "onset";
+    }
+    const id = `${target}:${type}`;
+    const first = proposals.find((x) => x.place === target && x.question === type);
+    if (dated.has(id)) {
+      if (first && JSON.stringify(first.when) !== JSON.stringify(t.when) && !t.year) { first.ask = "The text gives more than one time"; propose(target, t, type, { when: t.when, ask: "The text gives more than one time" }); }
+      continue;
+    }
+    dated.add(id);
+    const cause2 = proposals.find((x) => x.place === target && x.question === "mechanism");
+    const ask = t.ask ?? doubt(t) ?? (type === "injury-date" && cause2?.ask && cause2.option === "overuse" ? cause2.ask : undefined);
+    const every = type === "onset" && places.length > 1 && /\bboth(?: \w+)? $/.test(text.slice(0, t.from)) ? places.map((x) => x.key) : [target];
+    for (const key of every) propose(key, t, type, { when: t.when, ...(ask ? { ask } : {}) });
+  }
+  for (const h of hits.filter((x) => x.kind === "state" && x.q === "onset")) {
+    const p = placeAt(h.from, h.to);
+    const now = proposals.find((x) => x.place === p.key && x.question === "onset");
+    const type = causeOf.has(p.key) ? "injury-date" : "onset";
+    if (now) now.ask = "The text also says that they are unsure";
+    propose(p.key, h, type, { state: "unsure", ...(now ? { ask: "The text also gives a time" } : {}) });
+  }
+
+  // What belongs to another side or person, or is only planned or not tolerated, stays as text.
+  const keep: Span[] = [...foreign, ...hits.filter((h) => h.kind === "avoid").map((h) => clauseOf(h.from)), ...hits.filter((h) => h.q === "worse-side" && !taken[h.from]), ...cues("(?:no|without|w\\/o) (?:report|disc|cd|images|records)")]
+    .map((x) => clauseOf(x.from + 1))
+    .filter((c, i, all) => all.findIndex((y) => y.from === c.from) === i);
+  return finish(original, text, taken, sentences, places, links, proposals, keep);
+}
+
+// ---- Contradictions, one entry for each answer, and what is left
+
+function finish(original: string, text: string, taken: Uint8Array, sentences: Span[], places: CapturedPlace[], links: Link[], all: Proposal[], keep: Span[]): Draft {
+  const proposals: Proposal[] = [];
+  const same = (a: Proposal, b: Proposal) => a.place === b.place && a.question === b.question && a.option === b.option && a.state === b.state && Boolean(a.deny) === Boolean(b.deny) && JSON.stringify([a.when, a.about]) === JSON.stringify([b.when, b.about]);
+  for (const p of all) {
+    const twin = proposals.find((x) => same(x, p));
+    // Said twice, and once without doubt
+    if (twin) {
+      if (twin.ask && !p.ask) delete twin.ask;
+      continue;
+    }
+    proposals.push({ ...p });
+  }
+  const clash = "The text says two different things";
+  const many = new Set(["details", "spots", "symptoms", "limits", "treatments", "prior", "imaging", "records"]);
+  for (const a of proposals)
+    for (const b of proposals) {
+      if (a === b || a.place !== b.place || a.question !== b.question) continue;
+      const opposite = many.has(a.question)
+        ? (a.option === b.option && Boolean(a.deny) !== Boolean(b.deny)) || (a.option === "none-prior" && !b.deny) || (a.option === "nothing" && a.question === "treatments") || a.option === "no-imaging"
+        : a.question === "response"
+          ? Boolean(a.about?.some((t) => b.about?.includes(t)))
+          : a.question !== "onset" && a.question !== "injury-date";
+      if (!opposite) continue;
+      // A question beside a plain statement stays the question. Two plain ones are both asked.
+      if (!b.ask || !a.ask) { if (!a.ask && !b.ask) { a.ask = clash; b.ask = clash; } }
+    }
+  // "No prior injury" beside "no prior problems" is the whole answer.
+  for (const place of places) {
+    const no = proposals.filter((p) => p.place === place.key && p.question === "prior" && p.deny && !p.ask);
+    if (new Set(no.map((p) => p.option)).size === 2) {
+      proposals.splice(proposals.indexOf(no[1]), 1);
+      const at = proposals.indexOf(no[0]);
+      proposals[at] = { ...no[0], option: "none-prior", to: Math.max(no[0].to, no[1].to) };
+      delete proposals[at].deny;
+    }
+  }
+  // An answer that depends on one that is open waits with it.
+  for (const p of proposals) {
+    const needs = { details: "mechanism", "injury-date": "mechanism", "since-surgery": "mechanism", "surgery-date": "surgery", "seen-date": "seen", imaging: "seen", records: "seen", response: "treatments" }[p.question];
+    const base = needs && proposals.filter((x) => x.question === needs && (x.place === p.place || needs === "seen"));
+    if (base && base.length && base.every((x) => x.ask) && !p.ask) p.ask = base[0].ask;
+  }
+  for (const p of places) if (p.ask) for (const x of proposals) if (x.place === p.key && ["spots", "surgery", "prior", "imaging", "sensation"].includes(x.question)) x.ask ??= p.ask;
+  const order = new Map(places.map((p, i) => [p.key, i]));
+  proposals.sort((a, b) => order.get(a.place)! - order.get(b.place)! || a.from - b.from);
+  return { text: original, places, links, proposals: proposals.map((p, i) => ({ ...p, id: `a${i + 1}` })), unread: leftovers(text, taken, sentences, keep) };
+}
+
+// Clauses with words of content that no rule used.
+const EMPTY = new Set(
+  ("a an the and or but of in on at to for from with w by as is are was were be been being am it its it's he she they them her his him their this that these those there there's here who which what when while so then than too also just very really quite pretty only still even now today about around like um uh er ah okay ok well yeah yes right left l r lt rt b bilateral patient pt patient's y o yo m f male female year old reports report reported states state stated says said say presents present presenting presented complains complaint complaints c c/o cc describes described notes noted endorses admits has have had having does do did done can could would will may not no any some more most much little lot bit got get gets getting goes go going went came come comes coming happened feels feel feeling felt located location associated radiating pain painful hurts hurt sore both side sided one ones two over onto into out up down off after before since during because if all every each other same new hx history prior previous denies denied deny denying without w/o s/p status post pos positive neg + & per day days time times mostly mainly usually especially sometimes started start starts began begin onset noticed tried tries trying using use used uses taking take takes took relief help helps helped helping difficulty difficult diff trouble hard unable can't knee knees shoulder hip wrist hand foot ankle elbow back neck low lower leg arm area evaluation evaluated seen visit follow followup f/u up currently approximately approx exam intake injury inj she's he's they're i she'd he'd they've we let me see know think mean sorry actually hers things thing something anything injured patients pt's yo mom dad son daughter yrs wks mos thinks able way all every daily").split(" "),
+);
+// In a long stretch without commas, the words that are left with the few around them.
+function around(text: string, from: number, to: number, isOpen: (w: { index: number; 0: string }) => boolean): Span[] {
+  const words = [...text.slice(from, to).matchAll(/[a-z0-9][a-z0-9'/+-]*/g)].map((w) => ({ index: from + w.index, 0: w[0], end: from + w.index + w[0].length }));
+  if (words.length <= 9) return [{ from, to }];
+  const spans: Array<{ a: number; b: number }> = [];
+  words.forEach((w, i) => {
+    if (!isOpen(w)) return;
+    const [a, b] = [Math.max(0, i - 4), Math.min(words.length - 1, i + 2)];
+    const last = spans.at(-1);
+    if (last && a <= last.b + 1) last.b = b;
+    else spans.push({ a, b });
+  });
+  return spans.map(({ a, b }) => ({ from: words[a].index, to: words[b].end }));
+}
+function leftovers(text: string, taken: Uint8Array, sentences: Span[], keep: Span[] = []): Span[] {
+  const spans: Span[] = [];
+  for (const s of sentences)
+    for (const m of text.slice(s.from, s.to).matchAll(/(?:\b(?:but|however)\b)?(?:(?!\bbut\b|\bhowever\b)[^,;()])+/g)) {
+      let [from, to] = [s.from + m.index, s.from + m.index + m[0].length];
+      while (/\s/.test(text[from] ?? "") && from < to) from++;
+      while (/\s/.test(text[to - 1] ?? "") && to > from) to--;
+      const open = [...text.slice(from, to).matchAll(/[a-z0-9][a-z0-9'/+-]*/g)].some((w) => !taken[from + w.index] && !EMPTY.has(w[0]) && w[0].length > 1);
+      if (keep.some((k) => k.from < to && from < k.to)) spans.push({ from, to });
+      else if (open) spans.push(...around(text, from, to, (w) => !taken[w.index] && !EMPTY.has(w[0]) && w[0].length > 1));
+    }
+  return spans;
+}

@@ -6,7 +6,7 @@ import { useShell } from "@/components/layout/ShellContext";
 import { Icon, StatusGlyph } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { useMedia } from "@/components/ui/useMedia";
-import { formatDate } from "@/lib/dates";
+import { formatDate, plural } from "@/lib/dates";
 import { staffItems } from "@/lib/intake/desk";
 import { hasStarted, markUsed } from "@/lib/intake/deskStore";
 import { discard, verify } from "@/lib/intake/handoff";
@@ -46,6 +46,7 @@ import ConcernEditor from "./ConcernEditor";
 import OnFile from "./OnFile";
 import PlacePicker, { type Place } from "./PlacePicker";
 import DeskSummary from "./DeskSummary";
+import NaturalCapture from "./NaturalCapture";
 import QuestionRow, { focusQuestion, shownQuestions, type Given } from "./QuestionRow";
 import Relation from "./Relation";
 import ResetDialog from "./ResetDialog";
@@ -93,8 +94,11 @@ export default function VisitWorkspace({
   const [typing, setTyping] = useState(false); // the shorthand line, on narrow screens
   const [resetting, setResetting] = useState(false);
   const [unfolded, setUnfolded] = useState<boolean>(); // the registration, when someone chose
-  const [cleared, setCleared] = useState<{ what: string; done: string; visit: Visit; n: number; shorthand: string; drafts: Drafts }>(); // shown until the next change
+  const [cleared, setCleared] = useState<{ what: string; done: string; visit: Visit; n: number; shorthand: string; drafts: Drafts; described: string }>(); // shown until the next change
   const [shorthand, setShorthand] = useState(() => readUnrecorded(patientId).shorthand); // typed and not recorded yet
+  const [described, setDescribed] = useState(() => readUnrecorded(patientId).described); // whole sentences, the same
+  const [describing, setDescribing] = useState(false);
+  const [added, setAdded] = useState<{ visit: Visit; text: string }>(); // so that undo brings the text back
   const [drafts, setDrafts] = useState<Drafts>(() => readUnrecorded(patientId).notes); // the same for "Anything else", by concern
   const [map, setMap] = useState<{ concern: string; marker?: number; large?: boolean }>(); // the body map, and the marker it opens with
   const [sheet, setSheet] = useState(false); // the review, on narrow screens
@@ -129,7 +133,7 @@ export default function VisitWorkspace({
     [visit, registration, mentioned],
   );
 
-  useEffect(() => keepUnrecorded(patientId, { shorthand, notes: drafts }), [patientId, shorthand, drafts]);
+  useEffect(() => keepUnrecorded(patientId, { shorthand, notes: drafts, described }), [patientId, shorthand, drafts, described]);
   // The ID of a concern that was taken back is used again, and must not bring its text along.
   if (Object.keys(drafts).some((id) => !concernOf(visit, id)))
     setDrafts(Object.fromEntries(Object.entries(drafts).filter(([id]) => concernOf(visit, id))));
@@ -276,11 +280,14 @@ export default function VisitWorkspace({
   // Everything on the screen that is not part of the visit starts over with it.
   function reset(what: string, change1: (v: Visit) => Visit, done = "reset") {
     const after = change(change1);
-    setCleared({ what, done, visit: after, n: (cleared?.n ?? 0) + 1, shorthand, drafts });
+    setCleared({ what, done, visit: after, n: (cleared?.n ?? 0) + 1, shorthand, drafts, described });
     // Text of a concern that is still there has nothing to do with the reset.
     const kept = Object.entries(drafts).filter(([id]) => concernOf(after, id)?.answers && id !== current?.id);
     setDrafts(Object.fromEntries(kept));
-    if (!after.concerns.length) setShorthand("");
+    if (!after.concerns.length) {
+      setShorthand("");
+      setDescribed("");
+    }
     setResetting(false);
     setPicking(false);
     setEditing(false);
@@ -295,11 +302,13 @@ export default function VisitWorkspace({
 
   function undoLast() {
     const back = cleared?.visit === visit ? cleared : undefined;
+    if (added?.visit === visit) setDescribed(described || added.text);
     undo();
     setUnfolded(undefined);
     announce(back ? `${back.what} is back` : "Last change undone");
     if (!back) return;
     setShorthand(shorthand || back.shorthand);
+    setDescribed(described || back.described);
     setDrafts({ ...back.drafts, ...Object.fromEntries(Object.entries(drafts).filter(([, text]) => text)) });
     requestAnimationFrame(() => document.querySelector<HTMLElement>('.visit [aria-label="Reset"]')?.focus());
   }
@@ -548,6 +557,8 @@ export default function VisitWorkspace({
             if (reading.concernId) setCurrentId(reading.concernId);
             setPicking(false);
           }}
+          onDescribe={() => setDescribing(true)}
+          described={Boolean(described.trim())}
           onDown={() => {
             const first = shownQuestions()[0];
             if (first) focusQuestion(first);
@@ -831,6 +842,28 @@ export default function VisitWorkspace({
             setMap(undefined);
             if (changed) advance(visit, current.id, "spots", false);
             else requestAnimationFrame(() => document.activeElement === document.body && document.getElementById("q-spots")?.focus());
+          }}
+        />
+      )}
+      {describing && (
+        <NaturalCapture
+          text={described}
+          setText={setDescribed}
+          visit={visit}
+          concern={choosing ? undefined : current}
+          onClose={() => setDescribing(false)}
+          onAdd={(applied) => {
+            const after = change(() => applied.visit);
+            setAdded({ visit: after, text: described });
+            setDescribed("");
+            setDescribing(false);
+            setTyping(false);
+            setPicking(false);
+            announce(`Added ${plural(applied.recorded, "answer")}`);
+            const id = applied.concernId;
+            if (!id) return;
+            setCurrentId(id);
+            advance(after, id, null, false);
           }}
         />
       )}

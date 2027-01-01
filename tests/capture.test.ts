@@ -1,0 +1,197 @@
+import { describe, expect, it } from "vitest";
+import { applyDraft, standingOf } from "@/lib/intake/capture/apply";
+import { choose, confirmation, NO_EDITS, press } from "@/lib/intake/capture/confirm";
+import { readText } from "@/lib/intake/capture/read";
+import { hpiText, writeHpi } from "@/lib/intake/hpi";
+import { titleOf } from "@/lib/intake/questions";
+import { isVisit } from "@/lib/intake/store";
+import type { Visit } from "@/lib/intake/types";
+import { addConcern, answerIn, choose as pick, concernOf, emptyVisit, questionsIn, setAnswer } from "@/lib/intake/visit";
+
+const TODAY = "2026-12-30";
+const EXAMPLE = "Left knee pain after slipping on ice yesterday, medial pain, swelling, difficulty bearing weight, denies numbness or tingling, tried ice and Tylenol with minimal relief.";
+const read = (text: string) => readText(text, TODAY);
+const say = (text: string, ask = false) => read(text).proposals.filter((p) => Boolean(p.ask) === ask).map((p) => `${p.question}:${p.deny ? "-" : ""}${p.option ?? p.state ?? (p.when && "date" in p.when ? p.when.date : "when")}`);
+const places = (text: string) => read(text).places.map((p) => titleOf(p));
+const unread = (text: string) => { const d = read(text); return d.unread.map((u) => text.slice(u.from, u.to)).join(" | "); };
+const add = (visit: Visit, text: string, edits = NO_EDITS) => {
+  const c = confirmation(visit, read(text), edits);
+  return applyDraft(visit, c.draft, c.chosen, c.notes.filter((n) => n.on).map((n) => n.text));
+};
+const answer = (visit: Visit, at: number, id: string) => answerIn(visit, visit.concerns[at], questionsIn(visit, visit.concerns[at]).find((q) => q.id === id)!);
+
+describe("the example of the assignment", () => {
+  it("becomes the structured answers, and the HPI comes from those", () => {
+    expect(say(EXAMPLE)).toEqual(["mechanism:fall", "details:on-ice", "injury-date:2026-12-29", "spots:knee-inner", "symptoms:swelling", "limits:bearing-weight", "sensation:none-left-leg", "treatments:ice", "treatments:tylenol", "response:minimal"]);
+    expect(say(EXAMPLE, true)).toEqual([]);
+    const { visit } = add(emptyVisit("sim-k4"), EXAMPLE);
+    expect(hpiText(writeHpi(visit))).toBe("The patient presents with left knee pain after a fall on ice on Dec 29, 2026. The pain is located at the medial aspect, with swelling and difficulty bearing weight. Denies numbness or tingling in the left leg. Has tried ice and Tylenol with minimal relief.");
+    expect(visit.sources).toEqual([EXAMPLE]);
+    expect(isVisit(JSON.parse(JSON.stringify(visit)))).toBe(true);
+  });
+  it("places nothing on the body map", () => {
+    expect(add(emptyVisit("sim-k4"), EXAMPLE).visit.concerns[0].markers).toBeUndefined();
+  });
+});
+
+describe("denials", () => {
+  it.each([
+    ["Right wrist pain. No swelling, bruising yes.", ["symptoms:-swelling", "symptoms:bruising"]],
+    ["Left knee. Swelling none. Bruising none. Numbness negative.", ["symptoms:-swelling", "symptoms:-bruising", "sensation:none-left-leg"]],
+    ["L shoulder: swelling - no, weakness - yes", ["symptoms:-swelling", "symptoms:weakness"]],
+    ["swelling in left knee no bruising stairs are hard but walking is okay", ["symptoms:swelling", "symptoms:-bruising", "limits:stairs", "limits:-walking"]],
+    ["R shoulder (not L), swelling, n/t down R arm", ["symptoms:swelling", "sensation:right-arm"]],
+    ["Left knee, no numbness, no tingling, no swelling", ["sensation:none-left-leg", "symptoms:-swelling"]],
+  ])("%s", (text, expected) => expect(say(text).filter((x) => !x.startsWith("spots"))).toEqual(expected));
+
+  it("asks how far a denial reaches when a list leaves it open", () => {
+    expect(say("Denies pain, swelling, bruising of right wrist.")).toEqual(["spots:no-pain"]);
+    expect(say("Denies pain, swelling, bruising of right wrist.", true)).toEqual(["symptoms:swelling", "symptoms:bruising"]);
+  });
+  it("never takes silence for a denial", () => {
+    expect(say("Left knee pain")).toEqual(["spots:one-spot"]);
+    const { visit } = add(emptyVisit("x"), "Left knee pain");
+    expect(Object.keys(visit.concerns[0].answers)).toEqual(["spots"]);
+  });
+  it("reads nothing into what is asked, hoped or not tolerated", () => {
+    expect(say("Left wrist pain. Allergic to ibuprofen. Asking about a brace. Wants an MRI.")).toEqual(["spots:one-spot"]);
+    expect(unread("Left wrist pain. Allergic to ibuprofen. Asking about a brace.")).toBe("Allergic to ibuprofen | Asking about a brace");
+  });
+});
+
+describe("which side and which person", () => {
+  it.each([
+    ["twisted the left no sorry the right knee on sunday", ["Right knee"]],
+    ["The patient denies left shoulder pain. Right shoulder is painful.", ["Right shoulder"]],
+    ["Left wrist pain after a fall. Right wrist is fine.", ["Left wrist"]],
+    ["Right wrist pain. The left wrist was broken years ago.", ["Right wrist"]],
+    ["Her mom has bad knees. Left hip aches.", ["Left hip"]],
+    ["R shoulder pain after a fall, denies neck pain, no elbow pain", ["Right shoulder"]],
+    ["Neck pain, radiates to R shoulder", ["Neck"]],
+    ["left knee and right wrist pain", ["Left knee", "Right wrist"]],
+    ["s/p L TKA 10/14/26", ["Left knee"]],
+  ])("%s", (text, expected) => expect(places(text)).toEqual(expected));
+
+  it("does not give the patient the operation of someone else or of the other side", () => {
+    expect(say("Right groin pain. Mother had both hips replaced.").some((x) => x.startsWith("surgery"))).toBe(false);
+    expect(say("right knee pain, had left knee replaced 2020, right knee no surgery")).toContain("surgery:no-surgery");
+    expect(say("right knee pain, had left knee replaced 2020, right knee no surgery")).not.toContain("surgery:had-surgery");
+  });
+  it("leaves the side open if it is not said", () => {
+    const c = confirmation(emptyVisit("x"), read("knee pain and swelling, no numbness"), NO_EDITS);
+    expect(c.toCheck).toBe(2);
+    expect(c.places[0].place.side).toBeUndefined();
+  });
+});
+
+describe("what is open is asked", () => {
+  it.each([
+    ["Left knee pain. Maybe some swelling.", "symptoms:swelling"],
+    ["Left knee was swollen at first, gone now.", "symptoms:swelling"],
+    ["Left knee pain. Ice helps.", "response:some"],
+    ["Right wrist pain. Slipped. No injury.", "mechanism:no-injury"],
+    ["Right ankle swelling laterally", "spots:ankle-outer"],
+    ["Left knee pain, pain with stairs", "limits:stairs"],
+  ])("%s", (text, expected) => {
+    expect(say(text, true)).toContain(expected);
+    expect(say(text)).not.toContain(expected);
+  });
+  it("is not recorded unless someone chooses it, and its words are kept", () => {
+    const { visit } = add(emptyVisit("x"), "Left knee pain. Maybe some swelling.");
+    expect(visit.concerns[0].answers.symptoms).toBeUndefined();
+    expect(visit.concerns[0].notes.map((n) => n.text)).toEqual(["Maybe some swelling"]);
+  });
+});
+
+describe("one event for two places", () => {
+  it("is shared if one sentence says so", () => {
+    const { visit } = add(emptyVisit("x"), "Slipped on ice yesterday, left knee and right wrist pain. Ice, no relief.");
+    expect(answer(visit, 1, "mechanism")?.picks).toEqual(["fall"]);
+    expect(visit.concerns[1].shared.event).toBe("c1");
+  });
+  it("is asked if it does not", () => {
+    const c = confirmation(emptyVisit("x"), read("rt knee - fell on ice yesterday. lt wrist too."), NO_EDITS);
+    expect(c.places[1].link).toMatchObject({ on: undefined, ask: "Did the same event hurt both?" });
+    const yes = add(emptyVisit("x"), "rt knee - fell on ice yesterday. lt wrist too.", { ...NO_EDITS, link: { [c.places[1].id]: true } });
+    expect(yes.visit.concerns[1].shared.event).toBe("c1");
+  });
+  it("is not assumed for a separate complaint", () => {
+    const d = read("R elbow pain x 3 mos, no injury. Also L big toe, stubbed 12/20, sore.");
+    expect(d.links).toEqual([]);
+    expect(d.proposals.filter((p) => p.question === "mechanism").map((p) => [p.place, p.option])).toEqual([["p1", "no-injury"], ["p2", "hit"]]);
+  });
+});
+
+describe("what is recorded already", () => {
+  const start = () => {
+    const a = addConcern(emptyVisit("x"), { region: "knee", side: "left" });
+    const q = questionsIn(a.visit, concernOf(a.visit, a.id)!).find((x) => x.id === "symptoms")!;
+    return setAnswer(a.visit, a.id, q, pick(q, undefined, "swelling", { deny: true })!);
+  };
+  it("is never replaced without a press", () => {
+    const before = start();
+    const d = read("Left knee swelling and stiffness");
+    expect(d.proposals.map((p) => standingOf(before, d, p).standing)).toEqual(["differs", "new"]);
+    const after = add(before, "Left knee swelling and stiffness").visit;
+    expect(answer(after, 0, "symptoms")).toMatchObject({ picks: ["stiffness"], denied: ["swelling"] });
+    const c = confirmation(before, d, NO_EDITS);
+    const changed = add(before, "Left knee swelling and stiffness", press(NO_EDITS, c.places[0].rows[0].check[0])).visit;
+    expect(answer(changed, 0, "symptoms")?.picks.sort()).toEqual(["stiffness", "swelling"]);
+    expect(answer(changed, 0, "symptoms")?.denied).toBeUndefined();
+  });
+  it("is not asked about when it is the same", () => {
+    const d = read("Left knee, no swelling");
+    expect(standingOf(start(), d, d.proposals[0]).standing).toBe("same");
+    expect(confirmation(start(), d, NO_EDITS).count).toBe(0);
+  });
+  it("joins the open concern if no body part is named", () => {
+    const before = start();
+    const d = readText("stiff, worse since Monday, no numbness", TODAY, before.concerns);
+    expect(d.places).toMatchObject([{ region: "knee", side: "left" }]);
+    expect(applyDraft(before, d, new Set(d.proposals.map((p) => p.id))).visit.concerns).toHaveLength(1);
+  });
+  it("opens another concern for another side", () => {
+    expect(add(start(), "Right knee pain").visit.concerns.map(titleOf)).toEqual(["Left knee", "Right knee"]);
+  });
+});
+
+describe("corrections before adding", () => {
+  const view = (text: string, edits = NO_EDITS) => confirmation(emptyVisit("x"), read(text), edits);
+  it("moves the numbness with the side", () => {
+    const text = "Left knee pain, no numbness";
+    const { visit } = add(emptyVisit("x"), text, { ...NO_EDITS, side: { [view(text).places[0].id]: "right" } });
+    expect(titleOf(visit.concerns[0])).toBe("Right knee");
+    expect(answer(visit, 0, "sensation")?.picks).toEqual(["none-right-leg"]);
+  });
+  it("replaces one answer, and takes it back", () => {
+    const v = view("Left knee pain. Twisted it.");
+    const row = v.places[0].rows.find((r) => r.q.id === "mechanism")!;
+    const edits = choose(NO_EDITS, v.places[0].id, row, "fall");
+    expect(answer(add(emptyVisit("x"), "Left knee pain. Twisted it.", edits).visit, 0, "mechanism")?.picks).toEqual(["fall"]);
+  });
+  it("gives the degree of relief that someone chose", () => {
+    const text = "Left knee pain. Ice and Tylenol help.";
+    const v = view(text);
+    const row = v.places[0].rows.find((r) => r.q.id === "response")!;
+    expect(row.settled).toBe(false);
+    const edits = choose(NO_EDITS, v.places[0].id, row, "good");
+    expect(view(text, edits).toCheck).toBe(0);
+    expect(answer(add(emptyVisit("x"), text, edits).visit, 0, "response")?.picks).toEqual(["good"]);
+  });
+  it("leaves out a body part that was read wrongly, and keeps its words", () => {
+    const text = "Left knee pain. Right hip sore.";
+    const edits = { ...NO_EDITS, dropped: [view(text).places[1].id] };
+    const { visit } = add(emptyVisit("x"), text, edits);
+    expect(visit.concerns).toHaveLength(1);
+    expect(visit.concerns[0].notes.map((n) => n.text)).toEqual(["Right hip sore"]);
+  });
+});
+
+describe("times", () => {
+  it.each([
+    ["l shoulder pain x3wks after fall off ladder", "injury-date:when"],
+    ["Right hip pain for about a year. Steroid shot gave good relief for a month.", "onset:when"],
+    ["R shoulder pain, saw pcp 12/10, xrays neg", "seen-date:2026-12-10"],
+    ["low back pain started Monday. Couldn't sleep last night.", "onset:2026-12-28"],
+  ])("%s", (text, expected) => expect(say(text).filter((x) => /date|onset/.test(x))).toEqual([expected]));
+});

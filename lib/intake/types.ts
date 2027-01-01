@@ -93,6 +93,7 @@ export interface Visit {
   informant?: Informant;
   next: number; // the next unused ID
   hpi?: { text: string; from: string[] }; // staff wording, and the generated sentences it was based on
+  sources?: string[]; // texts that answers were read from, as they were typed
   desk?: DeskCheck; // what rooming made of the front desk's pre-intake
 }
 
