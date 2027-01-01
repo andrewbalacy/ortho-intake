@@ -1,5 +1,5 @@
-import { clashesIn, correctSide, marksFor } from "./body/markers";
-import { MECHANISMS, optionOf, questionsFor, titleOf, type Option, type Question } from "./questions";
+import { clashesIn, correctSide, marksFor, sideOf, type Clash } from "./body/markers";
+import { MECHANISMS, optionOf, placeOf, questionsFor, titleOf, type Option, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Group, Place, Side, Visit, When } from "./types";
 
@@ -96,13 +96,51 @@ export const openQuestions = (visit: Visit, concern: Concern): Question[] =>
 export const isAnswered = (visit: Visit, concern: Concern, q: Pick<Question, "id" | "group">): boolean =>
   Boolean(answerIn(visit, concern, q)) || marksFor(concern, q.id).length > 0;
 
-// Where the buttons and the body map cannot both be right.
-export const conflictsIn = (visit: Visit, concern: Concern) => {
+// What was said about a limb as a whole, for any concern. A knee and a low back can both ask about
+// the legs, and there is only one left leg.
+export interface LimbReport {
+  concern: string;
+  question: "travels" | "sensation";
+  option?: string; // undefined if it was marked on the body map
+  denied: boolean;
+  limb: string;
+  sides: string[];
+}
+export function limbReports(visit: Visit): LimbReport[] {
+  return visit.concerns.flatMap((c) =>
+    questionsIn(visit, c).flatMap((q): LimbReport[] => {
+      const question = (["travels", "sensation"] as const).find((id) => id === q.id);
+      if (!question) return [];
+      const answer = answerIn(visit, c, q);
+      const [, none, side, limb] = (["answered", "denied"].includes(answer?.state ?? "") && answer?.picks[0]?.match(/^(none-)?(left|right|both|either)-(.+)$/)) || [];
+      const sidesOf = (x: string) => (x === "left" || x === "right" ? [x] : ["left", "right"]);
+      const marked = new Set(marksFor(c, question).map(sideOf));
+      const own = regionOf(c.region).limb;
+      return [
+        ...(side ? [{ concern: c.id, question, option: answer!.picks[0], denied: Boolean(none), limb: limb.replace("feet", "foot").replace(/s$/, ""), sides: sidesOf(side) }] : []),
+        ...(own ? [...marked].filter((x) => x !== undefined).map((x) => ({ concern: c.id, question, denied: false, limb: own, sides: [x] })) : []),
+      ];
+    }),
+  );
+}
+const LIMB_MATTER = { travels: "pain going down", sensation: "numbness or tingling in" };
+
+// Where the buttons and the body map cannot both be right, or the answers for two concerns.
+export const conflictsIn = (visit: Visit, concern: Concern): Clash[] => {
   const questions = questionsIn(visit, concern);
-  return clashesIn(concern, (id) => {
+  const found = clashesIn(concern, (id) => {
     const q = questions.find((x) => x.id === id);
     return q && answerIn(visit, concern, q);
   });
+  const reports = limbReports(visit);
+  for (const no of reports.filter((r) => r.denied && r.concern === concern.id)) {
+    const yes = reports.find((r) => !r.denied && r.concern !== concern.id && r.question === no.question && r.limb === no.limb && r.sides.some((s) => no.sides.includes(s)));
+    if (!yes) continue;
+    const side = yes.sides.length > 1 ? "both" : yes.sides[0];
+    const where = side === "both" ? `both ${{ leg: "legs", foot: "feet", arm: "arms", hand: "hands" }[no.limb]}` : `the ${side} ${no.limb}`;
+    found.push({ question: no.question, denial: true, text: `The answers here say no ${LIMB_MATTER[no.question]} ${where}, but it is recorded for ${placeOf(concernOf(visit, yes.concern)!)}.` });
+  }
+  return found;
 };
 
 // Recorded, but no longer in effect: the question stopped applying, or another concern's

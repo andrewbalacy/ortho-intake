@@ -1,4 +1,4 @@
-import { describeMarker, markersAside, markersIn, unfelt } from "./body/markers";
+import { describeMarker, markersAside, markersIn, unclearTravel, unfelt } from "./body/markers";
 import { optionOf, placeOf, questionOf, titleOf, type Question } from "./questions";
 import type { Answer, Concern, Group, Informant, Registration, Visit } from "./types";
 import { answerIn, conflictsIn, lacksSide, needsRelation, openQuestions, ownerOf, questionsIn, setAside } from "./visit";
@@ -26,6 +26,7 @@ export interface ConcernPreview {
   open: Array<{ id: string; topic: string }>; // not asked
   conflicts: Array<{ question: string; text: string }>; // answers and body map that cannot both be right
   unfelt?: number; // a place on the body map without anything felt there
+  unclear?: number; // several symptoms at a place, and nobody has said which of them travels
   noSide: boolean; // a side is needed and was not given
   unrelated: boolean; // nobody has said whether it is related to the others
   sharedWith: Partial<Record<Group, string>>;
@@ -154,6 +155,7 @@ export function buildPreview(visit: Visit, registration?: Registration, mentione
       open: openQuestions(visit, c).map((q) => ({ id: q.id, topic: q.topic })),
       conflicts: conflictsIn(visit, c),
       unfelt: unfelt(c)[0]?.id,
+      unclear: unclearTravel(c)[0]?.id,
       noSide: lacksSide(c),
       unrelated: needsRelation(visit, c),
       sharedWith,

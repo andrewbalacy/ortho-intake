@@ -39,8 +39,15 @@ const belongs = (region: string, spot: Spot): boolean => {
 };
 const feels = (m: Marker, ...symptoms: Symptom[]) => symptoms.some((s) => m.symptoms.includes(s));
 const isPainHere = (c: Concern, m: Marker): boolean => feels(m, "pain") && belongs(c.region, m);
-const onLimb = (m: Marker): boolean => Boolean(zoneOf(m)?.limb || (m.to && zoneOf(m.to)?.limb));
-const sideOf = (m: Marker) => m.side ?? (m.to && zoneOf(m.to)?.side) ?? zoneOf(m)?.side;
+// What travels. Only one symptom can be meant without asking. Undefined if nobody has said which.
+export const movesOf = (m: Marker): Symptom[] | undefined => {
+  if (!m.to) return undefined;
+  const moves = m.moves ?? (m.symptoms.length === 1 ? m.symptoms : []);
+  return moves.length ? moves : undefined;
+};
+const moves = (m: Marker, ...symptoms: Symptom[]) => symptoms.some((s) => movesOf(m)?.includes(s));
+const onLimb = (m: Marker): boolean => Boolean(zoneOf(m)?.limb || (m.to && moves(m, "numbness", "tingling") && zoneOf(m.to)?.limb));
+export const sideOf = (m: Marker) => m.side ?? (m.to && zoneOf(m.to)?.side) ?? zoneOf(m)?.side;
 
 // The markers that answer a question which is also asked with buttons, so that it is not asked
 // twice. For numbness and radiating pain, only a named place on that limb counts.
@@ -49,7 +56,7 @@ export function marksFor(c: Concern, question: string): Marker[] {
   if (question === "spots") return all.filter((m) => isPainHere(c, m));
   if (question === "symptoms") return all.filter((m) => feels(m, "swelling", "bruising") && belongs(c.region, m));
   if (question === "sensation") return all.filter((m) => feels(m, "numbness", "tingling") && onLimb(m));
-  if (question === "travels") return all.filter((m) => m.to && feels(m, "pain") && zoneOf(m.to)?.limb);
+  if (question === "travels") return all.filter((m) => m.to && moves(m, "pain") && zoneOf(m.to)?.limb);
   return [];
 }
 
@@ -79,15 +86,20 @@ export function saidOnMap(c: Concern): Array<{ id: number; question: string; opt
 
 // Buttons and markers that cannot both be right. Neither is changed: someone asks again.
 // "at" gives the answers in effect, because one that was set aside is about something else.
-export function clashesIn(c: Concern, at: (question: string) => Answer | undefined): Array<{ question: string; text: string }> {
+export interface Clash {
+  question: string;
+  text: string;
+  denial?: string | true; // the recorded no that it is about: one option, or the whole answer
+}
+export function clashesIn(c: Concern, at: (question: string) => Answer | undefined): Clash[] {
   const all = markersIn(c);
-  const found: Array<{ question: string; text: string }> = [];
-  const clash = (question: string, denied: string, marks: Marker[]) => {
-    if (marks.length) found.push({ question, text: `The answers say ${denied}, but the body map shows ${describeMarker(marks[0])}.` });
+  const found: Clash[] = [];
+  const clash = (question: string, denied: string, marks: Marker[], option?: string) => {
+    if (marks.length) found.push({ question, denial: option ?? true, text: `The answers say ${denied}, but the body map shows ${describeMarker(marks[0])}.` });
   };
   if (at("spots")?.picks.includes("no-pain")) clash("spots", "no pain", all.filter((m) => feels(m, "pain")));
   for (const s of ["swelling", "bruising"] as const)
-    if (at("symptoms")?.denied?.includes(s)) clash("symptoms", `no ${s}`, all.filter((m) => feels(m, s)));
+    if (at("symptoms")?.denied?.includes(s)) clash("symptoms", `no ${s}`, all.filter((m) => feels(m, s)), s);
   // "None in the left leg" is only about the left leg. A place that may be on it counts as well.
   const about = (denial: string | undefined, marks: Marker[]) => {
     if (!denial?.startsWith("none-")) return [];
@@ -96,10 +108,10 @@ export function clashesIn(c: Concern, at: (question: string) => Answer | undefin
       return /^none-(either|there|both)/.test(denial) || !side || denial.includes(side);
     });
   };
-  const limb = (m: Marker) => onLimb(m) || (!m.name && !belongsOffLimb(m));
+  const limb = (m: Marker) => onLimb(m) || (!m.name && !belongsOffLimb(m)) || Boolean(m.to && !movesOf(m) && zoneOf(m.to)?.limb);
   const numb = about(at("sensation")?.picks[0], all.filter((m) => feels(m, "numbness", "tingling") && limb(m)));
   clash("sensation", "no numbness or tingling there", numb);
-  const down = about(at("travels")?.picks[0], all.filter((m) => m.to && feels(m, "pain") && (zoneOf(m.to)?.limb || !m.to.name)));
+  const down = about(at("travels")?.picks[0], all.filter((m) => m.to && feels(m, "pain") && (!movesOf(m) || moves(m, "pain")) && (zoneOf(m.to)?.limb || !m.to.name)));
   clash("travels", "no pain going down that way", down);
   // One side with a button and only the other on the map may both be true, so it is asked as well.
   for (const [question, what] of [["sensation", "numbness or tingling"], ["travels", "radiating pain"]] as const) {
@@ -116,7 +128,8 @@ const belongsOffLimb = (m: Marker) => !nearestZones(drawingOf(m.view), toBox(m.a
 
 const list = (items: string[]) => (items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 const fill = (text: string, side: string | undefined) => text.replace("{side} ", side ? `${side} ` : "");
-export const feltAt = (m: Marker) => list(m.symptoms.map((s) => SYMPTOMS[s].toLowerCase()));
+const wordsOf = (symptoms: Symptom[]) => list(symptoms.map((s) => SYMPTOMS[s].toLowerCase()));
+export const feltAt = (m: Marker) => wordsOf(m.symptoms);
 
 // On the screen: "pain and swelling, inner side of the left knee".
 const spotLabel = (spot: Spot, side: string | undefined): string => {
@@ -126,62 +139,89 @@ const spotLabel = (spot: Spot, side: string | undefined): string => {
 };
 export function describeMarker(m: Marker): string {
   const from = spotLabel(m, m.side);
-  const where = m.to ? `${from}, traveling to ${spotLabel(m.to, m.side)}` : from;
-  return `${feltAt(m) || "nothing chosen yet"}, ${m.wide ? "a wider area around " : ""}${where}`;
+  const going = movesOf(m);
+  const where = !m.to
+    ? from
+    : !m.symptoms.length || going?.length === m.symptoms.length
+      ? `${from}, traveling to ${spotLabel(m.to, m.side)}`
+      : `${from}; ${going ? wordsOf(going) : "what"} travels to ${spotLabel(m.to, m.side)}${going ? "" : " is not recorded"}`;
+  return `${feltAt(m) || "nothing chosen yet"}, ${m.wide ? "a wider area around " : ""}${where.replace(" travels ", going && going.length > 1 ? " travel " : " travels ")}`;
 }
 
 const surfaceOf = (spot: Spot, side: string | undefined) => {
   const { on, halves } = drawingOf(spot.view);
   return halves ? halves[spot.at[0] < 0.5 ? 0 : 1] : fill(on, side);
 };
-const inHpi = (spot: Spot, side: string | undefined): string => {
+// "area" says that it is one, so that a wider area is never written as one spot.
+const inHpi = (spot: Spot, side: string | undefined, wide = false): string => {
   const zone = zoneOf(spot);
-  return zone ? fill(zone.hpi, side) : `a place on ${surfaceOf(spot, side)}`;
+  const around = wide ? "a wider area around " : "";
+  return zone ? around + fill(zone.hpi, side) : `an unconfirmed ${wide ? "wider area" : "location"} on ${surfaceOf(spot, side)}`;
 };
-const DRAWN = ", marked on the body map";
-// In the HPI. Always what the patient says or shows, never what someone found.
+const DRAWN = " (marked on the body map)";
+// In the HPI. Always what the patient says or shows, never what someone found. Location, spread
+// and travel have words of their own: "involving", "a wider area around" and "traveling to".
 export interface MarkerSentence {
   text: string;
   ids: number[];
 }
 export function writeMarkers(c: Concern): MarkerSentence[] {
   const marked = markersIn(c).filter((m) => m.symptoms.length);
-  const out: MarkerSentence[] = marked
-    .filter((m) => m.to)
-    .map((m) => ({
-      ids: [m.id],
-      text: `the patient reports ${feltAt(m)} traveling from ${m.wide ? "a wider area around " : ""}${inHpi(m, m.side)} to ${inHpi(m.to!, m.side)}${m.name && m.to!.name ? "" : DRAWN}`,
-    }));
-  // Places with the same symptoms read as one sentence.
+  const out: MarkerSentence[] = [];
+  for (const m of marked.filter((x) => x.to)) {
+    const from = inHpi(m, m.side, m.wide);
+    const to = inHpi(m.to!, m.side);
+    const drawn = m.name && m.to!.name ? "" : DRAWN;
+    const going = movesOf(m);
+    // Several symptoms at one place do not share a path unless someone said so.
+    const text =
+      going?.length === m.symptoms.length
+        ? `${feltAt(m)} traveling from ${from} to ${to}`
+        : `${feltAt(m)} involving ${from}, ${going ? `with ${wordsOf(going)} traveling to ${to}` : `traveling to ${to} (which symptom travels was not recorded)`}`;
+    out.push({ ids: [m.id], text: `the patient reports ${text}${drawn}` });
+  }
+  // Places with the same symptoms read as one phrase, and all phrases as one sentence.
   const spots = marked.filter((m) => !m.to);
-  for (const felt of new Set(spots.map(feltAt))) {
-    const same = spots.filter((m) => feltAt(m) === felt);
-    const named = same.filter((m) => m.name);
+  const named = spots.filter((m) => m.name);
+  const phrases = [...new Set(named.map(feltAt))].map((felt) => {
+    const same = named.filter((m) => feltAt(m) === felt);
+    const places = (wide: boolean) => together([...new Set(same.filter((m) => Boolean(m.wide) === wide).map((m) => inHpi(m, m.side)))]);
     // Exact places first, so that "wider area" is only about the one it was said of.
-    const phrases = (wide: boolean) => [...new Set(named.filter((m) => Boolean(m.wide) === wide).map((m) => inHpi(m, m.side)))];
-    const places = [...shorten(phrases(false)), ...phrases(true).map((p) => `a wider area around ${p}`)];
-    if (places.length) out.push({ ids: named.map((m) => m.id), text: `the patient points to ${list(places)} for ${felt}` });
-    // Two places without a name are two places, even in the same words.
-    const rest = new Map<string, Marker[]>();
-    for (const m of same.filter((m) => !m.name)) {
-      const place = `${m.wide ? "wider area" : "place"} on ${surfaceOf(m, m.side)}`;
-      rest.set(place, [...(rest.get(place) ?? []), m]);
-    }
-    for (const [place, ms] of rest)
-      out.push({
-        ids: ms.map((m) => m.id),
-        text: `the patient points to ${ms.length > 1 ? `${ms.length} ${place.replace(/^(place|wider area)/, "$1s")}` : `a ${place}`} for ${felt}${DRAWN}`,
-      });
+    return `${felt} involving ${list([...places(false), ...places(true).map((p) => `a wider area around ${p}`)])}`;
+  });
+  if (phrases.length) out.push({ ids: named.map((m) => m.id), text: `the patient reports ${list(phrases)}` });
+  // Two places without a name are two places, even in the same words.
+  const rest = new Map<string, Marker[]>();
+  for (const m of spots.filter((x) => !x.name)) {
+    const key = `${feltAt(m)}|${inHpi(m, m.side, m.wide)}`;
+    rest.set(key, [...(rest.get(key) ?? []), m]);
+  }
+  for (const [key, ms] of rest) {
+    const [felt, place] = key.split("|");
+    const many = place.replace(/^an unconfirmed (location|wider area)/, `${ms.length} unconfirmed $1s`);
+    out.push({ ids: ms.map((m) => m.id), text: `the patient reports ${felt} at ${ms.length > 1 ? many : place}${DRAWN}` });
   }
   return out;
 }
-// "the medial aspect and the lateral aspect of the left knee"
-function shorten(places: string[]): string[] {
-  const tail = (p: string) => p.slice(p.indexOf(" of the "));
-  return places.map((p, i) => (p.includes(" of the ") && i < places.length - 1 && tail(places[i + 1]) === tail(p) ? p.slice(0, p.indexOf(" of the ")) : p));
+// "the lateral and anterior aspects of the left knee", "the left thumb, index finger and ring finger"
+function together(places: string[]): string[] {
+  const out: string[] = [];
+  const done = new Set<string>();
+  for (const p of places) {
+    if (done.has(p)) continue;
+    const aspect = p.match(/^the (\S+) aspect( of the .+)$/);
+    const same = aspect ? places.filter((x) => x.match(/^the \S+ aspect( of the .+)$/)?.[1] === aspect[2]) : [p];
+    same.forEach((x) => done.add(x));
+    out.push(aspect && same.length > 1 ? `the ${list(same.map((x) => x.split(" ")[1]))} aspects${aspect[2]}` : p);
+  }
+  const digit = /^the (left|right) ((?:index |middle |ring |little )?(?:finger|thumb))$/;
+  const sides = new Set(out.map((p) => p.match(digit)?.[1]));
+  return sides.size === 1 && !sides.has(undefined) ? out.map((p, i) => (i ? p.replace(digit, "$2") : p)) : out;
 }
 
 export const unfelt = (c: Concern): Marker[] => markersIn(c).filter((m) => !m.symptoms.length);
+// Several symptoms and a path, and nobody has said which of them takes it.
+export const unclearTravel = (c: Concern): Marker[] => markersIn(c).filter((m) => m.to && m.symptoms.length && !movesOf(m));
 
 // ---- Changing
 
@@ -212,6 +252,8 @@ export const toggleSymptom = (visit: Visit, concernId: string, id: number, sympt
     return {
       ...m,
       symptoms: SYMPTOM_IDS.filter((s) => (s === symptom ? on : m.symptoms.includes(s))),
+      // What was added later is not said to travel, and nothing takes the place of what was removed.
+      ...(m.to ? { moves: m.symptoms.length ? (movesOf(m) ?? []).filter((s) => on || s !== symptom) : [symptom] } : {}),
       ...(accepts ? { name: shown } : {}),
     };
   });
@@ -250,8 +292,17 @@ export const setTravel = (visit: Visit, concernId: string, id: number, to: Spot 
   editOne(visit, concernId, id, (m) => {
     if (to && !isOnBody(drawingOf(to.view), toBox(to.at))) return m;
     const next = { ...m, to };
-    if (!to) delete next.to;
+    if (!to) {
+      delete next.to;
+      delete next.moves;
+    } else if (!m.to) next.moves = m.symptoms.length === 1 ? m.symptoms : [];
     return next;
+  });
+export const toggleMove = (visit: Visit, concernId: string, id: number, symptom: Symptom): Visit =>
+  editOne(visit, concernId, id, (m) => {
+    if (!m.to || !m.symptoms.includes(symptom)) return m;
+    const now = movesOf(m) ?? [];
+    return { ...m, moves: SYMPTOM_IDS.filter((s) => (s === symptom ? !now.includes(s) : now.includes(s))) };
   });
 
 // Correcting the side of a concern corrects its markers too, like "inner side" chosen with a
@@ -288,6 +339,7 @@ export function isMarker(x: unknown, next: number): x is Marker {
     Array.isArray(m.symptoms) && m.symptoms.every((s) => SYMPTOM_IDS.includes(s)) && new Set(m.symptoms).size === m.symptoms.length &&
     (m.own === undefined || (m.own === true && Boolean(m.side))) &&
     (m.wide === undefined || m.wide === true) &&
-    (m.to === undefined || isSpot(m.to))
+    (m.to === undefined || isSpot(m.to)) &&
+    (m.moves === undefined || (m.to !== undefined && Array.isArray(m.moves) && m.moves.every((s) => m.symptoms.includes(s)) && new Set(m.moves).size === m.moves.length))
   );
 }

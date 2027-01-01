@@ -54,10 +54,10 @@ test("Eleanor: one tap where she points, then what she feels", async ({ page }) 
   await expect(map(page).getByRole("heading")).toHaveText("Left knee");
   await tap(page, 104, 206);
   // Nothing is said about it yet, and nothing is taken to be pain.
-  await expect(review(page).locator(".hpi")).not.toContainText("points to");
+  await expect(review(page).locator(".hpi")).not.toContainText("involving");
   await expect(map(page).getByRole("status")).toContainText("Inner side");
   await say(page, "Pain", "Swelling", "Done");
-  await expect(review(page)).toContainText("The patient points to the medial aspect of the left knee for pain and swelling.");
+  await expect(review(page)).toContainText("The patient reports pain and swelling involving the medial aspect of the left knee.");
   await expect(review(page).locator(".review-open").first()).not.toContainText(/where it hurts|other symptoms/);
   await expect(row(page, "spots")).toContainText("On the body map: pain and swelling, inner side (left)");
 
@@ -69,7 +69,7 @@ test("Eleanor: one tap where she points, then what she feels", async ({ page }) 
   await tap(page, 150, 326);
   await say(page, "Swelling", "Done");
   await expect(review(page)).toContainText("a right wrist concern (secondary)");
-  await expect(review(page)).toContainText("The patient points to the dorsal aspect of the right wrist for swelling.");
+  await expect(review(page)).toContainText("The patient reports swelling involving the dorsal aspect of the right wrist.");
   // It survives a look at another patient, and never shows there.
   await page.goto("/simulation/visit?patient=sim-k1");
   await expect(review(page)).toContainText("Nothing recorded yet");
@@ -127,7 +127,7 @@ test("a low back pain that travels to the calf on another view", async ({ page }
   await map(page).getByRole("button", { name: /^Back of legs/ }).click();
   await tap(page, 122, 270);
   // The end has no name until it is confirmed.
-  await expect(review(page)).toContainText("to a place on the back of the left leg, marked on the body map");
+  await expect(review(page)).toContainText("to an unconfirmed location on the back of the left leg (marked on the body map)");
   await say(page, "To left calf?", "Done");
   await expect(review(page)).toContainText("The patient reports pain traveling from the left side of the low back to the left calf.");
   await review(page).locator(".review-open").getByRole("button", { name: /more$/ }).click();
@@ -146,8 +146,8 @@ test("both knees: the side is chosen, and each marker keeps its own", async ({ p
   await expect(page.locator(".body-drawing .mark")).toHaveCount(0);
   await tap(page, 104, 206);
   await say(page, "Swelling", "Done");
-  await expect(review(page)).toContainText("points to a wider area around the anterior aspect of the right knee for pain.");
-  await expect(review(page)).toContainText("points to the medial aspect of the left knee for swelling.");
+  await expect(review(page)).toContainText("reports pain involving a wider area around the anterior aspect of the right knee.");
+  await expect(review(page)).toContainText("reports swelling involving the medial aspect of the left knee.");
 });
 
 test("a marker is moved, renamed, removed and brought back", async ({ page }) => {
@@ -187,7 +187,7 @@ test("near a border it asks, and says nothing until someone answers", async ({ p
   await openMap(page);
   await tap(page, 127, 200);
   await say(page, "Pain");
-  await expect(review(page)).toContainText("a place on the front of the left knee for pain, marked on the body map");
+  await expect(review(page)).toContainText("pain at an unconfirmed location on the front of the left knee (marked on the body map)");
   await expect(map(page).getByRole("button", { name: "Inner side?" })).toBeVisible();
   await say(page, "Kneecap area?");
   await expect(review(page)).toContainText("the anterior aspect of the left knee for pain");
@@ -219,7 +219,7 @@ test("everything works from the keyboard, without the drawing", async ({ page })
   await press("Left heel");
   await press("Tingling");
   await expect(review(page)).toContainText("reports pain traveling from a wider area around the midline of the low back to the right calf.");
-  await expect(review(page)).toContainText("points to the left heel for tingling.");
+  await expect(review(page)).toContainText("reports tingling involving the left heel.");
   await press("Remove tingling, left heel");
   await expect(review(page)).not.toContainText("heel");
   await page.keyboard.press("Escape");
@@ -280,7 +280,7 @@ test("an answer that does not fit the map is shown, and nothing is changed", asy
   await openMap(page);
   await tap(page, 202, 100);
   await say(page, "Numbness", "Done");
-  await expect(review(page)).toContainText("points to the left index finger for numbness");
+  await expect(review(page)).toContainText("reports numbness involving the left index finger");
   await expect(review(page)).toContainText("a left hand concern"); // numbness is not pain
   await row(page, "sensation").getByRole("button", { name: "None in the left hand" }).click();
   for (const at of [row(page, "sensation").locator(".."), review(page)])
@@ -305,7 +305,7 @@ test("Guided Capture has the same map", async ({ page }) => {
   await row(page, "spots").getByRole("button", { name: "Point on body" }).click();
   await tap(page, 130, 112);
   await say(page, "Pain", "Done");
-  await expect(review(page)).toContainText("The patient points to the superior aspect of the right shoulder for pain.");
+  await expect(review(page)).toContainText("The patient reports pain involving the superior aspect of the right shoulder.");
 });
 
 test("a name is only accepted while it is on the screen", async ({ page }) => {

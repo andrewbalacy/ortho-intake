@@ -113,7 +113,7 @@ describe("laterality", () => {
   it("writes the side of each marker, also when both knees hurt", () => {
     let v = point(start("knee", "both"), "knee-front", "inner", ["pain"], "right");
     v = point(v, "knee-front", "outer", ["pain"], "left");
-    expect(text(v)).toContain("The patient points to the medial aspect of the right knee and the lateral aspect of the left knee for pain.");
+    expect(text(v)).toContain("The patient reports pain involving the medial aspect of the right knee and the lateral aspect of the left knee.");
   });
 
   it("follows a corrected side, and sets aside what is about the other side only", () => {
@@ -140,7 +140,7 @@ describe("a marker", () => {
   it("records what is said there, and accepts the one name on offer with the first symptom", () => {
     const v = point(start(), "knee-front", "inner", ["pain", "swelling"]);
     expect(marks(v)).toEqual([{ id: 2, view: "knee-front", at: at("knee-front", "inner"), side: "left", name: "inner", symptoms: ["pain", "swelling"], drawing: 1 }]);
-    expect(text(v)).toBe("The patient presents with left knee pain. The patient points to the medial aspect of the left knee for pain and swelling.");
+    expect(text(v)).toBe("The patient presents with left knee pain. The patient reports pain and swelling involving the medial aspect of the left knee.");
   });
 
   it("names nothing near a border until someone chooses", () => {
@@ -150,16 +150,16 @@ describe("a marker", () => {
     expect(offerZones(d, middle).map((z) => z.id).sort()).toEqual(["inner", "kneecap"]);
     const v = point(start(), "knee-front", middle, ["pain"]);
     expect(marks(v)[0].name).toBeUndefined();
-    expect(text(v)).toContain("The patient points to a place on the front of the left knee for pain, marked on the body map.");
+    expect(text(v)).toContain("The patient reports pain at an unconfirmed location on the front of the left knee (marked on the body map).");
     expect(text(v)).not.toMatch(/medial|anterior/);
-    expect(text(nameMarker(v, "c1", 2, "at", "inner"))).toContain("the medial aspect of the left knee for pain.");
+    expect(text(nameMarker(v, "c1", 2, "at", "inner"))).toContain("pain involving the medial aspect of the left knee.");
   });
 
   it("stays without a name if someone says so", () => {
     let v = point(start(), "knee-front", "inner", []);
     v = toggleSymptom(nameMarker(v, "c1", 2, "at", null), "c1", 2, "pain");
     expect(marks(v)[0]).toMatchObject({ unnamed: true });
-    expect(text(v)).toContain("a place on the front of the left knee for pain, marked on the body map");
+    expect(text(v)).toContain("pain at an unconfirmed location on the front of the left knee (marked on the body map)");
   });
 
   it("says nothing until something is felt there, and is listed as a gap", () => {
@@ -171,9 +171,9 @@ describe("a marker", () => {
 
   it("never says pain unless pain was chosen for that place", () => {
     const v = point(start(), "knee-front", "inner", ["swelling", "bruising"]);
-    expect(text(v)).toBe("The patient presents with a left knee concern. The patient points to the medial aspect of the left knee for swelling and bruising.");
+    expect(text(v)).toBe("The patient presents with a left knee concern. The patient reports swelling and bruising involving the medial aspect of the left knee.");
     const calf = point(start(), "knee-back", "calf", ["pain"]);
-    expect(text(calf)).toBe("The patient presents with a left knee concern. The patient points to the upper left calf for pain.");
+    expect(text(calf)).toBe("The patient presents with a left knee concern. The patient reports pain involving the upper left calf.");
     expect(marksFor(concernOf(calf, "c1")!, "spots")).toEqual([]);
   });
 
@@ -202,14 +202,14 @@ describe("a marker", () => {
 
   it("can be a wider area, and can travel to another drawing", () => {
     const wide = toggleWide(point(start("shoulder", "right"), "shoulder-front", "upper-arm", ["bruising"], "right"), "c1", 2);
-    expect(text(wide)).toContain("points to a wider area around the right upper arm for bruising.");
+    expect(text(wide)).toContain("reports bruising involving a wider area around the right upper arm.");
     expect(marks(toggleWide(wide, "c1", 2))[0]).not.toHaveProperty("wide");
 
     const from = point(start("lumbar"), "lumbar-back", "left-buttock", ["pain"]);
     const v = travel(from, "lumbar-legs-back", "left-calf");
     expect(text(v)).toBe("The patient presents with low back pain. The patient reports pain traveling from the left buttock to the left calf.");
     const open = travel(from, "lumbar-legs-back", "left-calf", false);
-    expect(text(open)).toContain("reports pain traveling from the left buttock to a place on the back of the left leg, marked on the body map.");
+    expect(text(open)).toContain("reports pain traveling from the left buttock to an unconfirmed location on the back of the left leg (marked on the body map).");
     expect(marks(setTravel(v, "c1", 2, undefined))[0]).not.toHaveProperty("to");
   });
 
@@ -218,7 +218,7 @@ describe("a marker", () => {
     const border: Point = [128, 200];
     expect(offerZones(d, border)).toHaveLength(2);
     const v = point(point(start(), "knee-front", border, ["pain"]), "knee-front", [172, 200], ["pain"]);
-    expect(text(v)).toContain("The patient points to 2 places on the front of the left knee for pain, marked on the body map.");
+    expect(text(v)).toContain("The patient reports pain at 2 unconfirmed locations on the front of the left knee (marked on the body map).");
   });
 });
 
@@ -232,8 +232,8 @@ describe("markers and the buttons", () => {
     expect(open(v)).toContain("sensation");
     // The same said with buttons as well is not written twice.
     const twice = press(press(press(v, "spots", "knee-inner"), "symptoms", "swelling"), "symptoms", "stiffness");
-    expect(text(twice)).toBe("The patient presents with left knee pain. The patient points to the medial aspect of the left knee for pain and swelling. Reports stiffness.");
-    expect(text(press(v, "spots", "knee-outer"))).toContain("The pain is located at the lateral aspect.");
+    expect(text(twice)).toBe("The patient presents with left knee pain. The patient reports pain and swelling involving the medial aspect of the left knee. Reports stiffness.");
+    expect(text(press(v, "spots", "knee-outer"))).toContain("Pain is also reported at the lateral aspect.");
   });
 
   it("numbness on the back says nothing about the legs", () => {
@@ -271,8 +271,8 @@ describe("several concerns, corrections and resets", () => {
   it("keeps each marker with its own concern", () => {
     const v = share(two(), "c3", "c1", ["event", "care"]);
     expect(text(v)).toContain("The patient presents with left knee pain (primary) and a right wrist concern (secondary).");
-    expect(text(v)).toContain("The patient points to the medial aspect of the left knee for pain.");
-    expect(text(v)).toContain("The patient points to the radial aspect of the right wrist for swelling.");
+    expect(text(v)).toContain("The patient reports pain involving the medial aspect of the left knee.");
+    expect(text(v)).toContain("The patient reports swelling involving the radial aspect of the right wrist.");
     expect(new Set(v.concerns.flatMap((c) => c.markers!.map((m) => m.id))).size).toBe(2);
   });
 
@@ -299,15 +299,15 @@ describe("several concerns, corrections and resets", () => {
     expect(text(v)).not.toContain("medial");
     expect(marks(setPlace(v, "c1", { region: "knee" }))).toHaveLength(1);
     const hand = setPlace(v, "c3", { region: "hand" });
-    expect(text(hand)).toContain("The patient points to the radial aspect of the right wrist for swelling.");
+    expect(text(hand)).toContain("The patient reports swelling involving the radial aspect of the right wrist.");
   });
 
   it("lists a change after the HPI was edited", () => {
     const v = editHpi(two(), "My own words.");
     const after = hpiOf(toggleSymptom(v, "c1", 2, "bruising"));
     expect(after.text).toBe("My own words.");
-    expect(after.added).toEqual(["The patient points to the medial aspect of the left knee for pain and bruising."]);
-    expect(after.dropped).toEqual(["The patient points to the medial aspect of the left knee for pain."]);
+    expect(after.added).toEqual(["The patient reports pain and bruising involving the medial aspect of the left knee."]);
+    expect(after.dropped).toEqual(["The patient reports pain involving the medial aspect of the left knee."]);
   });
 
   it("is undone press by press, and one drag at once", () => {
@@ -325,7 +325,7 @@ describe("found by the independent review", () => {
   const both = () => start("knee", "both");
   it("no pain and a pain marker are both stated, and flagged", () => {
     const t = text(press(point(start(), "knee-front", "inner", ["pain"]), "spots", "no-pain"));
-    expect(t).toContain("points to the medial aspect of the left knee for pain. Denies pain.");
+    expect(t).toContain("reports pain involving the medial aspect of the left knee. Answers conflict and need to be clarified: denies pain.");
     expect(t).not.toContain("located at");
   });
   it("the first symptom accepts only the name that was on the screen", () => {
@@ -356,7 +356,7 @@ describe("found by the independent review", () => {
   });
   it("a wider area is only what it was said of", () => {
     const v = point(toggleWide(point(start(), "knee-front", "inner", ["pain"]), "c1", 2), "knee-front", "outer", ["pain"]);
-    expect(text(v)).toContain("points to the lateral aspect of the left knee and a wider area around the medial aspect of the left knee for pain.");
+    expect(text(v)).toContain("reports pain involving the lateral aspect of the left knee and a wider area around the medial aspect of the left knee.");
   });
   it("an answer that was set aside contradicts nothing", () => {
     const v = point(setPlace(press(start("shoulder"), "spots", "no-pain"), "c1", { region: "knee" }), "knee-front", "inner", ["pain"]);
@@ -369,7 +369,7 @@ describe("found by the independent review", () => {
     const one = point(vague, "knee-front", "inner", ["pain"], "left");
     expect(text(one)).toContain("The exact location of the pain on the right side was not recorded.");
     expect(text(press(press(one, "symptoms", "swelling"), "limits", "walking"))).toContain(
-      "for pain. Reports swelling and difficulty walking. The exact location of the pain on the right side was not recorded.",
+      "involving the medial aspect of the left knee. Reports swelling and difficulty walking. The exact location of the pain on the right side was not recorded.",
     );
     expect(text(point(one, "knee-front", "outer", ["pain"], "right"))).not.toContain("not recorded");
   });

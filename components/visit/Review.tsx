@@ -148,7 +148,7 @@ function LineMark({ line }: { line: Line }) {
 // Never left out, so that a gap cannot be taken for a no.
 function NotAsked({ concern: c, several, onOpen }: { concern: ConcernPreview; several: boolean; onOpen: Props["onOpen"] }) {
   const [all, setAll] = useState(false);
-  if (!c.open.length && !c.unrelated && !c.noSide && !c.unfelt) return null;
+  if (!c.open.length && !c.unrelated && !c.noSide && !c.unfelt && !c.unclear) return null;
   const few = all ? c.open : c.open.slice(0, 4);
   return (
     <div className="review-open">
@@ -168,6 +168,13 @@ function NotAsked({ concern: c, several, onOpen }: { concern: ConcernPreview; se
           <li>
             <button type="button" onClick={() => onOpen(c.id, `${MAP}-${c.unfelt}`)}>
               what is felt at a marked place
+            </button>
+          </li>
+        )}
+        {c.unclear && (
+          <li>
+            <button type="button" onClick={() => onOpen(c.id, `${MAP}-${c.unclear}`)}>
+              which symptom travels
             </button>
           </li>
         )}

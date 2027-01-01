@@ -58,6 +58,7 @@ export interface Marker extends Spot {
   symptoms: Symptom[]; // none until someone says what is felt there
   wide?: true; // a wider area, not one spot
   to?: Spot; // where the patient says it travels to
+  moves?: Symptom[]; // what travels there. Empty until someone says so, if several are felt
   drawing: number; // the version of the drawing it was placed on
 }
 
