@@ -70,7 +70,7 @@ The goal was no critical error on texts the reader had not met. **It was not rea
 | held-out-3 | 470c283 | 19 of 48 | 90% | 55% | 4 | 3 | 23 | 1 | 2 of 48 |
 | held-out-4 | 9b04eb3 | 12 of 48 | 96% | 82% | 3 | 0 | 16 | 0 | 9 of 48 |
 
-After the lessons of all four, the reader makes no critical error on the development texts. On the held-out sets, now seen, critical errors remain in 2, 3, 4 and 10 of 48 texts. These show that lessons were kept. They say nothing about new wording.
+After the lessons of the first three and a few of the fourth, the reader makes no critical error on the development texts. On the held-out sets, now seen, critical errors remain in 2, 3, 4 and 9 of 48 texts. These show that lessons were kept. They say nothing about new wording.
 
 Precision counts accepted extras as correct. An answer that was expected but asked as a question, or missed, lowers recall.
 

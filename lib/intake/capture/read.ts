@@ -243,6 +243,9 @@ function read(original: string, today: string, before: Before): Draft {
     const now = m.index + m[0].length - m[2].length;
     corrected.push({ from: m.index, to: now, now });
   }
+  // "Left wrist no right wrist pain": the same part twice, and only the second with the complaint
+  for (const m of text.matchAll(/\b(left|right) (\w+),? no,? (?=(left|right) \2 (?:pain|hurts?|ache|sore|swelling|injury|problem))/g))
+    if (m[1] !== m[3]) corrected.push({ from: m.index, to: m.index + m[0].length, now: m.index + m[0].length });
   const unit = "(?:days?|weeks?|months?|years?)";
   const num = "(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)";
   for (const m of text.matchAll(new RegExp(`\\b(?:about |for )?${num} ${unit}(?: ago)?[,.\\- ]*(?:uh |um )*${FIX}[,.:\\- ]*(?=(?:about |more like |like )?${num} ${unit})`, "g")))
@@ -454,7 +457,7 @@ function read(original: string, today: string, before: Before): Draft {
     const past = fine || Boolean(side) && (FINE.test(own) || (OLD.test(own) && !/\b(?:pain|hurts|sore)\b/.test(own)));
     const last = mentions.at(-1);
     const joined = Boolean(last?.strong) && /^ ?(?:,|\+|&|and|also|as well as|plus|the|his|her|their| )*$/.test(between(last!.to, from));
-    const denied = /^ (?:isn't|is not|aren't|are not|not|wasn't|doesn't|does not) (?:\w+ )?(?:swollen|swelling|sore|painful|tender|hurt|hurting|stiff|bruised|red|warm|involved|affected|bother\w*)\b/.test(text.slice(to)) || /\b(?:no|not|isn't|rather than|instead of|den(?:y|ies|ied|ying)|without|negative for)(?: (?:any|other|associated|prior|previous|new|significant|pain|numbness|tingling|swelling|weakness|symptoms|problems|issues|injury|trauma|in|of|with|to|the|his|her|their|or|and|either))* *$/.test(text.slice(clause.from, from))
+    const denied = /^ (?:isn't|is not|aren't|are not|not|wasn't|doesn't|does not) (?:\w+ )?(?:swollen|swelling|sore|painful|tender|hurt|hurting|stiff|bruised|red|warm|involved|affected|bother\w*)\b/.test(text.slice(to)) || /\b(?:no|not|isn't|rather than|instead of|den(?:y|ies|ied|ying)|without|negative for)(?: (?:any|other|associated|prior|previous|new|significant|pain|numbness|tingling|swelling|weakness|symptoms|problems|issues|injury|trauma|in|of|with|to|the|his|her|their|or|and|either))* *$/.test(unsaid(text.slice(0, from)).slice(clause.from))
       // "She denies weakness, stiffness, neck pain and paresthesias"
       || (!one && !region.sided && /\b(?:den(?:y|ies|ied|ying)|no|without)(?:(?: \w+){1,3},)+ (?:or |and )?$/.test(text.slice(sentenceOf(from + 1).from, from)) && /^ (?:pain|stiffness|problems|symptoms|trouble)(?:,| and| or|\.)/.test(text.slice(to)));
     const reached = /\b(?:radiat\w+|shoot\w*|goes|going|runs?|travel\w*|spread\w*|extend\w*|refer\w*)(?: \w+){0,2} $/.test(text.slice(0, from));

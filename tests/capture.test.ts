@@ -351,6 +351,8 @@ describe("words and sides that belong somewhere", () => {
     expect(places("Left knee is swollen and painful. Right shoulder pain. Right knee hurts, no swelling.")).toEqual(["Left knee", "Right shoulder", "Right knee"]);
     expect(places("Right shoulder pain. She denies weakness, stiffness, neck pain and paresthesias.")).toEqual(["Right shoulder"]);
     expect(places("Denies left knee pain.")).toEqual([]);
+    expect(say("R groin pain x3-4 mo", true)).toEqual(["onset:when"]);
+    expect(places("left knee pain and left wrist no right wrist pain she fell on the ice yesterday")).toEqual(["Left knee", "Right wrist"]);
     expect(say("Low back pain, worse on the left. No symptoms on the right.")).not.toContain("spots:lumbar-right");
     expect(say("left knee pain. She has not tried any medication.")).not.toContain("treatments:nothing");
   });

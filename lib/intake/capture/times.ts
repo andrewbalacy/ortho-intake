@@ -88,7 +88,7 @@ export function findTimes(text: string, today: string): TimeFound[] {
     return date(`${month}-${d}`);
   });
   // "2 to 3 weeks" is not one number
-  scan(`\\b${COUNT}(?: ?- ?| to | or )${COUNT} ?${UNIT}\\b(?: ago| now)?`, (m) => ({
+  scan(`(?:\\bx ?|\\b)${COUNT}(?: ?- ?| to | or )${COUNT} ?${UNIT}\\b(?: ago| now)?`, (m) => ({
     when: { kind: "ago", unit: unitOf(m[3]) }, ask: `“${m[0]}” is a range`,
   }));
   scan(`(?:\\b(x|chronic|for|over|past|last|about|around|roughly|approximately|approx|almost|nearly|at least|more than|under|the|within|greater than|since|going on) ?|[~>×] ?)*(?:(?<=\\bx)|\\b)${COUNT}(?: plus)?\\+? ?\\+?-?(?:or so )?${UNIT}\\b(?: and a half)?( or so)?( ago| now| hx| history| h/o)?`, (m) => {
