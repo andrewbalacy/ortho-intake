@@ -1,0 +1,1708 @@
+{
+ "summary": {
+  "cases": 48,
+  "expected": 495,
+  "offered": 309,
+  "correct": 276,
+  "accepted": 13,
+  "asked": 29,
+  "missed": 186,
+  "wrongSide": 4,
+  "reversed": 3,
+  "unsupported": 12,
+  "unclear": 1,
+  "casesWithCritical": 19,
+  "questions": 67,
+  "needless": 33,
+  "corrections": 235,
+  "withoutCorrection": 2,
+  "presses": 331,
+  "buttons": 641,
+  "hpiSame": 2,
+  "hpiIncomplete": 27,
+  "hpiDifferent": 19,
+  "lost": 4
+ },
+ "cases": [
+  {
+   "id": "ho3-c1-shorthand",
+   "style": "shorthand",
+   "expected": 13,
+   "correct": [
+    "other/left/ribs",
+    "other/left/ribs mechanism:fall",
+    "other/left/ribs treatments:tylenol",
+    "other/left/ribs response:tylenol=minimal",
+    "other/left/ribs seen:not-seen",
+    "knee/left",
+    "knee/left mechanism:fall",
+    "knee/left spots:knee-front",
+    "knee/left treatments:tylenol",
+    "knee/left response:tylenol=minimal",
+    "knee/left seen:not-seen"
+   ],
+   "accepted": [
+    "other/left/ribs spots:one-spot"
+   ],
+   "asked": [],
+   "missed": [
+    "other/left/ribs injury-date:2026-12-28",
+    "knee/left injury-date:2026-12-28"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 2,
+   "presses": 4,
+   "buttons": 13,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "62M, missed last rung of ladder Mon, went down on L flank. C/o L rib pain, worse coughing. L patella also banged up, abrasion there, full ROM. Took APAP ×2, minimal help. Neg LOC. No visit anywhere before today."
+  },
+  {
+   "id": "ho3-c1-dictation",
+   "style": "dictation",
+   "expected": 10,
+   "correct": [
+    "other/left/ribs"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "other/left/ribs mechanism:fall",
+    "other/left/ribs injury-date:2026-12-28",
+    "knee/left (concern)",
+    "knee/left mechanism:fall",
+    "knee/left injury-date:2026-12-28",
+    "knee/left spots:knee-front",
+    "knee/left symptoms:-swelling",
+    "knee/left limits:stairs",
+    "knee/left sensation:none-left-leg"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 3,
+   "needless": 0,
+   "corrections": 9,
+   "presses": 11,
+   "buttons": 14,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "two things today um his left ribs and his left knee both from the same spill he was on a little step ladder hanging lights and it tipped that was the twenty eighth the ribs are bad when he laughs the knee its right over the kneecap uh no puffiness going down stairs bugs it and hes not numb anywhere in that leg"
+  },
+  {
+   "id": "ho3-c2-conversational",
+   "style": "conversational",
+   "expected": 8,
+   "correct": [
+    "wrist/left mechanism:fall",
+    "wrist/left injury-date:2026-12-29",
+    "wrist/left spots:wrist-palm"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "wrist/left limits:pushing-up",
+    "other/?/head (concern)",
+    "other/?/head mechanism:fall",
+    "other/?/head injury-date:2026-12-29"
+   ],
+   "wrongSide": [
+    "wrist/left as wrist/right"
+   ],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 8,
+   "hpi": "different",
+   "lost": [],
+   "text": "Her main complaint is the wrist, the left. She went down in the tub last night and put her hand out. Hurts on the palm side when she pushes off of anything. Somewhere in there she clunked the back of her head, but she never blacked out. Her right wrist is the one with the old plate in it, and that one's fine."
+  },
+  {
+   "id": "ho3-c2-formal",
+   "style": "formal",
+   "expected": 11,
+   "correct": [
+    "wrist/left",
+    "wrist/left mechanism:fall",
+    "wrist/left injury-date:2026-12-29",
+    "wrist/left spots:wrist-palm",
+    "wrist/left limits:twisting",
+    "wrist/left treatments:brace",
+    "wrist/left treatments:ibuprofen"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "wrist/left symptoms:-swelling",
+    "wrist/left symptoms:-bruising",
+    "wrist/left response:brace=no-relief",
+    "wrist/left response:ibuprofen=no-relief"
+   ],
+   "wrongSide": [],
+   "reversed": [
+    "wrist/left symptoms:swelling"
+   ],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 1,
+   "needless": 1,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 13,
+   "hpi": "different",
+   "lost": [],
+   "text": "This patient lost her footing on a wet bathroom floor on December 29 and landed on an outstretched left hand. She localizes her left wrist pain to the volar surface. There is no deformity, swelling, or discoloration. Turning a doorknob is painful. She wrapped the wrist and took ibuprofen, neither of which has helped. Sensation in the fingers is unchanged."
+  },
+  {
+   "id": "ho3-e1-shorthand",
+   "style": "shorthand",
+   "expected": 12,
+   "correct": [
+    "elbow/right",
+    "elbow/right spots:elbow-outer",
+    "elbow/right symptoms:weakness"
+   ],
+   "accepted": [
+    "elbow/right treatments:injection"
+   ],
+   "asked": [
+    "elbow/right treatments:brace",
+    "elbow/right response:brace=some"
+   ],
+   "missed": [
+    "elbow/right onset:~12 week",
+    "elbow/right prior:prior-problem",
+    "foot/left/big toe (concern)",
+    "foot/left/big toe mechanism:hit",
+    "foot/left/big toe injury-date:~10 day",
+    "foot/left/big toe symptoms:-bruising",
+    "foot/left/big toe limits:-shoes"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 4,
+   "needless": 0,
+   "corrections": 9,
+   "presses": 11,
+   "buttons": 20,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "CC: R elbow. Insidious onset, 12 wks. Lat epicondyle TTP per pt. Can't hold skillet, grip weak. Counterforce brace → some relief. Cortisone 2 yrs ago same elbow for same issue. #2 L great toe, stubbed 10 days ago, no bruise, shoes fine."
+  },
+  {
+   "id": "ho3-e1-formal",
+   "style": "formal",
+   "expected": 10,
+   "correct": [
+    "elbow/right",
+    "elbow/right spots:elbow-outer",
+    "elbow/right sensation:none-right-hand",
+    "foot/left/big toe",
+    "foot/left/big toe mechanism:hit",
+    "foot/left/big toe injury-date:2026-12-20",
+    "foot/left/big toe limits:-walking"
+   ],
+   "accepted": [],
+   "asked": [
+    "elbow/right mechanism:no-injury"
+   ],
+   "missed": [
+    "elbow/right onset:~3 month",
+    "elbow/right limits:lifting"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "elbow/right prior:prior-problem"
+   ],
+   "unclear": [],
+   "questions": 2,
+   "needless": 1,
+   "corrections": 4,
+   "presses": 6,
+   "buttons": 17,
+   "hpi": "different",
+   "lost": [],
+   "text": "The patient is seen for two unrelated problems. The first is a three-month history of pain over the outside of the right elbow, without trauma, aggravated by wringing out cloths and by lifting. Neither numbness nor tingling is present in the right hand. The second is the left great toe, which she struck against a door frame on December 20. She is walking normally. She would like to avoid an injection."
+  },
+  {
+   "id": "ho3-f1-conversational",
+   "style": "conversational",
+   "expected": 9,
+   "correct": [
+    "foot/right/ankle spots:ankle-outer",
+    "foot/right/ankle sensation:none-right-foot",
+    "foot/right/ankle treatments:ice"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "foot/right/ankle mechanism:twist",
+    "foot/right/ankle injury-date:2026-12-29",
+    "foot/right/ankle symptoms:swelling",
+    "foot/right/ankle symptoms:bruising",
+    "foot/right/ankle limits:bearing-weight"
+   ],
+   "wrongSide": [
+    "foot/right/ankle as foot/right/foot"
+   ],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 1,
+   "needless": 1,
+   "corrections": 6,
+   "presses": 8,
+   "buttons": 10,
+   "hpi": "different",
+   "lost": [],
+   "text": "Sixteen-year-old, came down on somebody's foot at practice yesterday and the right ankle went over. The outside is puffed up and already turning blue. She hobbled off on her own but doesn't want to put her full weight on it. Ice helped a little. She says her foot isn't numb. Her teammate's the one who broke an ankle, not her."
+  },
+  {
+   "id": "ho3-f1-dictation",
+   "style": "dictation",
+   "expected": 10,
+   "correct": [
+    "foot/right/ankle",
+    "foot/right/ankle spots:ankle-outer",
+    "foot/right/ankle symptoms:swelling",
+    "foot/right/ankle sensation:none-right-foot",
+    "foot/right/ankle treatments:ice"
+   ],
+   "accepted": [],
+   "asked": [
+    "foot/right/ankle injury-date:2026-12-29"
+   ],
+   "missed": [
+    "foot/right/ankle mechanism:twist",
+    "foot/right/ankle details:sport",
+    "foot/right/ankle symptoms:-bruising",
+    "foot/right/ankle prior:prior-injury"
+   ],
+   "wrongSide": [],
+   "reversed": [
+    "foot/right/ankle symptoms:bruising"
+   ],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 2,
+   "needless": 1,
+   "corrections": 6,
+   "presses": 8,
+   "buttons": 12,
+   "hpi": "different",
+   "lost": [],
+   "text": "okay ankle its the left wait let me look its the right ankle volleyball yesterday she came down wrong and it turned in on her hurts on the outer part um swollen yes bruised no numb no shes been keeping it up and icing it i think the ice does some good last winter she had a sprain on that same one"
+  },
+  {
+   "id": "ho3-f2-shorthand",
+   "style": "shorthand",
+   "expected": 7,
+   "correct": [
+    "foot/left/heel mechanism:no-injury",
+    "foot/left/heel onset:~1 year",
+    "foot/left/heel treatments:ibuprofen",
+    "foot/left/heel response:ibuprofen=no-relief"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "foot/left/heel (side)",
+    "foot/left/heel limits:standing",
+    "foot/left/heel sensation:none-left-foot"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 3,
+   "needless": 3,
+   "corrections": 3,
+   "presses": 5,
+   "buttons": 10,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "1 yr hx L heel pain, plantar. No trauma. Post-static dyskinesia. On feet 10 hr shifts, standing worst. Orthotics OTC - minimal. Motrin prn - no benefit. Night splint ordered but hasn't started. R foot asx. No paresthesias."
+  },
+  {
+   "id": "ho3-f2-dictation",
+   "style": "dictation",
+   "expected": 6,
+   "correct": [
+    "foot/left/foot",
+    "foot/left/foot treatments:therapy"
+   ],
+   "accepted": [],
+   "asked": [
+    "foot/left/foot onset:~1 year"
+   ],
+   "missed": [
+    "foot/left/foot mechanism:no-injury",
+    "foot/left/foot response:therapy=no-relief",
+    "foot/left/foot spots:foot-bottom"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 1,
+   "needless": 0,
+   "corrections": 4,
+   "presses": 6,
+   "buttons": 9,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "so this is the foot the left one underneath kind of by the heel its been oh about a year now and mornings are the worst she hobbles to the bathroom she rolls it on a frozen water bottle and does the calf stretches um the stretches she doesnt think they do anything nobodys ever xrayed it and shes never hurt it that she knows of"
+  },
+  {
+   "id": "ho3-h1-conversational",
+   "style": "conversational",
+   "expected": 7,
+   "correct": [
+    "hip/right mechanism:no-injury",
+    "hip/right onset:~? month",
+    "hip/right treatments:nothing"
+   ],
+   "accepted": [],
+   "asked": [
+    "hip/right spots:hip-groin"
+   ],
+   "missed": [
+    "hip/right (side)",
+    "hip/right limits:-sitting",
+    "hip/right limits:socks"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 1,
+   "needless": 1,
+   "corrections": 4,
+   "presses": 6,
+   "buttons": 11,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "She came in about her hip, and when I asked her to point she went right to the groin, on the right. Been coming on since the fall, a few months anyway. No injury. She's fine sitting but she has to lift her leg with her hands to get her shoe on. Hasn't taken anything for it yet. Her husband just had his hip done so she's got a lot of questions."
+  },
+  {
+   "id": "ho3-h1-formal",
+   "style": "formal",
+   "expected": 11,
+   "correct": [
+    "hip/right limits:stairs",
+    "hip/right treatments:tylenol",
+    "hip/right response:tylenol=some"
+   ],
+   "accepted": [],
+   "asked": [
+    "hip/right spots:hip-groin",
+    "hip/right spots:hip-buttock",
+    "hip/right symptoms:-catching",
+    "hip/right surgery:no-surgery"
+   ],
+   "missed": [
+    "hip/right (side)",
+    "hip/right onset:~5 month",
+    "hip/right limits:walking",
+    "hip/right sensation:none-right-leg"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 5,
+   "needless": 5,
+   "corrections": 8,
+   "presses": 10,
+   "buttons": 15,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "Chief complaint is right hip pain, gradually increasing over the past five months. There has been no fall. Pain is felt in the groin and occasionally the buttock. Walking more than a few blocks and climbing stairs are limited. The patient reports no catching and no numbness in the leg. Acetaminophen gives some relief. The left hip is asymptomatic. She has never had hip surgery."
+  },
+  {
+   "id": "ho3-h2-shorthand",
+   "style": "shorthand",
+   "expected": 8,
+   "correct": [],
+   "accepted": [],
+   "asked": [
+    "hip/right surgery:had-surgery",
+    "hip/right spots:hip-outer"
+   ],
+   "missed": [
+    "hip/right (side)",
+    "hip/right mechanism:after-surgery",
+    "hip/right since-surgery:none-since",
+    "hip/right surgery-date:2026-10-14",
+    "hip/right treatments:therapy",
+    "hip/right response:therapy=good"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 3,
+   "needless": 3,
+   "corrections": 8,
+   "presses": 10,
+   "buttons": 11,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "11 wks out R THR (10/14/26), here while regular ortho closed. Doing well. Slight lat soreness p long walks. No interval falls or trauma. Finished PT, great relief. Off cane indoors. Incision healed. L hip replacement maybe next yr."
+  },
+  {
+   "id": "ho3-h2-formal",
+   "style": "formal",
+   "expected": 11,
+   "correct": [
+    "hip/right",
+    "hip/right spots:hip-outer",
+    "hip/right symptoms:-weakness",
+    "hip/right treatments:therapy",
+    "hip/right surgery:had-surgery",
+    "hip/right surgery-date:2026-10"
+   ],
+   "accepted": [],
+   "asked": [
+    "hip/right since-surgery:none-since"
+   ],
+   "missed": [
+    "hip/right mechanism:after-surgery",
+    "hip/right limits:-stairs",
+    "hip/right limits:-socks",
+    "hip/right response:therapy=good"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 3,
+   "needless": 2,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 17,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "The patient had her right hip replaced in mid-October 2026 and presents for a routine check. She has had no falls since the operation. She has occasional soreness over the side of the hip. She is able to climb stairs and put on her own socks. She has no weakness. Therapy has been very helpful. She asks when she may return to gardening."
+  },
+  {
+   "id": "ho3-k1-conversational",
+   "style": "conversational",
+   "expected": 9,
+   "correct": [],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "knee/right (concern)",
+    "knee/right mechanism:twist",
+    "knee/right details:sport",
+    "knee/right injury-date:2026-12-27",
+    "knee/right spots:knee-inner",
+    "knee/right symptoms:swelling",
+    "knee/right symptoms:-catching",
+    "knee/right symptoms:-buckling",
+    "knee/right limits:stairs"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "foot/?/foot (concern)"
+   ],
+   "unclear": [],
+   "questions": 2,
+   "needless": 0,
+   "corrections": 10,
+   "presses": 12,
+   "buttons": 14,
+   "hpi": "different",
+   "lost": [],
+   "text": "Soccer kid, well, he's thirty. Planted his foot Sunday and the right knee twisted under him. Swelled up that night. It's sore on the inner side and stairs are no fun. He hasn't felt it lock or give out. His left knee had a scope back in college, nothing ever on this one. He wants an MRI."
+  },
+  {
+   "id": "ho3-k1-dictation",
+   "style": "dictation",
+   "expected": 13,
+   "correct": [
+    "knee/right",
+    "knee/right mechanism:twist",
+    "knee/right details:sport",
+    "knee/right injury-date:2026-12-27",
+    "knee/right spots:knee-inner",
+    "knee/right symptoms:swelling",
+    "knee/right symptoms:-bruising",
+    "knee/right treatments:ice",
+    "knee/right prior:none-prior",
+    "knee/right seen:not-seen"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "knee/right limits:-walking",
+    "knee/right treatments:brace",
+    "knee/right response:unsure"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 1,
+   "needless": 1,
+   "corrections": 3,
+   "presses": 5,
+   "buttons": 18,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "right knee he twisted it sunday in a soccer game no contact um pain is medial theres swelling no bruising it feels like its gonna give out on him he can walk he has an ace on it and hes icing it doesnt know yet if thats helping never had trouble with the knee before never been seen for it"
+  },
+  {
+   "id": "ho3-k2-shorthand",
+   "style": "shorthand",
+   "expected": 9,
+   "correct": [
+    "knee/left",
+    "knee/left mechanism:no-injury",
+    "knee/left onset:~4 month",
+    "knee/left symptoms:stiffness",
+    "knee/left symptoms:-buckling",
+    "knee/left treatments:heat"
+   ],
+   "accepted": [],
+   "asked": [
+    "knee/left symptoms:-catching"
+   ],
+   "missed": [
+    "knee/left symptoms:-swelling",
+    "knee/left response:unsure"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "knee/left spots:one-spot"
+   ],
+   "unclear": [],
+   "questions": 2,
+   "needless": 1,
+   "corrections": 4,
+   "presses": 6,
+   "buttons": 15,
+   "hpi": "different",
+   "lost": [],
+   "text": "CC L knee x4 mo. Denies inj. Retropatellar ache, stiff after sitting. Up from chair w/ arms. No effusion per pt, no locking/buckling. Heating pad qhs, unsure if any benefit. Mother + sister w/ OA. R knee ok. Declined to discuss wt."
+  },
+  {
+   "id": "ho3-k2-dictation",
+   "style": "dictation",
+   "expected": 7,
+   "correct": [
+    "knee/left",
+    "knee/left spots:knee-front",
+    "knee/left symptoms:stiffness",
+    "knee/left limits:-stairs",
+    "knee/left treatments:heat",
+    "knee/left response:unsure"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "knee/left mechanism:no-injury"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 2,
+   "needless": 1,
+   "corrections": 1,
+   "presses": 3,
+   "buttons": 9,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "left knee um started late summer shes thinking august she never did anything to it it aches mostly in the front sometimes she says the whole knee its stiff first thing in the morning stairs are okay actually shes used some heat cant say it helps or doesnt and somebody told her arthritis one time but she doesnt remember which knee that was about"
+  },
+  {
+   "id": "ho3-k3-conversational",
+   "style": "conversational",
+   "expected": 9,
+   "correct": [
+    "knee/both onset:~10 year",
+    "knee/both symptoms:stiffness",
+    "knee/both sensation:none-either-leg",
+    "knee/both treatments:tylenol",
+    "knee/both response:tylenol=some"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "knee/both (side)",
+    "knee/both worse-side:worse-right",
+    "knee/both spots:all-over",
+    "knee/both limits:walking"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "knee/both spots:one-spot"
+   ],
+   "unclear": [],
+   "questions": 1,
+   "needless": 1,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 12,
+   "hpi": "different",
+   "lost": [],
+   "text": "It's both of his knees and it has been for a good ten years. Left is bad, right is worse. He aches all through them and they're stiff until he gets moving. A block and he has to sit down. Gel shots were brought up once but he never got them. Tylenol twice a day gives him some relief. No numbness in the legs."
+  },
+  {
+   "id": "ho3-k3-formal",
+   "style": "formal",
+   "expected": 14,
+   "correct": [
+    "knee/both",
+    "knee/both worse-side:worse-right",
+    "knee/both symptoms:stiffness",
+    "knee/both symptoms:-swelling",
+    "knee/both limits:stairs",
+    "knee/both limits:walking",
+    "knee/both treatments:brace",
+    "knee/both treatments:tylenol",
+    "knee/both response:brace=some"
+   ],
+   "accepted": [
+    "knee/both spots:one-spot"
+   ],
+   "asked": [
+    "knee/both prior:prior-problem"
+   ],
+   "missed": [
+    "knee/both mechanism:ongoing",
+    "knee/both onset:unsure",
+    "knee/both surgery:no-surgery",
+    "knee/both response:tylenol=no-relief"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 2,
+   "needless": 1,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 16,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "The patient has longstanding pain in both knees, right greater than left, attributed by a previous physician to arthritis. He cannot specify the year of onset. He reports stiffness and trouble with stairs and with walking any distance. He denies swelling, recent trauma, and any prior knee operation. Knee sleeves provide some relief. Tylenol provides none."
+  },
+  {
+   "id": "ho3-k4-shorthand",
+   "style": "shorthand",
+   "expected": 25,
+   "correct": [
+    "knee/left",
+    "knee/left mechanism:fall",
+    "knee/left details:on-ice",
+    "knee/left injury-date:2026-12-29",
+    "knee/left limits:bearing-weight",
+    "knee/left treatments:ibuprofen",
+    "knee/left treatments:tylenol",
+    "knee/left seen:urgent-care",
+    "knee/left seen-date:2026-12-29",
+    "knee/left imaging:xray",
+    "wrist/right",
+    "wrist/right mechanism:fall",
+    "wrist/right details:on-ice",
+    "wrist/right injury-date:2026-12-29",
+    "wrist/right treatments:ibuprofen",
+    "wrist/right treatments:tylenol",
+    "wrist/right seen:urgent-care",
+    "wrist/right seen-date:2026-12-29"
+   ],
+   "accepted": [
+    "wrist/right spots:one-spot"
+   ],
+   "asked": [],
+   "missed": [
+    "knee/left response:ibuprofen=minimal",
+    "knee/left response:tylenol=minimal",
+    "knee/left spots:knee-inner",
+    "knee/left symptoms:swelling",
+    "wrist/right response:ibuprofen=minimal",
+    "wrist/right response:tylenol=minimal",
+    "wrist/right imaging:unsure"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "knee/left spots:one-spot"
+   ],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 8,
+   "presses": 10,
+   "buttons": 18,
+   "hpi": "different",
+   "lost": [],
+   "text": "GLF on ice 12/29. (1) L knee: med pain, effusion, antalgic, cannot fully WB. (2) R wrist: pain, ↓ grip. UC same day, L knee films. Pt doesn't know if wrist was filmed. Motrin + Tylenol minimal. N/V intact both per pt. Nondominant hand."
+  },
+  {
+   "id": "ho3-k4-formal",
+   "style": "formal",
+   "expected": 17,
+   "correct": [
+    "knee/left",
+    "knee/left mechanism:fall",
+    "knee/left injury-date:2026-12-29",
+    "knee/left spots:knee-inner",
+    "knee/left symptoms:swelling",
+    "knee/left sensation:none-left-leg",
+    "knee/left seen:urgent-care",
+    "knee/left imaging:xray",
+    "wrist/right",
+    "wrist/right mechanism:fall",
+    "wrist/right injury-date:2026-12-29",
+    "wrist/right symptoms:stiffness",
+    "wrist/right symptoms:-swelling",
+    "wrist/right seen:urgent-care"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "knee/left details:on-ice",
+    "wrist/right details:on-ice",
+    "wrist/right sensation:none-right-hand"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 3,
+   "presses": 5,
+   "buttons": 17,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "Yesterday the patient slipped on an icy driveway. Her right wrist struck the ground and her left knee twisted beneath her. The knee, which is her greater concern, is painful along the inner aspect and is swollen. The wrist is stiff but not swollen, and she has trouble holding a cup. Urgent care obtained knee X-rays and gave her no paperwork. She has not noticed numbness in the hand or the leg."
+  },
+  {
+   "id": "ho3-k5-conversational",
+   "style": "conversational",
+   "expected": 12,
+   "correct": [
+    "knee/left",
+    "knee/left onset:~1 week",
+    "knee/left symptoms:stiffness",
+    "knee/left symptoms:swelling",
+    "knee/left treatments:therapy"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "knee/left mechanism:after-surgery",
+    "knee/left since-surgery:none-since",
+    "knee/left surgery:had-surgery",
+    "knee/left surgery-date:2026-11-04",
+    "knee/left limits:stairs",
+    "knee/left treatments:ice",
+    "knee/left response:ice=some"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "knee/left response:therapy=some"
+   ],
+   "unclear": [],
+   "questions": 2,
+   "needless": 1,
+   "corrections": 8,
+   "presses": 10,
+   "buttons": 17,
+   "hpi": "different",
+   "lost": [
+    "New knee"
+   ],
+   "text": "New knee, left side, done November 4th by her surgeon across town. They're closed this week so she came to us. For about a week now it's been getting stiff, and by evening it's swollen. She hasn't taken a tumble or anything. Getting up the stairs takes her forever. No fever, no drainage. She does her exercises and ices it, and the ice gives some relief."
+  },
+  {
+   "id": "ho3-k5-dictation",
+   "style": "dictation",
+   "expected": 9,
+   "correct": [
+    "knee/left",
+    "knee/left mechanism:after-surgery",
+    "knee/left symptoms:swelling",
+    "knee/left limits:straightening",
+    "knee/left sensation:none-left-leg"
+   ],
+   "accepted": [
+    "knee/left spots:knee-front"
+   ],
+   "asked": [
+    "knee/left since-surgery:none-since"
+   ],
+   "missed": [
+    "knee/left surgery:had-surgery",
+    "knee/left surgery-date:2026-11-04",
+    "knee/left limits:-bending"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "knee/left onset:2026-11-04"
+   ],
+   "unclear": [],
+   "questions": 1,
+   "needless": 0,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 13,
+   "hpi": "different",
+   "lost": [],
+   "text": "shes postop left total knee november fourth no falls since um its feeling tight in the front this past week and swells at the end of the day shes bending it okay she says but straightening it all the way is tough she talked to the surgeons nurse on the phone last week they said wait for the january visit no numbness or tingling in the leg"
+  },
+  {
+   "id": "ho3-l1-shorthand",
+   "style": "shorthand",
+   "expected": 13,
+   "correct": [
+    "lumbar",
+    "lumbar symptoms:-weakness",
+    "lumbar treatments:naproxen",
+    "lumbar treatments:heat",
+    "lumbar response:naproxen=some",
+    "lumbar response:heat=no-relief"
+   ],
+   "accepted": [],
+   "asked": [
+    "lumbar travels:left-leg"
+   ],
+   "missed": [
+    "lumbar mechanism:lift",
+    "lumbar injury-date:2026-12-26",
+    "lumbar spots:lumbar-left",
+    "lumbar sensation:left-leg",
+    "lumbar limits:sitting",
+    "lumbar prior:prior-problem"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 1,
+   "needless": 0,
+   "corrections": 7,
+   "presses": 9,
+   "buttons": 16,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "Acute LBP 2° lifting sofa 12/26. L paraspinal, spasm. + L LE radiation to calf w/ paresthesia, R LE neg. Worse seated. Denies LE weakness, saddle anesthesia, incontinence. Aleve some relief, heat no relief. 2021 similar, full recovery."
+  },
+  {
+   "id": "ho3-l1-dictation",
+   "style": "dictation",
+   "expected": 11,
+   "correct": [
+    "lumbar",
+    "lumbar mechanism:lift",
+    "lumbar injury-date:2026-12-26",
+    "lumbar treatments:naproxen",
+    "lumbar response:naproxen=some",
+    "lumbar surgery:no-surgery"
+   ],
+   "accepted": [],
+   "asked": [
+    "lumbar sensation:left-leg"
+   ],
+   "missed": [
+    "lumbar spots:lumbar-left",
+    "lumbar travels:left-leg",
+    "lumbar limits:sitting",
+    "lumbar limits:sleeping"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "lumbar spots:one-spot"
+   ],
+   "unclear": [],
+   "questions": 1,
+   "needless": 0,
+   "corrections": 6,
+   "presses": 8,
+   "buttons": 13,
+   "hpi": "different",
+   "lost": [],
+   "text": "back pain low back he picked up one end of a couch saturday and felt it go its on the left hand side and it runs down that leg past the knee uh tingly in the calf too right legs fine he cant sit through a meal sleeping is bad also hes been taking naproxen it helps some he wants something stronger no surgeries on his back"
+  },
+  {
+   "id": "ho3-l2-conversational",
+   "style": "conversational",
+   "expected": 8,
+   "correct": [
+    "lumbar",
+    "lumbar limits:standing",
+    "lumbar treatments:tylenol",
+    "lumbar prior:none-prior"
+   ],
+   "accepted": [
+    "lumbar spots:one-spot"
+   ],
+   "asked": [],
+   "missed": [
+    "lumbar mechanism:no-injury",
+    "lumbar onset:~10 day",
+    "lumbar travels:both-legs",
+    "lumbar response:tylenol=minimal"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 4,
+   "presses": 6,
+   "buttons": 10,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "Ten days of low back pain and it's going down the backs of both legs. Right's worse than left. She didn't lift anything or fall, it just showed up. Her feet tingle at night. She's a cashier and by noon she can't stand there anymore. She denies any trouble going to the bathroom. Tylenol's doing next to nothing. Never had back problems until now."
+  },
+  {
+   "id": "ho3-l2-formal",
+   "style": "formal",
+   "expected": 11,
+   "correct": [
+    "lumbar",
+    "lumbar mechanism:no-injury",
+    "lumbar onset:~10 day",
+    "lumbar symptoms:-weakness",
+    "lumbar limits:standing",
+    "lumbar sensation:both-legs",
+    "lumbar treatments:tylenol",
+    "lumbar response:tylenol=minimal",
+    "lumbar surgery:no-surgery"
+   ],
+   "accepted": [
+    "lumbar spots:one-spot"
+   ],
+   "asked": [],
+   "missed": [
+    "lumbar travels:both-legs",
+    "lumbar limits:-sitting"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "lumbar treatments:therapy"
+   ],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 3,
+   "presses": 5,
+   "buttons": 15,
+   "hpi": "different",
+   "lost": [],
+   "text": "The patient describes pain across the lower back that began about ten days ago without a precipitating event. The pain extends into the right and left legs. She has tingling in both legs but no weakness. She is comfortable sitting and has difficulty standing. She has had no previous back surgery. She has taken Tylenol with minimal relief and is scheduled to start therapy next week."
+  },
+  {
+   "id": "ho3-l3-shorthand",
+   "style": "shorthand",
+   "expected": 9,
+   "correct": [
+    "lumbar",
+    "lumbar onset:~15 year",
+    "lumbar symptoms:stiffness",
+    "lumbar limits:bending",
+    "lumbar sensation:none-either-leg"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "lumbar limits:standing",
+    "lumbar travels:none-either-leg",
+    "lumbar treatments:therapy",
+    "lumbar response:therapy=some"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 4,
+   "presses": 6,
+   "buttons": 11,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "Chronic axial LBP since trucking days, 15+ yr. Nothing acute. Stiff AM, diff w/ flexion + prolonged standing. No radicular sx, no n/t. Did course of PT '25, some benefit. ESI offered, never had. Wants options incl non-op. Brother had fusion."
+  },
+  {
+   "id": "ho3-l3-formal",
+   "style": "formal",
+   "expected": 10,
+   "correct": [
+    "lumbar",
+    "lumbar mechanism:ongoing",
+    "lumbar onset:~15 year",
+    "lumbar spots:lumbar-middle",
+    "lumbar limits:bending",
+    "lumbar limits:lifting",
+    "lumbar limits:-walking",
+    "lumbar travels:none-either-leg",
+    "lumbar treatments:heat",
+    "lumbar response:heat=some"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 0,
+   "presses": 2,
+   "buttons": 13,
+   "hpi": "same",
+   "lost": [],
+   "text": "The patient returns with long-standing low back pain, present for more than fifteen years and unchanged in character. There has been no recent injury. The pain is central. It does not travel into the legs. Bending and lifting are difficult; walking is not limited. Heat provides some relief. He could not say whether he has ever had an MRI."
+  },
+  {
+   "id": "ho3-n1-conversational",
+   "style": "conversational",
+   "expected": 7,
+   "correct": [
+    "cervical",
+    "cervical mechanism:no-injury",
+    "cervical symptoms:stiffness",
+    "cervical sensation:none-either-arm",
+    "cervical treatments:therapy",
+    "cervical response:therapy=some"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "cervical onset:unsure"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 1,
+   "presses": 3,
+   "buttons": 7,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "It's his neck. Stiff, both sides, and it's been that way long enough that he couldn't give me a start date. No whiplash, no accident. Backing the car out is when he notices it. Arms feel normal, no tingling. His wife rubs it for him and he does some stretches, and the stretches give some relief."
+  },
+  {
+   "id": "ho3-n1-dictation",
+   "style": "dictation",
+   "expected": 11,
+   "correct": [
+    "cervical",
+    "cervical onset:unsure",
+    "cervical symptoms:tightness",
+    "cervical symptoms:stiffness",
+    "cervical symptoms:-headache",
+    "cervical surgery:no-surgery"
+   ],
+   "accepted": [],
+   "asked": [
+    "cervical mechanism:no-injury"
+   ],
+   "missed": [
+    "cervical limits:turning-head",
+    "cervical limits:-looking",
+    "cervical travels:none-either-arm",
+    "cervical seen:not-seen"
+   ],
+   "wrongSide": [],
+   "reversed": [
+    "cervical limits:looking"
+   ],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 3,
+   "needless": 1,
+   "corrections": 6,
+   "presses": 8,
+   "buttons": 13,
+   "hpi": "different",
+   "lost": [],
+   "text": "neck uh tight and stiff on both sides worse on the right he thinks he doesnt know when it started didnt injure it he cant turn to look behind him looking up is okay no headaches no pain down either arm never had it checked no neck surgery he did have a shoulder surgery but thats the left shoulder years back"
+  },
+  {
+   "id": "ho3-s1-shorthand",
+   "style": "shorthand",
+   "expected": 11,
+   "correct": [],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "shoulder/right (concern)",
+    "shoulder/right mechanism:no-injury",
+    "shoulder/right onset:~8 week",
+    "shoulder/right spots:shoulder-outer",
+    "shoulder/right limits:raising-arm",
+    "shoulder/right limits:lying-on-it",
+    "shoulder/right symptoms:-neck-symptoms",
+    "shoulder/right symptoms:-weakness",
+    "shoulder/right sensation:none-right-arm",
+    "shoulder/right treatments:ibuprofen",
+    "shoulder/right response:ibuprofen=some"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 11,
+   "presses": 13,
+   "buttons": 16,
+   "hpi": "incomplete",
+   "lost": [
+    "R hand dominant"
+   ],
+   "text": "R shldr pain, ~8 wks, no MOI. Lat deltoid region. Painful arc, can't reach top shelf. Wakes when rolls onto it. Denies neck sx, weakness, n/t. Advil some relief. R hand dominant. No hx of same. L shldr wnl."
+  },
+  {
+   "id": "ho3-s1-dictation",
+   "style": "dictation",
+   "expected": 7,
+   "correct": [
+    "shoulder/right",
+    "shoulder/right mechanism:no-injury",
+    "shoulder/right onset:~2 month",
+    "shoulder/right symptoms:-stiffness",
+    "shoulder/right treatments:ibuprofen"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "shoulder/right spots:shoulder-outer",
+    "shoulder/right seen:not-seen"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 2,
+   "needless": 1,
+   "corrections": 2,
+   "presses": 4,
+   "buttons": 11,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "shoulder on the right about two months she didnt do anything that she can think of its up top no sorry its out to the side um reaching for the seatbelt and putting dishes away those hurt and it aches at night ibuprofen helps a little bit no stiffness she says just pain she hasnt had it looked at"
+  },
+  {
+   "id": "ho3-s2-conversational",
+   "style": "conversational",
+   "expected": 9,
+   "correct": [
+    "shoulder/right",
+    "shoulder/right injury-date:2026-11",
+    "shoulder/right spots:shoulder-top",
+    "shoulder/right spots:shoulder-front",
+    "shoulder/right limits:lying-on-it"
+   ],
+   "accepted": [
+    "shoulder/right mechanism:twist"
+   ],
+   "asked": [],
+   "missed": [
+    "shoulder/right symptoms:catching",
+    "shoulder/right seen:other-clinic",
+    "shoulder/right seen-date:2026-12-08",
+    "shoulder/right imaging:mri"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 4,
+   "presses": 6,
+   "buttons": 15,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "So she's got an MRI already, she just needs somebody to go over it. Right shoulder. Early November she twisted around to grab a suitcase off the back seat and something pulled. It hurts on top and toward the front. It'll catch now and again. She can't lie on it. The office that ordered the scan, she saw them on December 8th, hasn't called her back. She left the disc at home."
+  },
+  {
+   "id": "ho3-s2-formal",
+   "style": "formal",
+   "expected": 14,
+   "correct": [
+    "shoulder/right",
+    "shoulder/right mechanism:lift",
+    "shoulder/right injury-date:2026-11",
+    "shoulder/right symptoms:weakness",
+    "shoulder/right symptoms:-loose",
+    "shoulder/right sensation:none-right-arm",
+    "shoulder/right treatments:tylenol",
+    "shoulder/right response:tylenol=some",
+    "shoulder/right seen:other-clinic",
+    "shoulder/right seen-date:2026-12-08",
+    "shoulder/right imaging:mri",
+    "shoulder/right records:report"
+   ],
+   "accepted": [
+    "shoulder/right spots:one-spot"
+   ],
+   "asked": [],
+   "missed": [
+    "shoulder/right limits:raising-arm",
+    "shoulder/right prior:none-prior"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 2,
+   "presses": 4,
+   "buttons": 20,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "The patient reports right shoulder pain since November 2026, when she lifted a suitcase from behind her. She was evaluated on December 8 at an outside orthopedic clinic and underwent MRI; she has brought the report but not the images. She has weakness with overhead reaching. She denies instability and denies numbness in the arm. Tylenol has provided some relief. She had no shoulder problems before this."
+  },
+  {
+   "id": "ho3-s3-shorthand",
+   "style": "shorthand",
+   "expected": 8,
+   "correct": [],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "shoulder/right (concern)",
+    "shoulder/right spots:shoulder-front",
+    "shoulder/right symptoms:loose",
+    "shoulder/right sensation:none-right-arm",
+    "shoulder/right treatments:brace",
+    "shoulder/right response:brace=some",
+    "shoulder/right prior:prior-injury",
+    "shoulder/right surgery:no-surgery"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 8,
+   "presses": 10,
+   "buttons": 9,
+   "hpi": "incomplete",
+   "lost": [
+    "No imaging this time"
+   ],
+   "text": "R GH dislocation 12/28 reaching for rebound, spont reduction. 3rd episode (24, 25). Ant pain, unstable feeling. Guarding, won't elevate. Denies n/t currently. Sling prn, some relief. No imaging this time, didn't go to ED. No surg to date."
+  },
+  {
+   "id": "ho3-s3-formal",
+   "style": "formal",
+   "expected": 4,
+   "correct": [
+    "shoulder/right symptoms:-swelling"
+   ],
+   "accepted": [],
+   "asked": [
+    "shoulder/right spots:shoulder-front",
+    "shoulder/right prior:prior-injury"
+   ],
+   "missed": [
+    "shoulder/right (side)"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 3,
+   "needless": 3,
+   "corrections": 3,
+   "presses": 5,
+   "buttons": 6,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "While playing basketball on the evening of December 28, the patient felt his right shoulder slip out of place. It returned on its own within a minute. He has pain at the front of the shoulder and does not trust it. Tingling in the arm lasted several minutes and has gone away. There is no swelling. The same shoulder came out in 2024 and again in 2025. His left shoulder has never come out."
+  },
+  {
+   "id": "ho3-s4-conversational",
+   "style": "conversational",
+   "expected": 9,
+   "correct": [
+    "shoulder/right",
+    "shoulder/right spots:shoulder-back",
+    "shoulder/right limits:carrying",
+    "shoulder/right treatments:heat",
+    "shoulder/right treatments:ibuprofen",
+    "shoulder/right response:heat=some"
+   ],
+   "accepted": [],
+   "asked": [
+    "shoulder/right sensation:right-arm",
+    "shoulder/right onset:2026-12-28"
+   ],
+   "missed": [
+    "shoulder/right response:ibuprofen=some"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 4,
+   "needless": 1,
+   "corrections": 3,
+   "presses": 5,
+   "buttons": 11,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "Heads up, the schedule has the wrong side. It's his right shoulder. He spent Sunday painting a ceiling and woke up Monday with the back of it killing him. It tingles down the arm into his hand. He can't carry his work bag on that side. Before all this his neck was stiff. Heat gives some relief and so does ibuprofen. The left one feels fine."
+  },
+  {
+   "id": "ho3-s4-dictation",
+   "style": "dictation",
+   "expected": 10,
+   "correct": [
+    "shoulder/right",
+    "shoulder/right spots:shoulder-back",
+    "shoulder/right treatments:heat",
+    "shoulder/right treatments:ibuprofen",
+    "shoulder/right response:heat=no-relief",
+    "shoulder/right response:ibuprofen=some",
+    "shoulder/right surgery:no-surgery"
+   ],
+   "accepted": [],
+   "asked": [
+    "shoulder/right sensation:right-arm"
+   ],
+   "missed": [
+    "shoulder/right onset:2026-12-27",
+    "shoulder/right limits:carrying"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "shoulder/right mechanism:no-injury"
+   ],
+   "unclear": [
+    "shoulder/right symptoms:weakness"
+   ],
+   "questions": 2,
+   "needless": 0,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 13,
+   "hpi": "different",
+   "lost": [],
+   "text": "right shoulder posterior started the twenty seventh um after he did a lot of overhead painting no fall or anything tingling goes from the shoulder down to the hand on the right hes got some weakness maybe he says it just feels tired carrying groceries hurts he tried heat no relief ibuprofen some relief no prior shoulder surgery"
+  },
+  {
+   "id": "ho3-w1-shorthand",
+   "style": "shorthand",
+   "expected": 13,
+   "correct": [
+    "wrist/right",
+    "wrist/right mechanism:fall",
+    "wrist/right details:tripped",
+    "wrist/right sensation:none-right-hand",
+    "wrist/right treatments:brace",
+    "wrist/right response:brace=some",
+    "wrist/right seen:emergency",
+    "wrist/right seen-date:2026-12-24",
+    "wrist/right imaging:xray"
+   ],
+   "accepted": [],
+   "asked": [
+    "wrist/right spots:wrist-thumb",
+    "wrist/right symptoms:bruising",
+    "wrist/right symptoms:swelling"
+   ],
+   "missed": [
+    "wrist/right injury-date:2026-12-24"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "wrist/right onset:2026-12-27"
+   ],
+   "unclear": [],
+   "questions": 3,
+   "needless": 0,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 18,
+   "hpi": "different",
+   "lost": [],
+   "text": "F/u from out-of-state ER 12/24. Tripped at curb, landed R hand. R wrist radial pain, ecchymosis, edema improving. XR done there, \"no fx\" per pt, no CD. Velcro splint some relief. Diff w/ jars. No n/t. Flying home was 12/27. L wrist fx as child."
+  },
+  {
+   "id": "ho3-w1-dictation",
+   "style": "dictation",
+   "expected": 11,
+   "correct": [],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "wrist/right (concern)",
+    "wrist/right mechanism:fall",
+    "wrist/right details:tripped",
+    "wrist/right injury-date:2026-12-24",
+    "wrist/right seen:emergency",
+    "wrist/right imaging:xray",
+    "wrist/right spots:wrist-thumb",
+    "wrist/right symptoms:swelling",
+    "wrist/right treatments:brace",
+    "wrist/right sensation:none-right-hand",
+    "wrist/right surgery:no-surgery"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [
+    "hand/?/thumb (concern)"
+   ],
+   "unclear": [],
+   "questions": 1,
+   "needless": 1,
+   "corrections": 12,
+   "presses": 14,
+   "buttons": 14,
+   "hpi": "different",
+   "lost": [],
+   "text": "she was on a trip and she caught her toe on a curb christmas eve and fell on the right wrist um emergency room there xrayed it told her its not broken but follow up its still sore by the thumb still swollen the bruise is going away she cant open bottles she has the splint they gave her she takes it off to sleep no numbness never had surgery on that wrist"
+  },
+  {
+   "id": "ho3-w2-conversational",
+   "style": "conversational",
+   "expected": 7,
+   "correct": [
+    "hand/left",
+    "hand/left mechanism:no-injury",
+    "hand/left onset:~6 week",
+    "hand/left limits:holding",
+    "hand/left sensation:left-hand",
+    "hand/left treatments:brace",
+    "hand/left response:brace=some"
+   ],
+   "accepted": [
+    "hand/left spots:hand-index",
+    "hand/left spots:hand-middle"
+   ],
+   "asked": [],
+   "missed": [],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 0,
+   "presses": 2,
+   "buttons": 10,
+   "hpi": "same",
+   "lost": [],
+   "text": "Her left hand falls asleep on her. Thumb, pointer and middle, pretty much every night for the last six weeks. Nothing happened to set it off. She says it doesn't really hurt. She's started dropping stuff at work. She bought a brace for nights and it gives some relief. Her mother had carpal tunnel surgery and she wants to know if that's where this is headed."
+  },
+  {
+   "id": "ho3-w2-formal",
+   "style": "formal",
+   "expected": 11,
+   "correct": [
+    "hand/left",
+    "hand/left spots:no-pain",
+    "hand/left symptoms:weakness",
+    "hand/left limits:holding",
+    "hand/left sensation:left-hand",
+    "hand/left treatments:nothing",
+    "hand/left prior:none-prior",
+    "hand/left seen:not-seen"
+   ],
+   "accepted": [],
+   "asked": [
+    "hand/left symptoms:-swelling"
+   ],
+   "missed": [
+    "hand/left mechanism:no-injury",
+    "hand/left onset:~6 week"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 3,
+   "needless": 1,
+   "corrections": 3,
+   "presses": 5,
+   "buttons": 15,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "The patient complains of numbness in the left hand of approximately six weeks' duration, chiefly in the first three digits. It is worse at night and with driving. Her grasp is weak, and she has dropped objects. She denies pain, swelling, and any injury. The right hand is unaffected. She has no history of hand problems. She has not seen another provider and has not tried any treatment."
+  },
+  {
+   "id": "ho3-w3-shorthand",
+   "style": "shorthand",
+   "expected": 12,
+   "correct": [
+    "hand/right/ring finger symptoms:swelling",
+    "hand/right/ring finger symptoms:bruising",
+    "hand/right/ring finger limits:bending-finger",
+    "hand/right/ring finger sensation:none-right-hand",
+    "hand/right/ring finger treatments:ice",
+    "hand/right/ring finger response:ice=some"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "hand/right/ring finger mechanism:hit",
+    "hand/right/ring finger injury-date:2026-12-29",
+    "hand/right/ring finger limits:-straightening-finger",
+    "hand/right/ring finger prior:-prior-injury",
+    "hand/right/ring finger seen:not-seen"
+   ],
+   "wrongSide": [
+    "hand/right/ring finger as hand/right/finger"
+   ],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 1,
+   "needless": 1,
+   "corrections": 6,
+   "presses": 8,
+   "buttons": 15,
+   "hpi": "different",
+   "lost": [
+    "Dad present"
+   ],
+   "text": "14M, R ring finger vs basketball 12/29. Swelling + ecchymosis PIPJ. Flex limited, full ext. Buddy tape + ice, ice some relief. NVI, no n/t. Denies prev finger inj. No outside imaging/eval. Dad present. RHD. Game Sat."
+  },
+  {
+   "id": "ho3-w3-formal",
+   "style": "formal",
+   "expected": 11,
+   "correct": [
+    "hand/right/ring finger mechanism:hit",
+    "hand/right/ring finger injury-date:2026-12-29",
+    "hand/right/ring finger symptoms:swelling",
+    "hand/right/ring finger symptoms:-bruising",
+    "hand/right/ring finger treatments:ice",
+    "hand/right/ring finger treatments:ibuprofen",
+    "hand/right/ring finger response:ice=good",
+    "hand/right/ring finger response:ibuprofen=good"
+   ],
+   "accepted": [
+    "hand/right/ring finger details:sport",
+    "hand/right/ring finger limits:bending-finger"
+   ],
+   "asked": [],
+   "missed": [
+    "hand/right/ring finger sensation:none-right-hand",
+    "hand/right/ring finger prior:-prior-injury"
+   ],
+   "wrongSide": [
+    "hand/right/ring finger as hand/right/finger"
+   ],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 3,
+   "presses": 5,
+   "buttons": 13,
+   "hpi": "different",
+   "lost": [],
+   "text": "The patient, accompanied by a parent, presents after a basketball struck the end of his right ring finger yesterday. The finger is swollen at the middle joint and he has trouble making a fist. There is no bruising and no loss of feeling. The family applied ice and gave ibuprofen, with good relief from both. He broke his left thumb two years ago. He has never injured the right hand."
+  },
+  {
+   "id": "ho3-w4-conversational",
+   "style": "conversational",
+   "expected": 11,
+   "correct": [
+    "wrist/left",
+    "wrist/left symptoms:bruising",
+    "wrist/left symptoms:-swelling",
+    "wrist/left sensation:none-left-hand",
+    "wrist/left treatments:ice",
+    "wrist/left response:ice=some"
+   ],
+   "accepted": [],
+   "asked": [
+    "wrist/left onset:2026-12-27"
+   ],
+   "missed": [
+    "wrist/left mechanism:declined",
+    "wrist/left spots:wrist-back",
+    "wrist/left limits:typing",
+    "wrist/left prior:none-prior"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 1,
+   "needless": 0,
+   "corrections": 5,
+   "presses": 7,
+   "buttons": 15,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "This one's the left wrist, top side, going on since Sunday. When I got to how it happened she asked to skip that, so I did. You can see a bruise. She types for a living and that's rough right now. Not numb, no swelling that she's noticed. Ice gives her some relief. She hasn't had trouble with that wrist before."
+  },
+  {
+   "id": "ho3-w4-dictation",
+   "style": "dictation",
+   "expected": 10,
+   "correct": [
+    "wrist/left",
+    "wrist/left mechanism:declined",
+    "wrist/left onset:2026-12-27",
+    "wrist/left spots:wrist-back",
+    "wrist/left symptoms:bruising",
+    "wrist/left sensation:none-left-hand",
+    "wrist/left treatments:tylenol",
+    "wrist/left response:tylenol=no-relief"
+   ],
+   "accepted": [],
+   "asked": [],
+   "missed": [
+    "wrist/left limits:lifting",
+    "wrist/left limits:typing"
+   ],
+   "wrongSide": [],
+   "reversed": [],
+   "unsupported": [],
+   "unclear": [],
+   "questions": 0,
+   "needless": 0,
+   "corrections": 2,
+   "presses": 4,
+   "buttons": 13,
+   "hpi": "incomplete",
+   "lost": [],
+   "text": "left wrist pain um since the twenty seventh its on the back of the wrist theres some bruising she didnt want to say what happened and i put that down she can move it fine but lifting a pot hurts and so does typing no tingling in the fingers she took a couple tylenol no relief right wrist is okay she came in by herself"
+  }
+ ]
+}
