@@ -500,8 +500,8 @@ function read(original: string, today: string, before: Before): Draft {
     for (const part of text.slice(s.from, s.to).matchAll(/[^,;]+/g)) {
       const hit = personal.exec(part[0]);
       if (!hit) continue;
-      const [from, to] = [s.from + part.index, s.from + part.index + part[0].length];
-      if (to - from < 70) { persons.push({ from, to }); continue; }
+      const from = s.from + part.index;
+      const to = from + part[0].length;
       const at = from + hit.index;
       const own = /^(?:his|her|their|my|the) $/.test(text.slice(at - 4, at)) ? at - 4 : /\b(?:his|her|their) $/.exec(text.slice(0, at))?.index ?? at;
       const next = /\b(?:he|she|they|but|it's|its|patient|pt)\b/.exec(text.slice(at + hit[0].length, to));
