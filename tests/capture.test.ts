@@ -195,3 +195,22 @@ describe("times", () => {
     ["low back pain started Monday. Couldn't sleep last night.", "onset:2026-12-28"],
   ])("%s", (text, expected) => expect(say(text).filter((x) => /date|onset/.test(x))).toEqual([expected]));
 });
+
+describe("sentences that were read wrongly once", () => {
+  it.each([
+    ["the patient says her left knee is okay, it's the right one that hurts", ["Right knee"], ["spots:one-spot"]],
+    ["L wrist pain, + swelling, - bruising", ["Left wrist"], ["spots:one-spot", "symptoms:swelling", "symptoms:-bruising"]],
+    ["Pt is a 52 y/o F with R knee pain s/p MVC. Heat, no relief, Aleve doesn't help.", ["Right knee"], ["spots:one-spot", "mechanism:vehicle", "treatments:heat", "response:no-relief", "treatments:naproxen", "response:no-relief"]],
+    ["Right knee pain. Brace. Percocet helps.", ["Right knee"], ["spots:one-spot", "treatments:brace"]],
+    ["Neck stiff. Can't turn head to the left. No arm pain numbness or weakness.", ["Neck"], ["symptoms:stiffness", "limits:turning-head", "sensation:none-either-arm"]],
+    ["low back pain, left foot feels numb", ["Low back"], ["spots:one-spot"]],
+    ["Left ankle pain. Urgent care: xrays negative.", ["Left ankle"], ["spots:one-spot", "seen:urgent-care", "imaging:xray"]],
+    ["Right knee swelling. No fall.", ["Right knee"], ["symptoms:swelling"]],
+  ])("%s", (text, where, answers) => {
+    expect(places(text)).toEqual(where);
+    expect(say(text)).toEqual(answers);
+  });
+  it("keeps what it recognized but could not use", () => {
+    expect(unread("Right knee swelling. No fall. Took colchicine.")).toBe("No fall | Took colchicine");
+  });
+});

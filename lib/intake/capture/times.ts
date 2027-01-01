@@ -87,7 +87,7 @@ export function findTimes(text: string, today: string): TimeFound[] {
   scan(`(?:\\b(?:x|for|over|past|last|about|around|the|a|within) )*\\b(?:few|several|many|some) ${UNIT}\\b( ago| now)?`, (m) => ({
     when: { kind: "ago", unit: unitOf(m[1]) }, ...(m[2] === " ago" ? {} : { since: true as const }),
   }));
-  scan(`\\b(?:x|for|over) ?${UNIT.replace("|d|", "|").replace("|w|", "|").replace("|y)", ")")}\\b(?: now)?`, (m) => (/s$/.test(m[1]) ? { when: { kind: "ago", unit: unitOf(m[1]) }, since: true } : undefined));
+  scan(`\\b(?:x|for|over|been) ?${UNIT.replace("|d|", "|").replace("|w|", "|").replace("|y)", ")")}\\b(?: now)?`, (m) => (/s$/.test(m[1]) ? { when: { kind: "ago", unit: unitOf(m[1]) }, since: true } : undefined));
   scan("\\b(weeks|months|years) (ago|now)\\b", (m) => ({ when: { kind: "ago", unit: unitOf(m[1]) }, ...(m[2] === "now" ? { since: true as const } : {}) }));
   scan("\\blast (week|month)\\b", (m) => ({ when: { kind: "ago", unit: m[1] as Unit, count: 1 }, ask: `“${m[0]}” is not an exact time` }));
   scan("\\blast (?:year|yr)\\b", () => ({ when: { kind: "date", date: String(year - 1) }, year: true }));
