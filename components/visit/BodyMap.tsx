@@ -94,6 +94,8 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose,
   useEffect(() => {
     const at = panel.current;
     if (at && at.getBoundingClientRect().bottom > innerHeight - 320) at.scrollIntoView({ block: "start" });
+    // Made anew for a side that was just chosen in it: the button that had the focus is gone.
+    if (at && document.activeElement === document.body) tray.current?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
     if (panel.current && held) tray.current?.scrollIntoView({ block: "nearest" });
@@ -373,7 +375,10 @@ export default function BodyMap({ visit, concern, marker, change, undo, onClose,
                 <div className="body-moves" role="group" aria-label="What travels">
                   <span>{movesOf(now) ? "Travels:" : "Which travels?"}</span>
                   {now.symptoms.map((s) => (
-                    <button key={s} type="button" className="chip" aria-pressed={Boolean(movesOf(now)?.includes(s))} onClick={() => change((v) => toggleMove(v, concern.id, now.id, s))}>
+                    <button key={s} type="button" className="chip" aria-pressed={Boolean(movesOf(now)?.includes(s))} onClick={() => {
+                        change((v) => toggleMove(v, concern.id, now.id, s));
+                        if (now.symptoms.length < 2) toTray(); // the question is gone with its answer
+                      }}>
                       {SYMPTOMS[s]}
                     </button>
                   ))}
