@@ -91,7 +91,7 @@ export function findTimes(text: string, today: string): TimeFound[] {
   scan(`\\b${COUNT}(?: ?- ?| to | or )${COUNT} ?${UNIT}\\b(?: ago| now)?`, (m) => ({
     when: { kind: "ago", unit: unitOf(m[3]) }, ask: `“${m[0]}” is a range`,
   }));
-  scan(`(?:\\b(x|chronic|for|over|past|last|about|around|roughly|approximately|approx|almost|nearly|at least|more than|under|the|within|greater than|since|going on) ?|[~>×] ?)*(?:(?<=\\bx)|\\b)${COUNT}\\+? ?\\+?-?(?:or so )?${UNIT}\\b(?: and a half)?( or so)?( ago| now| hx| history| h/o)?`, (m) => {
+  scan(`(?:\\b(x|chronic|for|over|past|last|about|around|roughly|approximately|approx|almost|nearly|at least|more than|under|the|within|greater than|since|going on) ?|[~>×] ?)*(?:(?<=\\bx)|\\b)${COUNT}(?: plus)?\\+? ?\\+?-?(?:or so )?${UNIT}\\b(?: and a half)?( or so)?( ago| now| hx| history| h/o)?`, (m) => {
     const half = /and a half/.test(m[0]);
     const marked = /^(x|for|over|past|last|since|going on|chronic|the (?:past|last)|about|around|roughly|almost|nearly|more than|at least|[~>×])/.test(m[0]) || m[5] || /\+/.test(m[0]) || /(?:lasted|lasting|been|hurting|hurt|pain|bothering|bugging)\b[^.;]{0,25}$/.test(text.slice(Math.max(0, m.index - 40), m.index));
     const count = countOf(m[2]);
