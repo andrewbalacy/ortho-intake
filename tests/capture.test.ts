@@ -46,7 +46,7 @@ describe("denials", () => {
 
   it("asks how far a denial reaches when a list leaves it open", () => {
     expect(say("Denies pain, swelling, bruising of right wrist.")).toEqual(["spots:no-pain"]);
-    expect(say("Denies pain, swelling, bruising of right wrist.", true)).toEqual(["symptoms:swelling", "symptoms:bruising"]);
+    expect(say("Denies pain, swelling, bruising of right wrist.", true)).toEqual(["symptoms:-swelling", "symptoms:-bruising"]);
   });
   it("never takes silence for a denial", () => {
     expect(say("Left knee pain")).toEqual(["spots:one-spot"]);
@@ -212,5 +212,42 @@ describe("sentences that were read wrongly once", () => {
   });
   it("keeps what it recognized but could not use", () => {
     expect(unread("Right knee swelling. No fall. Took colchicine.")).toBe("No fall | Took colchicine");
+  });
+});
+
+// Each of these once recorded something that was not said, or the wrong side.
+describe("lessons from texts that were new to the reader", () => {
+  const read = (text: string) => [places(text).join(" + "), ...say(text)];
+  it.each<[string, string[]]>([
+    ["tripped on a curb and put his hand out its the right wrist, he broke the left one when he was a kid", ["Right wrist", "mechanism:fall", "details:tripped"]],
+    ["He had right shoulder surgery in June and is doing well. Now his left shoulder bothers him.", ["Left shoulder"]],
+    ["hip pain right side no wait left side", ["Left hip", "spots:one-spot"]],
+    ["left heel pain stretching didnt do anything", ["Left heel", "spots:foot-heel", "treatments:therapy", "response:no-relief"]],
+    ["left hand numbness, a wrist brace at night helps some", ["Left hand", "sensation:left-hand", "treatments:brace", "response:some"]],
+    ["R hand dominant. L wrist pain", ["Left wrist", "spots:one-spot"]],
+    ["Left knee pain. Calf isn't swollen.", ["Left knee", "spots:one-spot"]],
+    ["L wrist pain. Elbow fine.", ["Left wrist", "spots:one-spot"]],
+    ["R shoulder pain. Neck stiff initially. Heat some relief.", ["Right shoulder", "spots:one-spot", "treatments:heat", "response:some"]],
+    ["Right wrist is sore on the back side", ["Right wrist", "spots:wrist-back"]],
+    ["LBP. Neg n/t BLE.", ["Low back", "sensation:none-either-leg"]],
+    ["neck is stiff nothing happened its hard to turn his head", ["Neck", "symptoms:stiffness", "mechanism:no-injury", "limits:turning-head"]],
+    ["low back pain radiating down the left leg to the calf", ["Low back", "travels:left-leg"]],
+    ["left knee pain hasnt been seen anywhere", ["Left knee", "spots:one-spot", "seen:not-seen"]],
+  ])("%s", (text, expected) => {
+    expect(read(text).sort()).toEqual([...expected].sort());
+  });
+  it("gives each complaint its own event", () => {
+    const d = readText("1) R knee pain x 3 mo. 2) L shoulder pain x 1 wk after lifting a box.", TODAY);
+    expect(d.proposals.filter((p) => p.place === "p1").map((p) => p.question)).toEqual(["spots", "onset"]);
+    expect(d.proposals.filter((p) => p.place === "p2").map((p) => p.question).sort()).toEqual(["injury-date", "mechanism", "spots"]);
+  });
+  it("asks when the text says that there was no fall", () => {
+    expect(say("He slipped on the ice but didn't fall. Right groin pain.", true)).toContain("mechanism:fall");
+  });
+  it("quotes the words as they were typed, also where it read them in full", () => {
+    const text = "L knee pain, no prior surg, hasnt tried anything";
+    const d = readText(text, TODAY);
+    expect(d.text).toBe(text);
+    expect(d.proposals.map((p) => text.slice(p.from, p.to))).toEqual(["pain", "no prior surg", "hasnt tried anything"]);
   });
 });

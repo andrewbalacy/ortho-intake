@@ -58,6 +58,7 @@ export function findTimes(text: string, today: string): TimeFound[] {
   });
   scan(`\\b(?:since |in |from |around )?(?:early |mid-? ?|late )?${MONTH} (?:of )?(\\d{4})\\b`, (m) => date(`${m[2]}-${pad(monthOf(m[1]) + 1)}`));
   scan(`\\b(since |in |back in |from |around |last )(?:early |mid-? ?|late )?${MONTH}(?![a-z])`, (m) => lately(pad(monthOf(m[2]) + 1)));
+  scan(`\\b(?:early|mid-?|late) ${MONTH}(?![a-z])`, (m) => lately(pad(monthOf(m[1]) + 1)));
   scan("\\b(?:since |on )the (\\d{1,2})(?:st|nd|rd|th)\\b", (m) => {
     const d = pad(+m[1]);
     const month = today.slice(0, 8) + d <= today ? today.slice(0, 7) : daysBefore(`${today.slice(0, 7)}-01`, 1).slice(0, 7);
@@ -72,14 +73,27 @@ export function findTimes(text: string, today: string): TimeFound[] {
     }
   });
   scan("\\b(?:since )?(?:early |late )?(?:yesterday|yest|last night|last evening)(?: (?:morning|afternoon|evening|night))?\\b", () => date(daysBefore(today, 1)));
-  scan("\\b(?:since )?(?:earlier today|today|this morning|this afternoon)\\b", () => date(today));
+  // Days with a name. The last one that has passed.
+  const named = (m: number, d: number) => lately(`${pad(m)}-${pad(d)}`);
+  scan("\\b(?:since |on |before |around )?christmas eve\\b", (m) => (/^before|^around/.test(m[0]) ? undefined : named(12, 24)));
+  scan("\\b(?:since |on )?christmas(?: day| morning| night)?\\b(?! (?:eve|break|party|tree|time|week|lights|decorations))", (m) => (/(?:before|after|around|by|until) $/.test(text.slice(0, m.index)) ? undefined : named(12, 25)));
+  scan("\\b(?:since |on )?(?:halloween)\\b", (m) => (/(?:before|after|around) $/.test(text.slice(0, m.index)) ? undefined : named(10, 31)));
+  scan("\\b(?:since )?(?:earlier today|today|this morning|this afternoon)\\b", (m) =>
+    // "Not hurting today" and "here today" are not when it began.
+    /^since|^earlier/.test(m[0]) || /(?:start|began|woke|fell|slip|twist|trip|hit|happen|injur|jam|roll|drop|caught|bump|lift|came on)[^.;]*$/.test(text.slice(Math.max(0, m.index - 60), m.index)) || /^ (?:\w+ ){0,3}(?:fell|slipped|twisted|tripped|hit|jammed|rolled|dropped|started|woke)/.test(text.slice(m.index + m[0].length)) ? date(today) : undefined);
+  scan(`\\b(?:since |on )the (${ORDINALS.slice(1).join("|")}|thirtieth|twenty[ -](?:${ORDINALS.slice(1, 10).join("|")}))\\b(?! (?:one|time|day|floor|toe|finger|visit|of))`, (m) => {
+    const word = m[1].split(/[ -]/);
+    const d = pad(word.length > 1 ? 20 + ORDINALS.indexOf(word[1]) : dayOf(undefined, undefined, undefined, word[0]));
+    const month = today.slice(0, 8) + d <= today ? today.slice(0, 7) : daysBefore(`${today.slice(0, 7)}-01`, 1).slice(0, 7);
+    return date(`${month}-${d}`);
+  });
   // "2 to 3 weeks" is not one number
   scan(`\\b${COUNT}(?: ?- ?| to | or )${COUNT} ?${UNIT}\\b(?: ago| now)?`, (m) => ({
     when: { kind: "ago", unit: unitOf(m[3]) }, ask: `“${m[0]}” is a range`,
   }));
   scan(`(?:\\b(x|chronic|for|over|past|last|about|around|roughly|approximately|approx|almost|nearly|at least|more than|under|the|within|greater than|since|going on) ?|[~>×] ?)*(?:(?<=\\bx)|\\b)${COUNT}\\+? ?\\+?-?(?:or so )?${UNIT}\\b(?: and a half)?( or so)?( ago| now| hx| history| h/o)?`, (m) => {
     const half = /and a half/.test(m[0]);
-    const marked = /^(x|for|over|past|last|since|chronic|the (?:past|last)|about|around|roughly|almost|nearly|more than|at least|[~>×])/.test(m[0]) || m[5] || /\+/.test(m[0]) || /(?:lasted|lasting|been|hurting|hurt|pain|bothering|bugging)\b[^.;]{0,25}$/.test(text.slice(Math.max(0, m.index - 40), m.index));
+    const marked = /^(x|for|over|past|last|since|going on|chronic|the (?:past|last)|about|around|roughly|almost|nearly|more than|at least|[~>×])/.test(m[0]) || m[5] || /\+/.test(m[0]) || /(?:lasted|lasting|been|hurting|hurt|pain|bothering|bugging)\b[^.;]{0,25}$/.test(text.slice(Math.max(0, m.index - 40), m.index));
     const count = countOf(m[2]);
     if (!marked || !count || (m[3] === "d" && !/^\d/.test(m[2]))) return undefined;
     return { when: { kind: "ago", unit: unitOf(m[3]), count }, ...(m[5]?.trim() === "ago" ? {} : { since: true as const }), ...(half ? { ask: "“and a half” cannot be recorded" } : {}) };

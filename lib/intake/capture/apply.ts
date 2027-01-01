@@ -83,13 +83,15 @@ export function applyDraft(before: Visit, draft: Draft, chosen: ReadonlySet<stri
       ids.set(place.key, now.id);
       continue;
     }
+    if (place.maybe && !draft.proposals.some((p) => p.place === place.key && chosen.has(p.id))) continue; // nobody said that it is one
     const sided = regionOf(place.region).sided && place.side;
     const added = addConcern(visit, { region: place.region, ...(sided ? { side: place.side } : {}), ...(place.area ? { area: place.area } : {}) });
     visit = added.visit;
     ids.set(place.key, added.id);
   }
   for (const link of draft.links) {
-    const id = ids.get(link.place)!;
+    const id = ids.get(link.place);
+    if (!id) continue;
     // A relation that someone has settled already stays as it is.
     if (!link.ask && needsRelation(visit, concernOf(visit, id)!)) visit = share(visit, id, ids.get(link.with)!, link.groups);
   }

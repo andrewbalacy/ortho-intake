@@ -67,13 +67,14 @@ function flatten(given: Given | undefined, treatments: string[]): string[] {
   }).filter((x, i, all) => all.indexOf(x) === i);
 }
 
+const one = (area: string) => area.replace(/s$/, ""); // "rib" and "ribs" are one place
 const fits = (key: string, c: Concern) => {
   const [region, second, ...rest] = key.split("/");
   const mine = keyOf(c).split("/");
   if (mine[0] !== region) return false;
   if (!second) return true;
   const area = rest.join("/");
-  return mine[1] === second && (!area || !c.area || c.area === area);
+  return mine[1] === second && (!area || !c.area || one(c.area) === one(area));
 };
 const flip = (e: string) => e.replace(/left|right/g, (s) => (s === "left" ? "right" : "left"));
 const opposite = (e: string) => {
@@ -181,7 +182,9 @@ export function score(c: Case, today: string): Scored {
       (askedFor(key, e) ? result.asked : result.missed).push(`${key} ${e}`);
     }
   }
-  for (const x of visit.concerns) if (!used.has(x.id)) result[wanted.size && keys.some((k) => k.split("/")[0] === x.region) ? "wrongSide" : "unsupported"].push(`${keyOf(x)} (concern)`);
+  // A place that may be recorded as well, and one that has to be asked about.
+  const also = (group: Record<string, unknown> | undefined, x: Concern) => Object.keys(group ?? {}).some((k) => k !== "all" && !keys.includes(k) && fits(k, x));
+  for (const x of visit.concerns) if (!used.has(x.id) && !also(c.may, x)) result[wanted.size && keys.some((k) => k.split("/")[0] === x.region) ? "wrongSide" : "unsupported"].push(`${keyOf(x)} (concern)`);
   result.questions = draft.proposals.filter((p) => p.ask).length + draft.links.filter((l) => l.ask).length;
   for (const { p, visit: v } of offered) {
     const before = visit.concerns.flatMap((x) => entriesOf(visit, x).map((e) => `${keyOf(x)} ${e}`));
