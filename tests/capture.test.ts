@@ -240,6 +240,15 @@ describe("lessons from texts that were new to the reader", () => {
     ["right ring finger pain at the middle joint", ["Right ring finger", "spots:one-spot"]],
     ["low back pain stiff in the morning his wife has the list of his pills", ["Low back", "spots:one-spot", "symptoms:stiffness"]],
     ["low back pain he did therapy last year", ["Low back", "spots:one-spot"]],
+    ["Wrist pain, the left. Her right wrist has an old plate in it, and that one's fine.", ["Left wrist", "spots:one-spot"]],
+    ["Left wrist pain. No deformity, swelling, or discoloration.", ["Left wrist", "spots:one-spot", "symptoms:-swelling"]],
+    ["A three-month history of pain in the right elbow.", ["Right elbow", "onset:when", "spots:one-spot"]],
+    ["Came down on somebody's foot and the right ankle is swollen.", ["Right ankle", "symptoms:swelling"]],
+    ["right ankle hurts swollen yes bruised no numb no", ["Right ankle", "spots:one-spot", "symptoms:swelling", "symptoms:-bruising", "sensation:none-right-foot"]],
+    ["He planted his foot and the right knee hurts.", ["Right knee", "spots:one-spot"]],
+    ["right shoulder pain, denies neck sx", ["Right shoulder", "spots:one-spot"]],
+    ["left knee pain. She does her exercises and ices it, and the ice gives some relief.", ["Left knee", "spots:one-spot", "treatments:therapy", "treatments:ice", "response:some"]],
+    ["low back pain, scheduled to start therapy next week", ["Low back", "spots:one-spot"]],
     ["left knee pain hasnt been seen anywhere", ["Left knee", "spots:one-spot", "seen:not-seen"]],
   ])("%s", (text, expected) => {
     expect(read(text).sort()).toEqual([...expected].sort());

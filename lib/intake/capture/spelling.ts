@@ -16,6 +16,11 @@ const FULL: Array<[RegExp, (m: RegExpExecArray) => string]> = [
   [/(?<=\bbear(?:ing)? )wt\b/gi, () => "weight"],
   [/\b(?:uncertain|not certain|isn't certain)\b/gi, () => "unsure"],
   [/\blat\b\.?(?! (?:pulls?|stretch))/gi, () => "lateral"],
+  [/\bshld?r\b/gi, () => "shoulder"],
+  [/\bgh\b(?= (?:joint|dislocation|subluxation|pain))/gi, () => "shoulder"],
+  [/\bmed\b(?= (?:pain|side|aspect|joint|knee|ankle|elbow))/gi, () => "medial"],
+  // "Sx" is surgery in "no prior sx" and symptoms in "no leg sx"
+  [/(?<=\b(?:neck|leg|arm|hand|radicular|neuro|neurologic|bowel|bladder|assoc|associated|other|b\/b) )sx\b/gi, () => "symptoms"],
   [/\bprobs\b/gi, () => "problems"],
   [/\bmod\b(?= (?:relief|help|pain|swelling))/gi, () => "moderate"],
   [/\bmin\b\.?(?= (?:relief|help|pain|swelling))/gi, () => "minimal"],
