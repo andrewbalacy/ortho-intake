@@ -114,12 +114,13 @@ export function expectedVisit(c: Case, extra: Record<string, string[]>): Visit {
   return applyDraft(emptyVisit(c.patient), draft, everything(draft)).visit;
 }
 
+const price = (e: string) => (e.includes(":-") ? 2 : /^(injury-date|onset|surgery-date|seen-date):/.test(e) ? (e.endsWith("2026-12-29") || e.endsWith("unsure") ? 1 : 3) : 1);
+
 // Presses with the buttons: the body part and its side, one for each choice, two for a single
 // denial and for a date that is not yesterday, and one that says that a second complaint came
 // from the same event.
 function buttonsFor(c: Case): number {
   const keys = Object.keys(c.expect).filter((k) => k !== "all");
-  const price = (e: string) => (e.includes(":-") ? 2 : /^(injury-date|onset|surgery-date|seen-date):/.test(e) ? (e.endsWith("2026-12-29") || e.endsWith("unsure") ? 1 : 3) : 1);
   const cost = (g: Given | undefined) => {
     const list = flatten({ ...g, ...(typeof g?.response === "string" ? { response: {} } : {}) }, []);
     return list.reduce((n, e) => n + price(e), 0) + (typeof g?.response === "string" ? 1 : 0);
@@ -145,11 +146,12 @@ export function score(c: Case, today: string): Scored {
     const treatments = [...new Set([all.treatments ?? [], may.treatments ?? [], check.treatments ?? []].flat() as string[])];
     wanted.set(key, { expect: flatten(all, [all.treatments ?? []].flat() as string[]), may: flatten(may, treatments), check: flatten(check, treatments) });
   }
-  const askedFor = (key: string, e: string) =>
-    offered.some((o) => {
-      const c2 = o.visit.concerns.find((x) => !used.has(`x${x.id}`) && fits(key, x));
-      return c2 && entriesOf(o.visit, c2).includes(e);
-    }) || draft.proposals.some((p) => p.ask && e.startsWith(`${p.question}:`) && (e === `${p.question}:${p.deny ? "-" : ""}${p.option}` || (p.when && e === `${p.question}:${whenText(p.when)}`) || (p.state && e === `${p.question}:${p.state}`) || (p.question === "response" && p.about?.some((t) => e === `response:${t}=${p.option}`))));
+  // A question counts for the place that it is about, and for no other.
+  const askedFor = (key: string, e: string) => {
+    const at = (x: Pick<Concern, "region" | "side" | "area">) => fits(key, x as Concern) || (!x.side && x.region === key.split("/")[0]);
+    return offered.some((o) => o.visit.concerns.some((x) => at(x) && entriesOf(o.visit, x).includes(e) && !visit.concerns.some((y) => y.id === x.id && entriesOf(visit, y).includes(e)))) ||
+      draft.proposals.some((p) => p.ask && at(draft.places.find((x) => x.key === p.place)!) && (e === `${p.question}:${p.deny ? "-" : ""}${p.option}` || (p.when && e === `${p.question}:${whenText(p.when)}`) || (p.state && e === `${p.question}:${p.state}`) || (p.question === "response" && p.about?.some((t) => e === `response:${t}=${p.option}`))));
+  };
   for (const key of keys) {
     const { expect, may, check } = wanted.get(key)!;
     result.expected += expect.length + 1;
@@ -184,7 +186,12 @@ export function score(c: Case, today: string): Scored {
   }
   // A place that may be recorded as well, and one that has to be asked about.
   const also = (group: Record<string, unknown> | undefined, x: Concern) => Object.keys(group ?? {}).some((k) => k !== "all" && !keys.includes(k) && fits(k, x));
-  for (const x of visit.concerns) if (!used.has(x.id) && !also(c.may, x)) result[wanted.size && keys.some((k) => k.split("/")[0] === x.region) ? "wrongSide" : "unsupported"].push(`${keyOf(x)} (concern)`);
+  // A complaint that the text does not make is an error, and so is each answer under it.
+  for (const x of visit.concerns) {
+    if (used.has(x.id) || also(c.may, x)) continue;
+    result[keys.some((k) => k.split("/")[0] === x.region) ? "wrongSide" : "unsupported"].push(`${keyOf(x)} (concern)`);
+    result.unsupported.push(...entriesOf(visit, x).map((e) => `${keyOf(x)} ${e}`));
+  }
   result.questions = draft.proposals.filter((p) => p.ask).length + draft.links.filter((l) => l.ask).length;
   for (const { p, visit: v } of offered) {
     const before = visit.concerns.flatMap((x) => entriesOf(visit, x).map((e) => `${keyOf(x)} ${e}`));
@@ -194,10 +201,12 @@ export function score(c: Case, today: string): Scored {
   }
   const wrong = result.wrongSide.length + result.reversed.length + result.unsupported.length + result.unclear.length;
   result.corrections = result.asked.length + result.missed.length + wrong;
-  // Open the panel, read the text, add what is ready. A question costs a press only if its answer is wanted.
-  result.presses = 2 + result.corrections;
+  // Open the panel and add what is ready. What is missing costs what it costs with the buttons, a
+  // wrong answer and a question cost one press each. Reading and typing are not in it.
+  const late = result.missed.reduce((n, m) => n + (m.endsWith("(concern)") ? 2 : m.endsWith("(side)") ? 1 : price(m.slice(m.indexOf(" ", m.lastIndexOf("/")) + 1))), 0);
+  result.presses = 2 + late + result.asked.length + wrong + result.needless;
   const kept = [...draft.unread.map((u) => draft.text.slice(u.from, u.to).toLowerCase()), ...draft.proposals.map((p) => draft.text.slice(p.from, p.to).toLowerCase())].join(" | ");
-  const told = (c.unread ?? []).filter((u) => !u.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3).some((w) => kept.includes(w)));
+  const told = (c.unread ?? []).filter((u) => !u.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3).every((w) => kept.includes(w)));
   result.lost = told.filter((u) => /[a-z]{4}/i.test(u));
   const ours = writeHpi(visit).flat().map((s) => s.text);
   const theirs = writeHpi(expectedVisit(c, extra)).flat().map((s) => s.text);

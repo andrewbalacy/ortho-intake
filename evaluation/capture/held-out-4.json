@@ -1,0 +1,2010 @@
+[
+  {
+    "id": "ho4-c1-conversational",
+    "patient": "sim-c1",
+    "style": "conversational",
+    "text": "He fell off a step stool two days ago, the 28th. The ribs on his left side hurt the most, especially with a deep breath. His left knee hurts in the front but he can walk on it. He's taking Tylenol with some relief.",
+    "expect": {
+      "all": {
+        "mechanism": "fall",
+        "injury-date": "2026-12-28",
+        "treatments": [
+          "tylenol"
+        ],
+        "response": "some"
+      },
+      "other/left/ribs": {},
+      "knee/left": {
+        "spots": [
+          "knee-front"
+        ],
+        "limits": [
+          "-walking"
+        ]
+      }
+    },
+    "may": {
+      "all": {
+        "details": [
+          "height"
+        ]
+      },
+      "other/left/ribs": {
+        "spots": [
+          "one-spot",
+          "other-side"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "especially with a deep breath"
+    ]
+  },
+  {
+    "id": "ho4-c1-formal",
+    "patient": "sim-c1",
+    "style": "formal",
+    "text": "The patient reports pain in the left ribs and the left knee following a fall from a step stool on 12/28/2026. The rib pain increases with coughing and with lying flat. The knee is bruised and painful anteriorly. He denies numbness or tingling in the left leg and denies shortness of breath. He has not been seen elsewhere.",
+    "expect": {
+      "all": {
+        "mechanism": "fall",
+        "injury-date": "2026-12-28",
+        "seen": "not-seen"
+      },
+      "other/left/ribs": {},
+      "knee/left": {
+        "spots": [
+          "knee-front"
+        ],
+        "symptoms": [
+          "bruising"
+        ],
+        "sensation": "none-left-leg"
+      }
+    },
+    "may": {
+      "all": {
+        "details": [
+          "height"
+        ]
+      },
+      "other/left/ribs": {
+        "spots": [
+          "one-spot",
+          "other-side"
+        ],
+        "limits": [
+          "sleeping"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "increases with coughing",
+      "denies shortness of breath"
+    ]
+  },
+  {
+    "id": "ho4-c2-shorthand",
+    "patient": "sim-c2",
+    "style": "shorthand",
+    "text": "L wrist pain since fall in shower last night, volar side. + swelling, no bruising. Pain w/ pushing up. Denies n/t. Also bumped back of head, no LOC, no vomiting. Ice - some relief. Not on blood thinners.",
+    "expect": {
+      "all": {
+        "mechanism": "fall",
+        "injury-date": "2026-12-29"
+      },
+      "wrist/left": {
+        "spots": [
+          "wrist-palm"
+        ],
+        "symptoms": [
+          "swelling",
+          "-bruising"
+        ],
+        "limits": [
+          "pushing-up"
+        ],
+        "sensation": "none-left-hand"
+      },
+      "other/?/head": {}
+    },
+    "may": {
+      "wrist/left": {
+        "treatments": [
+          "ice"
+        ],
+        "response": "some"
+      },
+      "other/?/head": {
+        "spots": [
+          "other-back",
+          "one-spot"
+        ],
+        "mechanism": "hit"
+      }
+    },
+    "check": {},
+    "unread": [
+      "in shower",
+      "no LOC, no vomiting",
+      "Not on blood thinners"
+    ]
+  },
+  {
+    "id": "ho4-c2-dictation",
+    "patient": "sim-c2",
+    "style": "dictation",
+    "text": "patient fell in the shower yesterday and landed on her left hand complains of left wrist pain palm side um no swelling no numbness she has trouble lifting her coffee pot she had a small bump on the back of her head but says thats fine now no previous injury to the wrist no surgery",
+    "expect": {
+      "wrist/left": {
+        "mechanism": "fall",
+        "injury-date": "2026-12-29",
+        "spots": [
+          "wrist-palm"
+        ],
+        "symptoms": [
+          "-swelling"
+        ],
+        "sensation": "none-left-hand",
+        "limits": [
+          "lifting"
+        ],
+        "prior": [
+          "-prior-injury"
+        ],
+        "surgery": "no-surgery"
+      },
+      "other/?/head": {}
+    },
+    "may": {
+      "wrist/left": {
+        "prior": [
+          "none-prior"
+        ]
+      },
+      "other/?/head": {
+        "mechanism": "hit",
+        "injury-date": "2026-12-29",
+        "spots": [
+          "other-back"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "in the shower",
+      "small bump on the back of her head"
+    ]
+  },
+  {
+    "id": "ho4-e1-conversational",
+    "patient": "sim-e1",
+    "style": "conversational",
+    "text": "Right elbow pain for about three months. No injury, it came on gradually. It hurts on the outside of the elbow when she lifts things or grips. She's been wearing a brace, which helps some. She also stubbed her left big toe about ten days ago and it's still sore.",
+    "expect": {
+      "elbow/right": {
+        "mechanism": "no-injury",
+        "onset": "~3 month",
+        "spots": [
+          "elbow-outer"
+        ],
+        "limits": [
+          "lifting",
+          "gripping"
+        ],
+        "treatments": [
+          "brace"
+        ],
+        "response": "some"
+      },
+      "foot/left/big toe": {
+        "mechanism": "hit",
+        "injury-date": "~10 day"
+      }
+    },
+    "may": {
+      "foot/left/big toe": {
+        "spots": [
+          "foot-toes",
+          "one-spot"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "came on gradually"
+    ]
+  },
+  {
+    "id": "ho4-e1-dictation",
+    "patient": "sim-e1",
+    "style": "dictation",
+    "text": "this is for the right elbow pain on the outer side going on three months no known injury she types a lot and lifts pans at work she cooks um no numbness in the hand no swelling she had it once before maybe four years ago and it went away with rest and then the left big toe she hit it on the door on the twentieth",
+    "expect": {
+      "elbow/right": {
+        "onset": "~3 month",
+        "spots": [
+          "elbow-outer"
+        ],
+        "mechanism": "no-injury",
+        "sensation": "none-right-hand",
+        "symptoms": [
+          "-swelling"
+        ],
+        "prior": [
+          "prior-problem"
+        ]
+      },
+      "foot/left/big toe": {
+        "mechanism": "hit",
+        "injury-date": "2026-12-20"
+      }
+    },
+    "may": {
+      "elbow/right": {
+        "mechanism": "no-known-injury",
+        "limits": [
+          "lifting"
+        ],
+        "treatments": [
+          "rest"
+        ]
+      },
+      "foot/left/big toe": {
+        "spots": [
+          "foot-toes"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "types a lot and lifts pans at work",
+      "maybe four years ago"
+    ]
+  },
+  {
+    "id": "ho4-f1-shorthand",
+    "patient": "sim-f1",
+    "style": "shorthand",
+    "text": "R ankle sprain yesterday, volleyball. Rolled it, pain lateral, swollen. Able to WB w/ pain. No n/t. Ice and ACE, some relief. Hx sprain R ankle 2025. No surg. No XR yet.",
+    "expect": {
+      "foot/right/ankle": {
+        "mechanism": "twist",
+        "details": [
+          "sport"
+        ],
+        "injury-date": "2026-12-29",
+        "spots": [
+          "ankle-outer"
+        ],
+        "symptoms": [
+          "swelling"
+        ],
+        "sensation": "none-right-foot",
+        "treatments": [
+          "ice",
+          "brace"
+        ],
+        "response": "some",
+        "prior": [
+          "prior-injury"
+        ],
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "foot/right/ankle": {
+        "limits": [
+          "-bearing-weight",
+          "bearing-weight"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "2025",
+      "No XR yet"
+    ]
+  },
+  {
+    "id": "ho4-f1-formal",
+    "patient": "sim-f1",
+    "style": "formal",
+    "text": "The patient reports a right ankle injury sustained at volleyball practice on December 29, 2026, when she landed awkwardly and rolled the ankle. She has pain and swelling over the outer ankle. She denies bruising. She has difficulty walking and going up stairs. She has used ice and elevation with some relief. Her left ankle is uninjured.",
+    "expect": {
+      "foot/right/ankle": {
+        "mechanism": "twist",
+        "details": [
+          "sport"
+        ],
+        "injury-date": "2026-12-29",
+        "spots": [
+          "ankle-outer"
+        ],
+        "symptoms": [
+          "swelling",
+          "-bruising"
+        ],
+        "limits": [
+          "walking",
+          "stairs"
+        ],
+        "treatments": [
+          "ice"
+        ],
+        "response": "some"
+      }
+    },
+    "may": {
+      "foot/right/ankle": {
+        "treatments": [
+          "rest"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "elevation",
+      "left ankle is uninjured"
+    ]
+  },
+  {
+    "id": "ho4-f2-conversational",
+    "patient": "sim-f2",
+    "style": "conversational",
+    "text": "She's here for left heel pain that's been going on for about a year. It hurts on the bottom of the heel, worst when she first gets up in the morning. She's on her feet at work and standing makes it worse. She tried shoe inserts and stretching and says neither one helped much. No injury, no numbness.",
+    "expect": {
+      "foot/left/heel": {
+        "onset": "~1 year",
+        "mechanism": "no-injury",
+        "limits": [
+          "standing"
+        ],
+        "sensation": "none-left-foot",
+        "treatments": [
+          "therapy"
+        ],
+        "spots": [
+          "foot-bottom"
+        ]
+      }
+    },
+    "may": {
+      "foot/left/heel": {
+        "spots": [
+          "foot-heel"
+        ],
+        "response": "minimal"
+      }
+    },
+    "check": {},
+    "unread": [
+      "worst when she first gets up in the morning",
+      "on her feet at work",
+      "shoe inserts"
+    ]
+  },
+  {
+    "id": "ho4-f2-formal",
+    "patient": "sim-f2",
+    "style": "formal",
+    "text": "The patient presents with a one-year history of left foot pain located at the plantar heel. She denies any injury. The pain is worse in the morning and after standing for long periods. She denies swelling, bruising, and numbness. Ibuprofen has given minimal relief. She has had no prior foot surgery and no prior problems with this foot.",
+    "expect": {
+      "foot/left/foot": {
+        "onset": "~1 year",
+        "mechanism": "no-injury",
+        "limits": [
+          "standing"
+        ],
+        "symptoms": [
+          "-swelling",
+          "-bruising"
+        ],
+        "sensation": "none-left-foot",
+        "treatments": [
+          "ibuprofen"
+        ],
+        "response": "minimal",
+        "surgery": "no-surgery",
+        "prior": [
+          "none-prior"
+        ]
+      }
+    },
+    "may": {
+      "foot/left/foot": {
+        "spots": [
+          "foot-heel",
+          "foot-bottom"
+        ],
+        "prior": [
+          "-prior-problem"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "worse in the morning"
+    ]
+  },
+  {
+    "id": "ho4-h1-shorthand",
+    "patient": "sim-h1",
+    "style": "shorthand",
+    "text": "R groin pain x3-4 mo. No injury. Worse w/ walking, stairs. Diff putting on socks/shoes. No n/t. Tylenol some relief. No prior hip surg. Seen by PCP last month, no XR done. Father had THR.",
+    "expect": {
+      "hip/right": {
+        "mechanism": "no-injury",
+        "spots": [
+          "hip-groin"
+        ],
+        "limits": [
+          "walking",
+          "stairs",
+          "socks"
+        ],
+        "sensation": "none-right-leg",
+        "treatments": [
+          "tylenol"
+        ],
+        "response": "some",
+        "surgery": "no-surgery",
+        "seen": "other-clinic",
+        "imaging": [
+          "no-imaging"
+        ]
+      }
+    },
+    "may": {
+      "hip/right": {
+        "seen-date": "2026-11"
+      }
+    },
+    "check": {
+      "hip/right": {
+        "onset": "~3 month"
+      }
+    },
+    "unread": [
+      "Father had THR"
+    ]
+  },
+  {
+    "id": "ho4-h1-dictation",
+    "patient": "sim-h1",
+    "style": "dictation",
+    "text": "right hip pain um shes had it for a few months started before thanksgiving pain is in the groin no fall no injury hurts when she walks and its hard to put her socks on um denies numbness and tingling she takes tylenol and gets some relief never had surgery on the hip",
+    "expect": {
+      "hip/right": {
+        "mechanism": "no-injury",
+        "onset": "~? month",
+        "spots": [
+          "hip-groin"
+        ],
+        "limits": [
+          "walking",
+          "socks"
+        ],
+        "sensation": "none-right-leg",
+        "treatments": [
+          "tylenol"
+        ],
+        "response": "some",
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {},
+    "check": {},
+    "unread": [
+      "before thanksgiving"
+    ]
+  },
+  {
+    "id": "ho4-h2-conversational",
+    "patient": "sim-h2",
+    "style": "conversational",
+    "text": "He had his right hip replaced on October 14th and he's doing well. He gets a little sore on the outside of the hip after a long walk. No falls or injuries since surgery. He's been going to physical therapy and it's helping a lot. No numbness or tingling. He just wanted someone to check on it since his clinic is closed.",
+    "expect": {
+      "hip/right": {
+        "mechanism": "after-surgery",
+        "since-surgery": "none-since",
+        "surgery": "had-surgery",
+        "surgery-date": "2026-10-14",
+        "spots": [
+          "hip-outer"
+        ],
+        "treatments": [
+          "therapy"
+        ],
+        "response": "good",
+        "sensation": "none-right-leg"
+      }
+    },
+    "may": {
+      "hip/right": {
+        "limits": [
+          "walking"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "replaced",
+      "after a long walk",
+      "his clinic is closed"
+    ]
+  },
+  {
+    "id": "ho4-h2-dictation",
+    "patient": "sim-h2",
+    "style": "dictation",
+    "text": "follow up left no sorry right total hip replacement surgery date october fourteenth twenty twenty six patient states he is doing well some soreness lateral hip after activity denies falls since surgery walking without a cane at home um he can do stairs still a little stiff in the mornings physical therapy good relief",
+    "expect": {
+      "hip/right": {
+        "mechanism": "after-surgery",
+        "since-surgery": "none-since",
+        "surgery": "had-surgery",
+        "surgery-date": "2026-10-14",
+        "spots": [
+          "hip-outer"
+        ],
+        "limits": [
+          "-stairs"
+        ],
+        "symptoms": [
+          "stiffness"
+        ],
+        "treatments": [
+          "therapy"
+        ],
+        "response": "good"
+      }
+    },
+    "may": {
+      "hip/right": {
+        "limits": [
+          "-walking"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "after activity",
+      "without a cane at home"
+    ]
+  },
+  {
+    "id": "ho4-k1-shorthand",
+    "patient": "sim-k1",
+    "style": "shorthand",
+    "text": "R knee injury 12/27, twisted playing soccer. Medial pain, swelling. Diff w/ stairs + squatting. No locking, no instability. Ice/ibu some relief. No prior inj R knee. No eval yet.",
+    "expect": {
+      "knee/right": {
+        "mechanism": "twist",
+        "details": [
+          "sport"
+        ],
+        "injury-date": "2026-12-27",
+        "spots": [
+          "knee-inner"
+        ],
+        "symptoms": [
+          "swelling",
+          "-catching",
+          "-buckling"
+        ],
+        "limits": [
+          "stairs"
+        ],
+        "treatments": [
+          "ice",
+          "ibuprofen"
+        ],
+        "response": "some",
+        "prior": [
+          "-prior-injury"
+        ],
+        "seen": "not-seen"
+      }
+    },
+    "may": {
+      "knee/right": {
+        "prior": [
+          "none-prior"
+        ],
+        "limits": [
+          "bending"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "squatting"
+    ]
+  },
+  {
+    "id": "ho4-k1-formal",
+    "patient": "sim-k1",
+    "style": "formal",
+    "text": "The patient injured his right knee on Sunday, December 27, when he twisted it during a soccer game. He reports pain along the inside of the knee with swelling. He may have felt a pop. He is able to bear weight but has difficulty with stairs and bending. He denies numbness or tingling. He had surgery on the left knee in 2018; he has had none on the right.",
+    "expect": {
+      "knee/right": {
+        "mechanism": "twist",
+        "details": [
+          "sport"
+        ],
+        "injury-date": "2026-12-27",
+        "spots": [
+          "knee-inner"
+        ],
+        "symptoms": [
+          "swelling"
+        ],
+        "limits": [
+          "-bearing-weight",
+          "stairs",
+          "bending"
+        ],
+        "sensation": "none-right-leg",
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {},
+    "check": {},
+    "unread": [
+      "may have felt a pop",
+      "surgery on the left knee in 2018"
+    ]
+  },
+  {
+    "id": "ho4-k2-conversational",
+    "patient": "sim-k2",
+    "style": "conversational",
+    "text": "Left knee pain for about four months. She doesn't remember injuring it. It's an achy pain in the front of the knee, and it gets stiff if she sits too long. She has trouble getting up from a chair and going down stairs. Heat feels good but she doesn't know if it's really helping. No surgery on that knee.",
+    "expect": {
+      "knee/left": {
+        "onset": "~4 month",
+        "spots": [
+          "knee-front"
+        ],
+        "symptoms": [
+          "stiffness"
+        ],
+        "limits": [
+          "stairs"
+        ],
+        "treatments": [
+          "heat"
+        ],
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "knee/left": {
+        "mechanism": "no-injury",
+        "response": "unsure"
+      }
+    },
+    "check": {},
+    "unread": [
+      "if she sits too long",
+      "getting up from a chair"
+    ]
+  },
+  {
+    "id": "ho4-k2-formal",
+    "patient": "sim-k2",
+    "style": "formal",
+    "text": "The patient presents with left knee pain of four months' duration without injury. Pain is anterior and aching in quality, with associated stiffness. She denies swelling, buckling, and locking. She believes she was told she had arthritis in one knee but does not remember which. The right knee is not painful. She has not tried any medication.",
+    "expect": {
+      "knee/left": {
+        "onset": "~4 month",
+        "mechanism": "no-injury",
+        "spots": [
+          "knee-front"
+        ],
+        "symptoms": [
+          "stiffness",
+          "-swelling",
+          "-buckling",
+          "-catching"
+        ]
+      }
+    },
+    "may": {
+      "knee/left": {
+        "prior": "unsure"
+      }
+    },
+    "check": {
+      "knee/left": {
+        "prior": [
+          "prior-problem"
+        ]
+      }
+    },
+    "unread": [
+      "told she had arthritis in one knee",
+      "right knee is not painful",
+      "has not tried any medication"
+    ]
+  },
+  {
+    "id": "ho4-k3-shorthand",
+    "patient": "sim-k3",
+    "style": "shorthand",
+    "text": "Bilat knee pain, chronic, >10 yrs, R worse. No new injury. Stiff in AM. Walks 1 block. Hx OA both knees. Tylenol + sleeves, some relief. Denies n/t, denies buckling. No surgery. L hand also stiff per pt, not here for that.",
+    "expect": {
+      "knee/both": {
+        "mechanism": "ongoing",
+        "onset": "~10 year",
+        "worse-side": "worse-right",
+        "symptoms": [
+          "stiffness",
+          "-buckling"
+        ],
+        "limits": [
+          "walking"
+        ],
+        "prior": [
+          "prior-problem"
+        ],
+        "treatments": [
+          "tylenol",
+          "brace"
+        ],
+        "response": "some",
+        "sensation": "none-either-leg",
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "knee/both": {
+        "spots": [
+          "one-spot"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "1 block",
+      "L hand also stiff per pt, not here for that"
+    ]
+  },
+  {
+    "id": "ho4-k3-dictation",
+    "patient": "sim-k3",
+    "style": "dictation",
+    "text": "both knees hurt hes had it for years um right is worse than left worse since about october he said its achy all over the knees stiff in the mornings swelling sometimes in the right one he can only walk about a block takes tylenol some relief he had injections a few years ago he says those didnt help no surgery",
+    "expect": {
+      "knee/both": {
+        "onset": "~? year",
+        "worse-side": "worse-right",
+        "spots": [
+          "all-over"
+        ],
+        "symptoms": [
+          "stiffness"
+        ],
+        "limits": [
+          "walking"
+        ],
+        "treatments": [
+          "tylenol",
+          "injection"
+        ],
+        "response": {
+          "tylenol": "some",
+          "injection": "no-relief"
+        },
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "knee/both": {
+        "symptoms": [
+          "swelling"
+        ],
+        "prior": [
+          "prior-problem"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "worse since about october",
+      "about a block",
+      "a few years ago"
+    ]
+  },
+  {
+    "id": "ho4-k4-conversational",
+    "patient": "sim-k4",
+    "style": "conversational",
+    "text": "She slipped on ice yesterday and hurt her left knee and right wrist. The knee hurts on the inside and it's swollen, and she's having a hard time putting weight on it. The wrist hurts when she grips things. She went to urgent care and they did an X-ray of the knee. She's tried ice, Tylenol and ibuprofen, and she says nothing has really helped.",
+    "expect": {
+      "all": {
+        "mechanism": "fall",
+        "details": [
+          "on-ice"
+        ],
+        "injury-date": "2026-12-29",
+        "seen": "urgent-care",
+        "treatments": [
+          "ice",
+          "tylenol",
+          "ibuprofen"
+        ]
+      },
+      "knee/left": {
+        "spots": [
+          "knee-inner"
+        ],
+        "symptoms": [
+          "swelling"
+        ],
+        "limits": [
+          "bearing-weight"
+        ],
+        "imaging": [
+          "xray"
+        ]
+      },
+      "wrist/right": {
+        "limits": [
+          "gripping"
+        ]
+      }
+    },
+    "may": {
+      "all": {
+        "response": "no-relief"
+      },
+      "wrist/right": {
+        "spots": [
+          "one-spot"
+        ]
+      }
+    },
+    "check": {},
+    "unread": []
+  },
+  {
+    "id": "ho4-k4-dictation",
+    "patient": "sim-k4",
+    "style": "dictation",
+    "text": "left knee pain and left wrist no right wrist pain she fell on the ice yesterday december twenty ninth the left knee is medial and swollen she is limping um right wrist hurts on the top and its hard to grip no numbness in either hand or the legs went to urgent care yesterday had xrays of the left knee not sure about the wrist she doesnt have the results with her",
+    "expect": {
+      "all": {
+        "mechanism": "fall",
+        "details": [
+          "on-ice"
+        ],
+        "injury-date": "2026-12-29",
+        "seen": "urgent-care",
+        "seen-date": "2026-12-29"
+      },
+      "knee/left": {
+        "spots": [
+          "knee-inner"
+        ],
+        "symptoms": [
+          "swelling"
+        ],
+        "sensation": "none-either-leg",
+        "imaging": [
+          "xray"
+        ]
+      },
+      "wrist/right": {
+        "spots": [
+          "wrist-back"
+        ],
+        "limits": [
+          "gripping"
+        ],
+        "sensation": "none-either-hand",
+        "imaging": "unsure"
+      }
+    },
+    "may": {
+      "all": {
+        "records": [
+          "nothing-here"
+        ]
+      },
+      "knee/left": {
+        "limits": [
+          "walking"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "she is limping"
+    ]
+  },
+  {
+    "id": "ho4-k5-shorthand",
+    "patient": "sim-k5",
+    "style": "shorthand",
+    "text": "S/p L TKR 11/4. Stiffness + swelling x1 wk, worse in evening. No fall/inj since surg. Using cane. Diff w/ stairs. Denies n/t, calf pain. Ice some relief. Called surgeon 12/22, told to keep Jan appt.",
+    "expect": {
+      "knee/left": {
+        "mechanism": "after-surgery",
+        "since-surgery": "none-since",
+        "surgery": "had-surgery",
+        "surgery-date": "2026-11-04",
+        "onset": "~1 week",
+        "symptoms": [
+          "stiffness",
+          "swelling"
+        ],
+        "limits": [
+          "stairs"
+        ],
+        "sensation": "none-left-leg",
+        "treatments": [
+          "ice"
+        ],
+        "response": "some"
+      }
+    },
+    "may": {
+      "knee/left": {
+        "seen": "surgeon",
+        "seen-date": "2026-12-22",
+        "told": "told to keep Jan appt"
+      }
+    },
+    "check": {},
+    "unread": [
+      "TKR",
+      "worse in evening",
+      "Using cane",
+      "calf pain",
+      "told to keep Jan appt"
+    ]
+  },
+  {
+    "id": "ho4-k5-formal",
+    "patient": "sim-k5",
+    "style": "formal",
+    "text": "The patient had a left knee replacement on November 4, 2026. Over the past week the knee has become stiff, with swelling by the end of the day. She has not fallen. She has difficulty bending the knee and using stairs. She denies fever, redness and drainage. She has been doing home exercises and applying ice; she feels the ice helps a little.",
+    "expect": {
+      "knee/left": {
+        "mechanism": "after-surgery",
+        "surgery": "had-surgery",
+        "surgery-date": "2026-11-04",
+        "onset": "~1 week",
+        "symptoms": [
+          "stiffness",
+          "swelling"
+        ],
+        "limits": [
+          "bending",
+          "stairs"
+        ],
+        "treatments": [
+          "therapy",
+          "ice"
+        ]
+      }
+    },
+    "may": {
+      "knee/left": {
+        "since-surgery": "none-since"
+      }
+    },
+    "check": {
+      "knee/left": {
+        "response": {
+          "ice": "some"
+        }
+      }
+    },
+    "unread": [
+      "replacement",
+      "by the end of the day",
+      "denies fever, redness and drainage"
+    ]
+  },
+  {
+    "id": "ho4-l1-conversational",
+    "patient": "sim-l1",
+    "style": "conversational",
+    "text": "He hurt his low back lifting a couch on Saturday. The pain is worse on the left and goes down his left leg to the calf. He has some tingling in the calf. No symptoms on the right. He can't sit for more than ten minutes. He's using heat and naproxen and getting some relief. He had a back injury in 2021 that got better on its own.",
+    "expect": {
+      "lumbar": {
+        "mechanism": "lift",
+        "injury-date": "2026-12-26",
+        "spots": [
+          "lumbar-left"
+        ],
+        "travels": "left-leg",
+        "sensation": "left-leg",
+        "limits": [
+          "sitting"
+        ],
+        "treatments": [
+          "heat",
+          "naproxen"
+        ],
+        "response": "some",
+        "prior": [
+          "prior-injury"
+        ]
+      }
+    },
+    "may": {},
+    "check": {},
+    "unread": [
+      "to the calf",
+      "more than ten minutes",
+      "in 2021 that got better on its own"
+    ]
+  },
+  {
+    "id": "ho4-l1-formal",
+    "patient": "sim-l1",
+    "style": "formal",
+    "text": "The patient reports acute low back pain that began on December 26, 2026, when he lifted a couch. The pain is left-sided and radiates down the left leg. He reports numbness and tingling in the left leg and tightness in the low back. He denies leg weakness and denies loss of bowel or bladder control. Sitting and bending aggravate the pain. He has had no back surgery.",
+    "expect": {
+      "lumbar": {
+        "mechanism": "lift",
+        "injury-date": "2026-12-26",
+        "spots": [
+          "lumbar-left"
+        ],
+        "travels": "left-leg",
+        "sensation": "left-leg",
+        "symptoms": [
+          "tightness",
+          "-weakness"
+        ],
+        "limits": [
+          "sitting",
+          "bending"
+        ],
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "lumbar": {
+        "onset": "2026-12-26"
+      }
+    },
+    "check": {},
+    "unread": [
+      "denies loss of bowel or bladder control"
+    ]
+  },
+  {
+    "id": "ho4-l2-shorthand",
+    "patient": "sim-l2",
+    "style": "shorthand",
+    "text": "LBP x10 days, no inj. Radiates down both legs, R>L. Tingling both feet. Diff w/ standing, walking. Denies weakness, bowel/bladder changes. Tylenol minimal relief. No hx back pain. Sister has disc problems.",
+    "expect": {
+      "lumbar": {
+        "mechanism": "no-injury",
+        "onset": "~10 day",
+        "travels": "both-legs",
+        "limits": [
+          "standing",
+          "walking"
+        ],
+        "symptoms": [
+          "-weakness"
+        ],
+        "treatments": [
+          "tylenol"
+        ],
+        "response": "minimal",
+        "prior": [
+          "none-prior"
+        ]
+      }
+    },
+    "may": {
+      "lumbar": {
+        "spots": [
+          "one-spot"
+        ],
+        "sensation": "both-legs",
+        "prior": [
+          "-prior-problem"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "R>L",
+      "bowel/bladder changes",
+      "Sister has disc problems"
+    ]
+  },
+  {
+    "id": "ho4-l2-dictation",
+    "patient": "sim-l2",
+    "style": "dictation",
+    "text": "low back pain started about ten days ago no injury um the pain goes down both legs its worse on the right she has tingling in her feet both feet hard to stand at work she takes tylenol it doesnt help much no weakness no bladder or bowel issues never had this before no back surgery",
+    "expect": {
+      "lumbar": {
+        "mechanism": "no-injury",
+        "onset": "~10 day",
+        "travels": "both-legs",
+        "limits": [
+          "standing"
+        ],
+        "symptoms": [
+          "-weakness"
+        ],
+        "treatments": [
+          "tylenol"
+        ],
+        "response": "minimal",
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "lumbar": {
+        "spots": [
+          "one-spot"
+        ],
+        "sensation": "both-legs",
+        "prior": [
+          "none-prior",
+          "-prior-problem"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "its worse on the right",
+      "no bladder or bowel issues"
+    ]
+  },
+  {
+    "id": "ho4-l3-conversational",
+    "patient": "sim-l3",
+    "style": "conversational",
+    "text": "He's had low back pain for over fifteen years, nothing new. It's in the middle of his lower back, achy and stiff. Bending over to put his shoes on is hard. It doesn't go down his legs and he has no numbness. He did physical therapy last year and uses heat, both with some relief. He'd like to talk about what else he can do.",
+    "expect": {
+      "lumbar": {
+        "onset": "~15 year",
+        "spots": [
+          "lumbar-middle"
+        ],
+        "symptoms": [
+          "stiffness"
+        ],
+        "limits": [
+          "bending"
+        ],
+        "travels": "none-either-leg",
+        "sensation": "none-either-leg",
+        "treatments": [
+          "therapy",
+          "heat"
+        ],
+        "response": "some"
+      }
+    },
+    "may": {
+      "lumbar": {
+        "mechanism": "ongoing",
+        "prior": [
+          "prior-problem"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "to put his shoes on",
+      "like to talk about what else he can do"
+    ]
+  },
+  {
+    "id": "ho4-l3-dictation",
+    "patient": "sim-l3",
+    "style": "dictation",
+    "text": "chronic low back pain ten no fifteen plus years no recent injury pain is midline um aching stiffness hard to bend sitting is okay no pain down the legs no numbness no tingling he had therapy in twenty twenty five with some relief he thinks he had an mri somewhere but hes not sure no surgery on the back",
+    "expect": {
+      "lumbar": {
+        "mechanism": "ongoing",
+        "onset": "~15 year",
+        "spots": [
+          "lumbar-middle"
+        ],
+        "symptoms": [
+          "stiffness"
+        ],
+        "limits": [
+          "bending",
+          "-sitting"
+        ],
+        "travels": "none-either-leg",
+        "sensation": "none-either-leg",
+        "treatments": [
+          "therapy"
+        ],
+        "response": "some",
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "lumbar": {
+        "mechanism": "no-injury",
+        "prior": [
+          "prior-problem"
+        ],
+        "imaging": "unsure",
+        "seen": "other-clinic"
+      }
+    },
+    "check": {},
+    "unread": [
+      "an mri somewhere"
+    ]
+  },
+  {
+    "id": "ho4-n1-shorthand",
+    "patient": "sim-n1",
+    "style": "shorthand",
+    "text": "Neck stiffness, unsure when started, no injury. Both sides. Worse w/ turning head, esp driving. No HA, no n/t in arms, no weakness. Stretching some relief. No prior tx or eval. No neck surg.",
+    "expect": {
+      "cervical": {
+        "mechanism": "no-injury",
+        "onset": "unsure",
+        "symptoms": [
+          "stiffness",
+          "-headache",
+          "-weakness"
+        ],
+        "limits": [
+          "turning-head"
+        ],
+        "sensation": "none-either-arm",
+        "treatments": [
+          "therapy"
+        ],
+        "response": "some",
+        "seen": "not-seen",
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "cervical": {
+        "spots": [
+          "cervical-left",
+          "cervical-right"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "driving",
+      "No prior tx"
+    ]
+  },
+  {
+    "id": "ho4-n1-formal",
+    "patient": "sim-n1",
+    "style": "formal",
+    "text": "The patient reports a stiff neck of uncertain duration. He denies injury. He has difficulty turning his head to either side and has no trouble looking up or down. He denies pain radiating into the arms, numbness, tingling, and headaches. Stretching provides some relief. He has never had neck problems before.",
+    "expect": {
+      "cervical": {
+        "mechanism": "no-injury",
+        "onset": "unsure",
+        "symptoms": [
+          "stiffness",
+          "-headache"
+        ],
+        "limits": [
+          "turning-head",
+          "-looking"
+        ],
+        "travels": "none-either-arm",
+        "sensation": "none-either-arm",
+        "treatments": [
+          "therapy"
+        ],
+        "response": "some",
+        "prior": [
+          "none-prior"
+        ]
+      }
+    },
+    "may": {
+      "cervical": {
+        "prior": [
+          "-prior-problem"
+        ]
+      }
+    },
+    "check": {},
+    "unread": []
+  },
+  {
+    "id": "ho4-s1-conversational",
+    "patient": "sim-s1",
+    "style": "conversational",
+    "text": "Her right shoulder has been hurting for about two months. She didn't injure it. It hurts on the outside of the shoulder when she reaches overhead, and it wakes her up at night. Her left shoulder did the same thing a few years back and got better. She takes ibuprofen, which gives some relief. No numbness or tingling.",
+    "expect": {
+      "shoulder/right": {
+        "mechanism": "no-injury",
+        "onset": "~2 month",
+        "spots": [
+          "shoulder-outer"
+        ],
+        "limits": [
+          "raising-arm"
+        ],
+        "treatments": [
+          "ibuprofen"
+        ],
+        "response": "some",
+        "sensation": "none-right-arm"
+      }
+    },
+    "may": {},
+    "check": {},
+    "unread": [
+      "wakes her up at night",
+      "left shoulder did the same thing a few years back"
+    ]
+  },
+  {
+    "id": "ho4-s1-formal",
+    "patient": "sim-s1",
+    "style": "formal",
+    "text": "The patient presents with right shoulder pain of approximately two months' duration. Onset was gradual, and she denies trauma. Pain is located over the lateral shoulder and is aggravated by overhead activity and by lying on the right side. She denies weakness, stiffness, neck pain and paresthesias. She takes ibuprofen with some relief. She has had no prior injury or surgery to this shoulder.",
+    "expect": {
+      "shoulder/right": {
+        "mechanism": "no-injury",
+        "onset": "~2 month",
+        "spots": [
+          "shoulder-outer"
+        ],
+        "limits": [
+          "raising-arm",
+          "lying-on-it"
+        ],
+        "symptoms": [
+          "-weakness",
+          "-stiffness",
+          "-neck-symptoms"
+        ],
+        "sensation": "none-right-arm",
+        "treatments": [
+          "ibuprofen"
+        ],
+        "response": "some",
+        "prior": [
+          "-prior-injury"
+        ],
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "shoulder/right": {
+        "prior": [
+          "none-prior"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "Onset was gradual"
+    ]
+  },
+  {
+    "id": "ho4-s2-shorthand",
+    "patient": "sim-s2",
+    "style": "shorthand",
+    "text": "R shoulder pain since early Nov, lifted suitcase. Here to go over MRI from 12/8, done at outside ortho. Pain top/front. Some catching. Can't sleep on R side. Tylenol some relief. No n/t. Did not bring disc.",
+    "expect": {
+      "shoulder/right": {
+        "mechanism": "lift",
+        "injury-date": "2026-11",
+        "spots": [
+          "shoulder-top",
+          "shoulder-front"
+        ],
+        "symptoms": [
+          "catching"
+        ],
+        "limits": [
+          "lying-on-it"
+        ],
+        "treatments": [
+          "tylenol"
+        ],
+        "response": "some",
+        "sensation": "none-right-arm",
+        "seen": "other-clinic",
+        "imaging": [
+          "mri"
+        ]
+      }
+    },
+    "may": {
+      "shoulder/right": {
+        "onset": "2026-11",
+        "seen-date": "2026-12-08",
+        "records": [
+          "nothing-here"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "Here to go over MRI",
+      "suitcase"
+    ]
+  },
+  {
+    "id": "ho4-s2-dictation",
+    "patient": "sim-s2",
+    "style": "dictation",
+    "text": "right shoulder pain she hurt it lifting a suitcase out of the car um beginning of november pain is in the front and on top catches sometimes hard to raise her arm she saw another orthopedic office december eighth they ordered an mri and she had it done but nobody told her the results tylenol with some relief no previous shoulder problems",
+    "expect": {
+      "shoulder/right": {
+        "mechanism": "lift",
+        "injury-date": "2026-11",
+        "spots": [
+          "shoulder-front",
+          "shoulder-top"
+        ],
+        "symptoms": [
+          "catching"
+        ],
+        "limits": [
+          "raising-arm"
+        ],
+        "seen": "other-clinic",
+        "seen-date": "2026-12-08",
+        "imaging": [
+          "mri"
+        ],
+        "treatments": [
+          "tylenol"
+        ],
+        "response": "some",
+        "prior": [
+          "none-prior"
+        ]
+      }
+    },
+    "may": {
+      "shoulder/right": {
+        "prior": [
+          "-prior-problem"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "nobody told her the results"
+    ]
+  },
+  {
+    "id": "ho4-s3-conversational",
+    "patient": "sim-s3",
+    "style": "conversational",
+    "text": "He dislocated his right shoulder on Monday playing basketball. It went back in by itself. It's happened twice before, in 2024 and 2025. Right now it's sore in the front and feels loose, and he's nervous about lifting his arm. He had some tingling right after but it went away. He's wearing a sling and that gives him some relief.",
+    "expect": {
+      "shoulder/right": {
+        "spots": [
+          "shoulder-front"
+        ],
+        "symptoms": [
+          "loose"
+        ],
+        "prior": [
+          "prior-injury"
+        ],
+        "treatments": [
+          "brace"
+        ],
+        "response": "some"
+      }
+    },
+    "may": {
+      "shoulder/right": {
+        "mechanism": "other-injury",
+        "details": [
+          "sport"
+        ],
+        "injury-date": "2026-12-28",
+        "onset": "2026-12-28",
+        "limits": [
+          "raising-arm"
+        ],
+        "prior": [
+          "prior-problem"
+        ]
+      }
+    },
+    "check": {
+      "shoulder/right": {
+        "sensation": "right-arm"
+      }
+    },
+    "unread": [
+      "dislocated",
+      "went back in by itself",
+      "in 2024 and 2025"
+    ]
+  },
+  {
+    "id": "ho4-s3-dictation",
+    "patient": "sim-s3",
+    "style": "dictation",
+    "text": "right shoulder popped out monday the twenty eighth he was reaching for a rebound in basketball it popped back in on its own um front of the shoulder is sore no swelling no numbness or tingling right now feels unstable he cant lift the arm all the way up this is the third time no surgery hes using an old sling",
+    "expect": {
+      "shoulder/right": {
+        "spots": [
+          "shoulder-front"
+        ],
+        "symptoms": [
+          "-swelling",
+          "loose"
+        ],
+        "sensation": "none-right-arm",
+        "limits": [
+          "raising-arm"
+        ],
+        "surgery": "no-surgery",
+        "treatments": [
+          "brace"
+        ]
+      }
+    },
+    "may": {
+      "shoulder/right": {
+        "mechanism": "lift",
+        "details": [
+          "sport"
+        ],
+        "injury-date": "2026-12-28",
+        "onset": "2026-12-28",
+        "prior": [
+          "prior-injury",
+          "prior-problem"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "popped out",
+      "popped back in on its own",
+      "this is the third time"
+    ]
+  },
+  {
+    "id": "ho4-s4-shorthand",
+    "patient": "sim-s4",
+    "style": "shorthand",
+    "text": "R shoulder pain, schedule says L but pt confirms R. Started 12/27 after painting ceiling. Posterior. Tingling R arm into hand. Diff carrying. Heat + ibu some relief. Denies injury. No prior shoulder surg. ?neck involvement, neck stiff last wk.",
+    "expect": {
+      "shoulder/right": {
+        "onset": "2026-12-27",
+        "spots": [
+          "shoulder-back"
+        ],
+        "sensation": "right-arm",
+        "limits": [
+          "carrying"
+        ],
+        "treatments": [
+          "heat",
+          "ibuprofen"
+        ],
+        "response": "some",
+        "surgery": "no-surgery",
+        "mechanism": "no-injury"
+      }
+    },
+    "may": {
+      "shoulder/right": {
+        "mechanism": "overuse"
+      }
+    },
+    "check": {
+      "shoulder/right": {
+        "symptoms": [
+          "neck-symptoms"
+        ]
+      }
+    },
+    "unread": [
+      "schedule says L",
+      "painting ceiling",
+      "into hand"
+    ]
+  },
+  {
+    "id": "ho4-s4-formal",
+    "patient": "sim-s4",
+    "style": "formal",
+    "text": "The patient reports right shoulder pain. The appointment was scheduled for the left shoulder, which the patient states is an error. Symptoms began on December 27, 2026, after he painted a ceiling. Pain is in the back of the shoulder. He reports tingling down the right arm and denies weakness. Lifting and carrying are difficult. Ibuprofen and heat have provided some relief.",
+    "expect": {
+      "shoulder/right": {
+        "onset": "2026-12-27",
+        "spots": [
+          "shoulder-back"
+        ],
+        "sensation": "right-arm",
+        "symptoms": [
+          "-weakness"
+        ],
+        "limits": [
+          "carrying"
+        ],
+        "treatments": [
+          "ibuprofen",
+          "heat"
+        ],
+        "response": "some"
+      }
+    },
+    "may": {
+      "shoulder/right": {
+        "mechanism": "overuse",
+        "injury-date": "2026-12-27"
+      }
+    },
+    "check": {},
+    "unread": [
+      "scheduled for the left shoulder",
+      "painted a ceiling"
+    ]
+  },
+  {
+    "id": "ho4-w1-conversational",
+    "patient": "sim-w1",
+    "style": "conversational",
+    "text": "She tripped on a curb on Christmas Eve while she was out of town and landed on her right wrist. She went to the ER there, they took X-rays and told her it wasn't broken. It's still painful on the thumb side with some swelling and bruising. She has trouble gripping. She's wearing the splint they gave her and it gives some relief. She broke her left wrist as a kid.",
+    "expect": {
+      "wrist/right": {
+        "mechanism": "fall",
+        "details": [
+          "tripped"
+        ],
+        "injury-date": "2026-12-24",
+        "seen": "emergency",
+        "imaging": [
+          "xray"
+        ],
+        "spots": [
+          "wrist-thumb"
+        ],
+        "symptoms": [
+          "swelling",
+          "bruising"
+        ],
+        "limits": [
+          "gripping"
+        ],
+        "treatments": [
+          "brace"
+        ],
+        "response": "some"
+      }
+    },
+    "may": {
+      "wrist/right": {
+        "seen-date": "2026-12-24",
+        "told": "it wasn't broken"
+      }
+    },
+    "check": {},
+    "unread": [
+      "out of town",
+      "told her it wasn't broken",
+      "broke her left wrist as a kid"
+    ]
+  },
+  {
+    "id": "ho4-w1-formal",
+    "patient": "sim-w1",
+    "style": "formal",
+    "text": "The patient fell on December 24, 2026, after tripping on a curb, and injured her right wrist. She was evaluated in an emergency department the same day. X-rays were reportedly negative. She reports pain on the radial side of the wrist, swelling, and difficulty with gripping and lifting. She denies numbness or tingling. She has used a splint and ice with some relief. She does not have the report or the images.",
+    "expect": {
+      "wrist/right": {
+        "mechanism": "fall",
+        "details": [
+          "tripped"
+        ],
+        "injury-date": "2026-12-24",
+        "seen": "emergency",
+        "seen-date": "2026-12-24",
+        "imaging": [
+          "xray"
+        ],
+        "records": [
+          "nothing-here"
+        ],
+        "spots": [
+          "wrist-thumb"
+        ],
+        "symptoms": [
+          "swelling"
+        ],
+        "limits": [
+          "gripping",
+          "lifting"
+        ],
+        "sensation": "none-right-hand",
+        "treatments": [
+          "brace",
+          "ice"
+        ],
+        "response": "some"
+      }
+    },
+    "may": {
+      "wrist/right": {
+        "told": "X-rays were reportedly negative"
+      }
+    },
+    "check": {},
+    "unread": [
+      "reportedly negative"
+    ]
+  },
+  {
+    "id": "ho4-w2-shorthand",
+    "patient": "sim-w2",
+    "style": "shorthand",
+    "text": "L hand numbness/tingling x6 wks, thumb, index, middle. Worse at night. Dropping things. No injury, no neck pain. Wrist brace at night some relief. No prior surg. Possible CTS per pt. R hand occasionally, mild.",
+    "expect": {
+      "hand/left": {
+        "mechanism": "no-injury",
+        "onset": "~6 week",
+        "limits": [
+          "holding"
+        ],
+        "treatments": [
+          "brace"
+        ],
+        "response": "some",
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "hand/left": {
+        "sensation": "left-hand",
+        "spots": [
+          "hand-thumb",
+          "hand-index",
+          "hand-middle"
+        ]
+      }
+    },
+    "check": {
+      "hand/left": {
+        "sensation": "both-hands"
+      }
+    },
+    "unread": [
+      "Worse at night",
+      "no neck pain",
+      "Possible CTS per pt"
+    ]
+  },
+  {
+    "id": "ho4-w2-dictation",
+    "patient": "sim-w2",
+    "style": "dictation",
+    "text": "left hand numbness about six weeks um its in the thumb index and middle fingers wakes her up at night no injury she has trouble holding things she dropped a cup yesterday no swelling she wears a wrist brace to bed some relief the right hand is fine she hasnt seen anyone else for this",
+    "expect": {
+      "hand/left": {
+        "mechanism": "no-injury",
+        "onset": "~6 week",
+        "sensation": "left-hand",
+        "limits": [
+          "holding"
+        ],
+        "symptoms": [
+          "-swelling"
+        ],
+        "treatments": [
+          "brace"
+        ],
+        "response": "some",
+        "seen": "not-seen"
+      }
+    },
+    "may": {
+      "hand/left": {
+        "spots": [
+          "hand-thumb",
+          "hand-index",
+          "hand-middle"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "wakes her up at night",
+      "the right hand is fine"
+    ]
+  },
+  {
+    "id": "ho4-w3-conversational",
+    "patient": "sim-w3",
+    "style": "conversational",
+    "text": "He jammed his right ring finger playing basketball yesterday. It's swollen and bruised around the middle joint, and he can't bend it all the way. Mom says they put ice on it and taped it to the finger next to it, and that gave him some relief. No numbness. He's never hurt that finger before.",
+    "expect": {
+      "hand/right/ring finger": {
+        "mechanism": "hit",
+        "details": [
+          "sport"
+        ],
+        "injury-date": "2026-12-29",
+        "symptoms": [
+          "swelling",
+          "bruising"
+        ],
+        "limits": [
+          "bending-finger"
+        ],
+        "treatments": [
+          "ice"
+        ],
+        "response": "some",
+        "sensation": "none-right-hand",
+        "prior": [
+          "-prior-injury"
+        ]
+      }
+    },
+    "may": {
+      "hand/right/ring finger": {
+        "mechanism": "jammed",
+        "spots": [
+          "hand-ring"
+        ],
+        "treatments": [
+          "brace"
+        ],
+        "prior": [
+          "none-prior"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "around the middle joint",
+      "Mom says"
+    ]
+  },
+  {
+    "id": "ho4-w3-dictation",
+    "patient": "sim-w3",
+    "style": "dictation",
+    "text": "right ring finger injury yesterday at basketball the ball hit the tip of his finger um swelling and bruising its painful to bend and grip no numbness or tingling ice some relief no other treatment hes here with his mother he is right handed no previous injury to the hand",
+    "expect": {
+      "hand/right/ring finger": {
+        "mechanism": "hit",
+        "details": [
+          "sport"
+        ],
+        "injury-date": "2026-12-29",
+        "symptoms": [
+          "swelling",
+          "bruising"
+        ],
+        "limits": [
+          "bending-finger",
+          "gripping"
+        ],
+        "sensation": "none-right-hand",
+        "treatments": [
+          "ice"
+        ],
+        "response": "some",
+        "prior": [
+          "-prior-injury"
+        ]
+      }
+    },
+    "may": {
+      "hand/right/ring finger": {
+        "spots": [
+          "hand-ring"
+        ],
+        "prior": [
+          "none-prior"
+        ]
+      }
+    },
+    "check": {},
+    "unread": [
+      "hes here with his mother",
+      "he is right handed"
+    ]
+  },
+  {
+    "id": "ho4-w4-shorthand",
+    "patient": "sim-w4",
+    "style": "shorthand",
+    "text": "L wrist pain since Sun 12/27. Dorsal, bruised. Pt prefers not to say how it happened. Pain w/ typing. ROM ok, no swelling. Denies n/t. Ice some relief. No prior wrist inj.",
+    "expect": {
+      "wrist/left": {
+        "mechanism": "declined",
+        "onset": "2026-12-27",
+        "spots": [
+          "wrist-back"
+        ],
+        "symptoms": [
+          "bruising",
+          "-swelling"
+        ],
+        "limits": [
+          "typing"
+        ],
+        "sensation": "none-left-hand",
+        "treatments": [
+          "ice"
+        ],
+        "response": "some",
+        "prior": [
+          "-prior-injury"
+        ]
+      }
+    },
+    "may": {
+      "wrist/left": {
+        "injury-date": "2026-12-27",
+        "symptoms": [
+          "-stiffness"
+        ],
+        "prior": [
+          "none-prior"
+        ]
+      }
+    },
+    "check": {},
+    "unread": []
+  },
+  {
+    "id": "ho4-w4-formal",
+    "patient": "sim-w4",
+    "style": "formal",
+    "text": "The patient presents with left wrist pain that began on December 27, 2026. When asked about the cause, the patient declined to answer. The pain is over the back of the wrist, and there is bruising. Typing and lifting are difficult. The patient denies numbness or tingling in the hand. Ice has provided some relief. The patient has not had prior surgery on the wrist.",
+    "expect": {
+      "wrist/left": {
+        "mechanism": "declined",
+        "onset": "2026-12-27",
+        "spots": [
+          "wrist-back"
+        ],
+        "symptoms": [
+          "bruising"
+        ],
+        "limits": [
+          "typing",
+          "lifting"
+        ],
+        "sensation": "none-left-hand",
+        "treatments": [
+          "ice"
+        ],
+        "response": "some",
+        "surgery": "no-surgery"
+      }
+    },
+    "may": {
+      "wrist/left": {
+        "injury-date": "2026-12-27"
+      }
+    },
+    "check": {},
+    "unread": []
+  }
+]
