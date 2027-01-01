@@ -232,6 +232,14 @@ describe("lessons from texts that were new to the reader", () => {
     ["LBP. Neg n/t BLE.", ["Low back", "sensation:none-either-leg"]],
     ["neck is stiff nothing happened its hard to turn his head", ["Neck", "symptoms:stiffness", "mechanism:no-injury", "limits:turning-head"]],
     ["low back pain radiating down the left leg to the calf", ["Low back", "travels:left-leg"]],
+    ["The appointment says left shoulder, but he told me it's the right.", ["Right shoulder"]],
+    ["Left knee pain. He's not up for surgery.", ["Left knee", "spots:one-spot"]],
+    ["Left knee pain. Considering an injection.", ["Left knee", "spots:one-spot"]],
+    ["It's not her shoulder, it's her neck. Neck pain.", ["Neck", "spots:one-spot"]],
+    ["Groin pain on the right. Left hip was replaced in 2018 and is fine.", ["Right hip", "spots:hip-groin"]],
+    ["right ring finger pain at the middle joint", ["Right ring finger", "spots:one-spot"]],
+    ["low back pain stiff in the morning his wife has the list of his pills", ["Low back", "spots:one-spot", "symptoms:stiffness"]],
+    ["low back pain he did therapy last year", ["Low back", "spots:one-spot"]],
     ["left knee pain hasnt been seen anywhere", ["Left knee", "spots:one-spot", "seen:not-seen"]],
   ])("%s", (text, expected) => {
     expect(read(text).sort()).toEqual([...expected].sort());

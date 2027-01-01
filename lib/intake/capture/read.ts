@@ -178,6 +178,7 @@ interface Mention extends Span {
   area?: string;
   strong: boolean;
   denied?: boolean;
+  several?: boolean;
   fine?: boolean; // nothing is wrong with it
   plain?: boolean; // named with a side, and nothing explains why
   key?: string;
@@ -262,7 +263,7 @@ function read(original: string, today: string, before: Before): Draft {
   scan("state", `(?:${DONT_KNOW}|unsure(?: of| about)?|unclear|unknown) (?:exactly |the exact |exact |of )*(?:when(?: exactly)?(?: (?:it|this|the pain|the \\w+|they|symptoms|that|\\w+ \\w+))?(?: (?:all|first|really|actually))?(?: (?:start(?:ed)?|began|happened|came on))?|onset|start date)`, (m) => (/^(?:is |was )?(?:recall|remember|know|say|tell|sure|certain)/.test(m[0].trim()) ? null : { q: "onset", option: "unsure" }));
   scan("state", `(?:${DONT_KNOW}|unsure|unclear) (?:how|what)(?: (?:it|this|exactly|she|he|they|happened|the \\w+|did it))*(?: (?:happened|started|occurred|hurt it|did|did it|caused it))?`, (m) => (/^(?:is |was )?(?:recall|remember|know|say|tell|sure|certain)/.test(m[0].trim()) ? null : { q: "mechanism", option: "unsure" }));
   scan("cue", "nothing else|no other (?:complaints?|concerns?|symptoms?|injuries|issues|problems)|(?:no|denies) (?:known )?(?:drug |medication )?allergies");
-  scan("avoid", "allerg(?:y|ic)(?: to)?|intoleran\\w+(?: to)?|can't take|cannot take|(?:is |was )?not (?:currently )?(?:taking|using)|(?:isn't|hasn't been|has not been|wasn't) (?:taking|using)|ask(?:s|ed|ing)? (?:about|for|if)|want(?:s|ed|ing)?(?: to)?|would like(?: to)?|interested in|wonder(?:s|ing)?(?: if| about)?|hop(?:es?|ing) (?:for|to)|request(?:s|ing|ed)?|refills?(?: of| on)?|plans? to|will try|going to (?:try|start)|afraid of|worried (?:about|that|it)|worries|concerned(?: about| that| it)?|recommend(?:ed|s)?|told (?:to|her to|him to|them to)|advised(?: to)?|suggested|thinking about|thinks about|ran out of|stopped taking because|avoids?|offered|declined|prescribed|scheduled for|waiting (?:for|on)|supposed to");
+  scan("avoid", "allerg(?:y|ic)(?: to)?|intoleran\\w+(?: to)?|can't take|cannot take|(?:is |was )?not (?:currently )?(?:taking|using)|(?:isn't|hasn't been|has not been|wasn't) (?:taking|using)|ask(?:s|ed|ing)? (?:about|for|if)|want(?:s|ed|ing)?(?: to)?|would like(?: to)?|interested in|wonder(?:s|ing)?(?: if| about)?|hop(?:es?|ing) (?:for|to)|request(?:s|ing|ed)?|refills?(?: of| on)?|plans? to|will try|going to (?:try|start)|afraid of|worried (?:about|that|it)|worries|concerned(?: about| that| it)?|recommend(?:ed|s)?|told (?:to|her to|him to|them to)|advised(?: to)?|suggested|thinking (?:about|of)|consider(?:s|ing|ed)?|discuss(?:es|ing|ed)?|open to|due for|talk(?:s|ed|ing)? about|hesitant about|curious about|thinks about|ran out of|stopped taking because|avoids?|offered|declined|prescribed|scheduled for|waiting (?:for|on)|supposed to");
 
   // Surgery
   scan("state", "(?:declin(?:es?|ed)|refus(?:es?|ed)|prefers? not|would rather not|won't) (?:to )?(?:say|discuss|answer|talk about|share)[a-z ]{0,24}? (?:surgery|surgeries|surgical history|sx)", { q: "surgery", option: "declined" });
@@ -362,7 +363,7 @@ function read(original: string, today: string, before: Before): Draft {
   // How it happened
   const fallGround = "(?:on|onto|in) (?:the |some |a |a patch of |patch of |black |wet )*(?:ice|icy \\w+)";
   const injury = (option: string, pattern: string, extra: Partial<Hit> = {}) => scan("injury", pattern, { q: "mechanism", option, ...extra });
-  for (const m of text.matchAll(/\b(?:fell (?:asleep|behind|ill|apart)|falls? (?:asleep|risk)|slipped (?:disc|disk)|hit or miss|left (?:the|work|her|his|their|it|at|for|early|home|off|over|untreated|alone)\b(?! (?:knee|hip|shoulder|wrist|hand|foot|ankle|elbow|leg|arm))|right (?:now|away|after|before|when|as|there|handed|hand dominant|at the|back)|all right|(?:left|right|r|l)[- ]?(?:hand)?(?:ed|[- ]dom(?:inant)?)|(?:left|right|r|l)[- ]handed|dominant hand(?: is)?(?: the)? (?:left|right)|rhd|lhd|hit (?:his|her|their|the)? ?(?:head|limit))\b/g)) {
+  for (const m of text.matchAll(/\b(?:fell (?:asleep|behind|ill|apart)|falls? (?:asleep|risk)|(?:in|since|during|early|late|last|this) (?:the )?fall(?= *(?:[.,;]|$|season|of\b))|slipped (?:disc|disk)|hit or miss|left (?:the|work|her|his|their|it|at|for|early|home|off|over|untreated|alone)\b(?! (?:knee|hip|shoulder|wrist|hand|foot|ankle|elbow|leg|arm))|right (?:now|away|after|before|when|as|there|handed|hand dominant|at the|back)|all right|(?:left|right|r|l)[- ]?(?:hand)?(?:ed|[- ]dom(?:inant)?)|(?:left|right|r|l)[- ]handed|dominant hand(?: is)?(?: the)? (?:left|right)|rhd|lhd|hit (?:his|her|their|the)? ?(?:head|limit))\b/g)) {
     if (!isFree(m.index, m.index + m[0].length)) continue;
     if (/^hit/.test(m[0]) && !/limit|miss/.test(m[0])) continue;
     hits.push({ kind: "cue", from: m.index, to: m.index + m[0].length, word: m[0], groups: [] });
@@ -380,6 +381,7 @@ function read(original: string, today: string, before: Before): Draft {
   injury("overuse", "overuse|repetitive(?: \\w+)?|repeated use|overdid it", { ask: "Was this what started it?" });
   injury("overuse", "(?:after |from |while )?(?:painting|raking|shoveling|gardening|yard ?work|typing all day|running more)(?: (?:a|the|his|her|their) \\w+)?", { ask: "Was this what started it?" });
   injury("other-injury", "dislocated|popped out|came out(?: of (?:the )?(?:socket|place))?", { ask: "How it was injured is not clear" });
+  injury("other-injury", "(?:stepped|stepping) (?:in|into|wrong|off|on)(?: (?:a|the|an))?|landed wrong|came down wrong|moved (?:it )?wrong", { ask: "How it was injured is not clear" });
   injury("other-injury", "(?:sprain(?:ed)?|strain(?:ed)?|inj(?:ury|ured)?|got hurt|hurt (?:it|his|her|their|the|my)\\b)", { ask: "How it was injured is not clear" });
   scan("pick", fallGround, { q: "details", option: "on-ice" });
   scan("pick", "(?:down|on|off)(?: of)? (?:the |some |a few |a flight of |his |her |their |\\d |two |three )*(?:stairs|steps|staircase)|down (?:\\d|two|three|four|five|a few) (?:stairs|steps)", (m) => (hits.some((h) => h.option === "fall" && h.to <= m.index! && m.index! - h.to < 25) ? { q: "details", option: "stairs-fall" } : null));
@@ -446,20 +448,27 @@ function read(original: string, today: string, before: Before): Draft {
     const hurt = /\b(?:twist(?:ed)?|hurt|injured|sprained|jammed|stubbed|rolled|tweaked|dislocated|strained|smashed|crushed|bumped|banged|hit|inj)(?: (?:the|his|her|their|a|my))?(?: (?:back|front|top|side|end|tip) of (?:the|his|her|their))? *$/.test(unsaid(text.slice(0, from)));
     const idle = /^ (?:stayed |was |got )?(?:planted|caught|stuck|out\b)/.test(text.slice(to));
     const own = clause.to - clause.from > 90 ? text.slice(Math.max(clause.from, from - 30), Math.min(clause.to, to + 30)) : text.slice(clause.from, clause.to);
-    const fine = /^ (?:is |are |was |feels? |seems? )?(?:totally |completely |just |perfectly |doing )?(?:fine|ok|okay|good|normal|unaffected|great|unremarkable|not (?:bothering|involved|affected|hurting|a problem|the problem))\b/.test(text.slice(to));
+    const fine = /^(?: ?[:=-])? (?:sensation |feeling |strength |motion |rom |pulses? )?(?:is |are |was |feels? |seems? )?(?:totally |completely |just |perfectly |doing )?(?:fine|ok|okay|good|normal|unaffected|great|unremarkable|intact|not (?:bothering|involved|affected|hurting|a problem|the problem))\b/.test(text.slice(to));
     const past = fine || Boolean(side) && (FINE.test(own) || (OLD.test(own) && !/\b(?:pain|hurts|sore)\b/.test(own)));
     const last = mentions.at(-1);
     const joined = Boolean(last?.strong) && /^ ?(?:,|\+|&|and|also|as well as|plus|the|his|her|their| )*$/.test(between(last!.to, from));
-    const denied = /^ (?:isn't|is not|aren't|are not|not|wasn't|doesn't|does not) (?:\w+ )?(?:swollen|swelling|sore|painful|tender|hurt|hurting|stiff|bruised|red|warm|involved|affected|bother\w*)\b/.test(text.slice(to)) || /\b(?:no|den(?:y|ies|ied|ying)|without|negative for)(?: (?:any|other|associated|prior|previous|new|significant|pain|numbness|tingling|swelling|weakness|symptoms|problems|issues|injury|trauma|in|of|with|to|the|his|her|their|or|and|either))* *$/.test(text.slice(clause.from, from));
+    const denied = /^ (?:isn't|is not|aren't|are not|not|wasn't|doesn't|does not) (?:\w+ )?(?:swollen|swelling|sore|painful|tender|hurt|hurting|stiff|bruised|red|warm|involved|affected|bother\w*)\b/.test(text.slice(to)) || /\b(?:no|not|isn't|rather than|instead of|den(?:y|ies|ied|ying)|without|negative for)(?: (?:any|other|associated|prior|previous|new|significant|pain|numbness|tingling|swelling|weakness|symptoms|problems|issues|injury|trauma|in|of|with|to|the|his|her|their|or|and|either))* *$/.test(text.slice(clause.from, from));
     const reached = /\b(?:radiat\w+|shoot\w*|goes|going|runs?|travel\w*|spread\w*|extend\w*|refer\w*)(?: \w+){0,2} $/.test(text.slice(0, from));
     // "His neck was stiff first": over, or only how it began
     const began = /^ (?:(?:was|were|had been) )?\w+(?: \w+)? (?:prior to|first|at first|before|earlier|initially|too at first)\b/.test(text.slice(to));
     const here = /\b(?:here|in|come|comes|came|visit|appointment) (?:\w+ )?(?:for|about|because of) (?:the |his |her |their )?$/.test(text.slice(0, from));
     const itIs = Boolean(one) && /\b(?:it'?s|it is|is)(?: (?:mostly|mainly|really|just|actually|definitely|only))? (?:the |his |her |their )?$/.test(text.slice(0, from)) && !fine;
     const shown = here || itIs || /^,? (?:that )?(?:she|he|they) (?:just |also )?(?:stubbed|hit|jammed|hurt|twisted|rolled|injured|bumped|banged|smashed|sprained|broke|landed on)\b/.test(text.slice(to)) || (Boolean(one) && /\b(?:slipped|fell|tripped|crashed|rear-ended|accident|went down)\b[^.;]{0,34}$/.test(text.slice(0, from)) && !/\b(?:on|onto|against) (?:the |his |her |their )?$/.test(text.slice(0, from))) || /^,? (?:too|as well)\b/.test(text.slice(to)) || /^,? (?:looked at|checked|evaluated|examined|seen)/.test(text.slice(to)) && /\b(?:wants?|would like|needs?|have|get|asks?)\b/.test(text.slice(clause.from, from));
-    const strong = !began && !denied && !reached && !OTHER_NAMES.some(([n]) => n === name) && !landing && !idle && !past && (joined || hurt || starts || shown || new RegExp(`\\b${COMPLAINT}\\b`).test(near));
+    const other = OTHER_NAMES.some(([n]) => n === name) && !/groin|kneecap|patella|achilles/.test(name);
+    const strong = !began && !denied && !reached && !other && !landing && !idle && !past && (joined || hurt || starts || shown || new RegExp(`\\b${COMPLAINT}\\b`).test(near));
     mentions.push({ region, side, area, from, to, strong, denied, fine, plain: !strong && Boolean(side) && region.sided && !began && !denied && !reached && !landing && !idle && !past });
   }
+  // "Thumb, index and middle finger" is the hand, and not one finger of it.
+  mentions.forEach((m, i) => {
+    const next = mentions[i + 1];
+    if (next && m.region.id === "hand" && next.region.id === "hand" && m.area && next.area && m.area !== next.area && /^(?: ?(?:,|\/|and|&|\+) ?)+(?:the )?$|^ $/.test(between(m.to, next.from))) m.several = next.several = true;
+  });
+  for (const m of mentions) if (m.several || (m.region.id === "hand" && m.area && /\b(?:thumb|index|middle|ring|little|pinky|small)(?: finger)?(?: ?,| and| ?\/| ?&| ?\+)* $/.test(text.slice(0, m.from)))) delete m.area;
   // "Left knee and uh right wrist hurts" names both.
   mentions.forEach((m, i) => {
     const next = mentions[i + 1];
@@ -1286,7 +1295,7 @@ const verb = /^(?:hit|struck|bump|bang|jam|stub|smash|twist|roll|sprain|hurt|inj
   const unused = hits.filter((h) => !["cue", "avoid", "pain", "neg"].includes(h.kind) && !proposals.some((p) => p.from < h.to && h.from < p.to) && !proposals.some((p) => p.question === h.q && p.option === h.option && h.kind !== "time" && !p.deny === (polarity(h) !== "no")));
   for (const h of unused) for (let i = h.from; i < h.to; i++) taken[i] = 0;
   // What belongs to another side or person, or is only planned or not tolerated, stays as text.
-  const keep: Span[] = [...foreign, ...unused, ...hits.filter((h) => h.kind === "avoid").map((h) => clauseOf(h.from)), ...hits.filter((h) => h.q === "worse-side" && !taken[h.from]), ...cues("(?:no|without|w\\/o) (?:report|disc|cd|images|records)"), ...elsewhere.filter((c) => hits.some((h) => h.kind === "pain" && h.from >= c.from && h.to <= c.to))]
+  const keep: Span[] = [...hits.filter((h) => h.kind === "cue" && /\bfall$/.test(h.word)), ...foreign, ...unused, ...hits.filter((h) => h.kind === "avoid").map((h) => clauseOf(h.from)), ...hits.filter((h) => h.q === "worse-side" && !taken[h.from]), ...cues("(?:no|without|w\\/o) (?:report|disc|cd|images|records)"), ...elsewhere.filter((c) => hits.some((h) => h.kind === "pain" && h.from >= c.from && h.to <= c.to))]
     .map((x) => clauseOf(x.from + 1))
     .filter((c, i, all) => all.findIndex((y) => y.from === c.from) === i);
   return finish(original, text, taken, sentences, places, links, proposals, keep);
