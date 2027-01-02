@@ -6,6 +6,8 @@ import { Hand, JOURNEYS } from "./journeys";
 const OUT = "test-results/intake";
 const url = (id = "sim-k4") => `/simulation/visit?patient=${id}`;
 const review = (page: Page) => page.locator("#visit-review");
+// Not ".visit": the icon for a kind of encounter on the chart has that class too.
+const workspace = (page: Page) => page.locator("[data-mode-is]");
 const saved = (page: Page, id = "sim-k4") =>
   page.evaluate((key) => JSON.parse(sessionStorage.getItem(key) ?? "null"), `orthointake-visit:${id}`);
 const row = (page: Page, id: string) => page.locator(`#q-${id}`);
@@ -192,8 +194,10 @@ test("each patient has their own visit, which survives a reload and a look at th
   await page.reload();
   await expect(review(page)).toContainText("Reports swelling.");
   await expect(review(page)).not.toContainText("Twisted");
+  await expect(workspace(page)).toHaveCount(1);
   await page.getByRole("link", { name: "Patient History" }).first().click();
-  await expect(page.locator("[data-mode-is]")).toHaveCount(0); // not ".visit", an icon on the chart has that class too
+  await expect(page).toHaveURL(/\/simulation\/history\?/);
+  await expect(workspace(page)).toHaveCount(0);
   await page.getByRole("link", { name: "Today’s Visit" }).first().click();
   await expect(review(page)).toContainText("Reports swelling.");
 });
@@ -408,8 +412,10 @@ test.describe("on a phone", () => {
     await page.keyboard.press("Escape");
     const before = await saved(page);
     await page.locator(".rooming-patient").tap();
+    await expect(workspace(page)).toHaveCount(1);
     await page.getByRole("dialog").getByRole("link", { name: "Patient History" }).tap();
-    await expect(page.locator("[data-mode-is]")).toHaveCount(0); // not ".visit", an icon on the chart has that class too
+    await expect(page).toHaveURL(/\/simulation\/history\?/);
+    await expect(workspace(page)).toHaveCount(0);
     await expect(page.locator(".nav-bottom")).toBeVisible();
     await page.locator(".nav-bottom").getByRole("link", { name: "Today’s Visit" }).tap();
     await expect(page.locator(".dock .concern")).toHaveCount(2);
@@ -429,8 +435,10 @@ test.describe("on a phone", () => {
     const note = page.getByLabel("Anything else about this concern");
     await note.fill("back draft");
     await page.locator(".rooming-patient").tap();
+    await expect(workspace(page)).toHaveCount(1);
     await page.getByRole("dialog").getByRole("link", { name: "Chart Overview" }).tap();
-    await expect(page.locator("[data-mode-is]")).toHaveCount(0); // not ".visit", an icon on the chart has that class too
+    await expect(page).toHaveURL(/\/simulation\?/);
+    await expect(workspace(page)).toHaveCount(0);
     await page.locator(".nav-bottom").getByRole("link", { name: "Today’s Visit" }).tap();
     await expect(note).toHaveValue("back draft");
     await page.getByRole("button", { name: "Undo", exact: true }).tap();

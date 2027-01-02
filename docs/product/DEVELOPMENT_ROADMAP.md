@@ -38,7 +38,8 @@ PR numbers are independent of assignment IDs. The order changed on December 31, 
 | 004 | Today's Visit: rapid orthopedic intake | Released, PR 27 |
 | 004B | Rooming refinement: history preview, chart discrepancies, Rooming Mode, resets | Released, PR 28 |
 | Front desk (was 008) | Plain-language pre-intake, reviewed by the medical assistant | Released, PR 29 |
-| 005 | Body map for symptoms | Released, PR 30. Clinician anatomy review and accessibility validation are still outstanding |
+| 005 | Body map for symptoms | Released on January 1, 2027, PR 30. Frozen. Clinician anatomy review and accessibility validation are still outstanding |
+| 006A | Natural language capture, typed text only | Experimental, PR 31. Not approved for merge. Limited research on invented statements only |
 | 006 | Voice documentation | Proposal only. Not authorized to build |
 | 007 | Digital summary and provider handoff | Not started |
 | Not numbered (was 006) | Unified chart review | Not started |
@@ -110,6 +111,8 @@ Start with a knee scenario as a reference, not a knee-only architecture.
 - Acceptance: complete, partial, declined, unknown, multi-region and shared-event fixtures; editable intake returns consistent data; navigation and reload behavior tested; no accidental diagnosis or disposition. Use simulated timed tasks to establish baseline and assess the 1–2 minute routine reference without pressuring clinical speed.
 
 ## 6. Assignment 005 | Anatomical mapping
+
+Released on January 1, 2027 and frozen: only corrections from here on, unless a clinician review or accessibility validation finds something. After the release all 149 browser tests passed on the live site.
 
 Authorized on December 31, 2026 for the knee, shoulder, lumbar spine, and hand and wrist. The map is optional, and patient-reported symptoms stay apart from examination findings.
 
