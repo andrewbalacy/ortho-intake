@@ -125,6 +125,14 @@ export default function Review({ visit, change, comparison, preview, registratio
         </button>
       )}
       <section className="review-other">
+        {visit.sources && (
+          <details className="review-sources">
+            <summary>Original text, as it was typed</summary>
+            {visit.sources.map((text, i) => (
+              <p key={i}>“{text}”</p>
+            ))}
+          </details>
+        )}
         {registration && (
           <p className="front-desk">
             <b>Front desk, not confirmed</b>“{registration.reason}”

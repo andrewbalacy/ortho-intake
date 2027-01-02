@@ -11,6 +11,7 @@
 @import "./styles/visit.css" layer(components);
 @import "./styles/desk.css" layer(components);
 @import "./styles/body-map.css" layer(components);
+@import "./styles/capture.css" layer(components);
 
 /* Makes the tokens available as utilities, such as bg-card or text-muted. */
 @theme inline {

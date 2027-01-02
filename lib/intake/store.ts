@@ -1,3 +1,4 @@
+import { NO_EDITS, type Edits } from "./capture/confirm";
 import { isMarker } from "./body/markers";
 import { isOption, isQuestion } from "./questions";
 import { REGIONS } from "./regions";
@@ -92,6 +93,7 @@ export function isVisit(x: unknown): x is Visit {
     isMaybe(x.primary, (p) => ids.includes(p)) &&
     isMaybe(x.hpi, (h) => isRecord(h) && typeof h.text === "string" && Array.isArray(h.from) && h.from.every(isText)) &&
     isMaybe(x.desk, isCheck) &&
+    isMaybe(x.sources, (s) => Array.isArray(s) && s.every(isText)) &&
     isMaybe(x.informant, (i) => ["patient", "parent", "other"].includes(i as string)) &&
     concerns.every(
       (c) =>
@@ -113,7 +115,7 @@ export function isVisit(x: unknown): x is Visit {
 function write(visit: Visit) {
   visits.set(visit.patientId, visit);
   try {
-    if (visit.concerns.length || visit.informant || visit.desk) sessionStorage.setItem(KEY + visit.patientId, JSON.stringify(visit));
+    if (visit.concerns.length || visit.informant || visit.desk || visit.sources) sessionStorage.setItem(KEY + visit.patientId, JSON.stringify(visit));
     else sessionStorage.removeItem(KEY + visit.patientId);
   } catch {
     // See above.
@@ -151,9 +153,11 @@ export function undo(patientId: string): void {
 export interface Unrecorded {
   shorthand: string;
   notes: Record<string, string>; // by concern
+  described: string; // whole sentences, not added yet
+  edits: Edits; // what was corrected in the answers read from them
 }
 const unrecorded = new Map<string, Unrecorded>();
-export const readUnrecorded = (patientId: string): Unrecorded => unrecorded.get(patientId) ?? { shorthand: "", notes: {} };
+export const readUnrecorded = (patientId: string): Unrecorded => unrecorded.get(patientId) ?? { shorthand: "", notes: {}, described: "", edits: NO_EDITS };
 export const keepUnrecorded = (patientId: string, typed: Unrecorded) => void unrecorded.set(patientId, typed);
 
 // ---- How staff like to work: the capture mode and the review panel. Not about any patient.

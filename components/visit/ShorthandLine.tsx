@@ -15,13 +15,15 @@ interface Props {
   concernId: string | undefined;
   onRecord: (reading: Reading) => void;
   onDown: () => void; // to the first question
+  onDescribe: () => void; // to whole sentences instead
+  described: boolean; // whether some are waiting there
 }
 
 const EXAMPLE = "l knee, slipped on ice yesterday, medial, swelling, diff walking, denies n/t";
 
 // One line of shorthand for the whole history. What was understood shows while it is typed,
 // and Enter records it.
-export default function ShorthandLine({ text, setText, visit, concernId, onRecord, onDown }: Props) {
+export default function ShorthandLine({ text, setText, visit, concernId, onRecord, onDown, onDescribe, described }: Props) {
   const { announce } = useShell();
   const [help, setHelp] = useState(false);
   const reading = useMemo(
@@ -79,6 +81,12 @@ export default function ShorthandLine({ text, setText, visit, concernId, onRecor
           </button>
         )}
       </div>
+
+      <button type="button" className="describe-open" aria-haspopup="dialog" onClick={onDescribe}>
+        <Icon name="describe" />
+        {described ? "Continue your description" : "Describe it in sentences"}
+        <small>Experimental</small>
+      </button>
 
       <div id="shorthand-reading">
         {reading && (
