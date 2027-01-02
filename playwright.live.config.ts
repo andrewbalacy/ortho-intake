@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
 // that the shared specs send before each test. The site never talks to it.
 export default defineConfig({
   testDir: ".",
-  testMatch: ["live/*.spec.ts", "e2e/desk.spec.ts", "e2e/visit.spec.ts"],
+  testMatch: ["live/*.spec.ts", "e2e/desk.spec.ts", "e2e/visit.spec.ts", "e2e/body-map.spec.ts"],
   workers: 2,
   timeout: 60_000,
   expect: { timeout: 15_000 },
