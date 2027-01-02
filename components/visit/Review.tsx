@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icon, StatusGlyph } from "@/components/ui/Icon";
-import type { ConcernPreview, Line, Preview } from "@/lib/intake/preview";
+import { MAP, type ConcernPreview, type Line, type Preview } from "@/lib/intake/preview";
 import { recordOutcome } from "@/lib/intake/discrepancy";
 import type { Registration, Visit } from "@/lib/intake/types";
 import ChartCheck from "./ChartCheck";
@@ -63,6 +63,12 @@ export default function Review({ visit, change, comparison, preview, registratio
               {c.sideConflict}
             </p>
           )}
+          {c.conflicts.map((x) => (
+            <button key={x.text} type="button" className="review-flag" onClick={() => onOpen(c.id, x.question)}>
+              <StatusGlyph kind="unknown" />
+              {x.text} Ask again.
+            </button>
+          ))}
           {c.lines.length > 0 && (
             <ul>
               {c.lines.map((line) => (
@@ -77,6 +83,8 @@ export default function Review({ visit, change, comparison, preview, registratio
                         <small>
                           {line.typed
                             ? `Typed: “${line.typed}”`
+                            : line.question.startsWith(MAP)
+                              ? "Placed on the body map, as the patient showed it"
                             : line.confirmed
                               ? "Written by the front desk, confirmed during rooming"
                               : "Chosen from the list"}
@@ -140,7 +148,7 @@ function LineMark({ line }: { line: Line }) {
 // Never left out, so that a gap cannot be taken for a no.
 function NotAsked({ concern: c, several, onOpen }: { concern: ConcernPreview; several: boolean; onOpen: Props["onOpen"] }) {
   const [all, setAll] = useState(false);
-  if (!c.open.length && !c.unrelated && !c.noSide) return null;
+  if (!c.open.length && !c.unrelated && !c.noSide && !c.unfelt && !c.unclear) return null;
   const few = all ? c.open : c.open.slice(0, 4);
   return (
     <div className="review-open">
@@ -153,6 +161,20 @@ function NotAsked({ concern: c, several, onOpen }: { concern: ConcernPreview; se
           <li>
             <button type="button" onClick={() => onOpen(c.id)}>
               which side
+            </button>
+          </li>
+        )}
+        {c.unfelt && (
+          <li>
+            <button type="button" onClick={() => onOpen(c.id, `${MAP}-${c.unfelt}`)}>
+              what is felt at a marked place
+            </button>
+          </li>
+        )}
+        {c.unclear && (
+          <li>
+            <button type="button" onClick={() => onOpen(c.id, `${MAP}-${c.unclear}`)}>
+              which symptom travels
             </button>
           </li>
         )}

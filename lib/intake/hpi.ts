@@ -1,8 +1,9 @@
+import { marksFor, saidOnMap, sidesOf, unclearTravel, unfelt, writeMarkers } from "./body/markers";
 import { INFORMANTS, join, lower } from "./preview";
 import { eitherOf, optionOf, placeOf, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Visit, When } from "./types";
-import { answerIn, lacksSide, needsRelation, openQuestions, ownerOf, questionsIn } from "./visit";
+import { answerIn, conflictsIn, lacksSide, limbReports, needsRelation, openQuestions, ownerOf, questionsIn } from "./visit";
 import { describeWhen } from "./when";
 
 // The history of the present illness, written from the recorded answers. Fixed sentence
@@ -86,6 +87,16 @@ export function writeHpi(visit: Visit): Sentence[][] {
     const id = ownerOf(visit, c, "event").id;
     events.set(id, [...(events.get(id) ?? []), c]);
   }
+  // One leg, asked about for the knee and for the low back, is written about once: where the most
+  // was said, or else where it was said first.
+  const limbs = ordered.flatMap((c) => limbReports(visit).filter((r) => r.concern === c.id && r.option));
+  const sayer = (concern: string, question: string) => {
+    const own = limbs.find((r) => r.concern === concern && r.question === question);
+    const alike = limbs.filter((r) => own && r.question === own.question && r.denied === own.denied && r.limb === own.limb);
+    const wide = own && (alike.find((r) => r.sides.length > 1) ?? alike.find((r) => r.sides[0] === own.sides[0]));
+    const covered = alike.filter((r) => r !== wide && r.sides.every((s) => wide!.sides.includes(s)));
+    return { here: !own || wide === own, others: wide === own ? covered : [] };
+  };
   const told = new Map<string, Concern>(); // whose care has been described already
 
   const paragraphs = [...events.values()].map((group, at) => {
@@ -120,6 +131,7 @@ export function writeHpi(visit: Visit): Sentence[][] {
     const has = (v: View, id: string, option: string) => Boolean(v.a(id)?.picks.includes(option));
     const hurts = (v: View) => {
       const spots = v.a("spots");
+      if (marksFor(v.c, "spots").length) return true;
       return Boolean(spots && (spots.picks.length || spots.words) && !spots.picks.includes("no-pain"));
     };
 
@@ -148,6 +160,7 @@ export function writeHpi(visit: Visit): Sentence[][] {
     const date = lead.a("injury-date")?.when;
     const onset = lead.a("onset")?.when;
     const from = views.filter((v) => v.any("spots")).map((v) => v.key("spots"));
+    for (const v of views) from.push(...marksFor(v.c, "spots").map((m) => `${v.c.id}:map-${m.id}`));
     let opening = `the patient ${at ? "also " : ""}presents with ${join(
       views.map((v) => complaintOf(v.c, hurts(v)) + (several && visit.primary ? (v.c.id === visit.primary ? " (primary)" : " (secondary)") : "")),
     )}`;
@@ -187,35 +200,74 @@ export function writeHpi(visit: Visit): Sentence[][] {
       const side = a("worse-side")?.picks[0];
       if (side) say(side === "worse-same" ? "both sides are about the same" : `the ${side.slice(6)} side is worse`, v.key("worse-side"));
 
-      const spots = a("spots")?.picks ?? [];
-      const noPain = spots.includes("no-pain");
-      const pain = many ? `the ${nameOf(c)} pain` : "the pain";
-      const where = spots.includes("all-over") ? " is diffuse" : spots.some((id) => id !== "one-spot") ? ` is located at ${placesIn(v.words("spots"))}` : "";
-      const symptoms = v.words("symptoms");
+      // Where they point comes first, and what it says already is not said again.
+      const marks = writeMarkers(c);
+      const drawn = saidOnMap(c);
+      const said = (question: string, option: string) => drawn.some((d) => d.question === question && d.option === option);
+      // "Down the left leg" is said already by a marker that travels there. Numbness at one spot
+      // does not say that the leg is numb, so that answer is always written.
+      const down = limbs.find((r) => r.concern === c.id && r.question === "travels" && !r.denied);
+      const going = marksFor(c, "travels");
+      const mapped = down?.sides.every((side) => going.some((m) => sidesOf(m, "travels").some((x) => x === side))) ? going.map((m) => m.id) : [];
+      for (const { text, ids } of marks)
+        say(
+          text,
+          ...ids.map((id) => `${c.id}:map-${id}`),
+          ...drawn.filter((d) => ids.includes(d.id) && a(d.question)?.picks.includes(d.option)).map((d) => v.key(d.question)),
+          ...(mapped.some((id) => ids.includes(id)) ? [v.key("travels"), ...sayer(c.id, "travels").others.map((r) => `${r.concern}:travels`)] : []),
+        );
+      const shown = new Set(marksFor(c, "spots").map((m) => m.side));
+      const unshown = c.side === "both" && shown.size === 1 ? (shown.has("left") ? "right" : "left") : undefined;
+      const spots = (a("spots")?.picks ?? []).filter((id) => id !== "no-pain" && !said("spots", id) && !(id === "one-spot" && shown.size && !unshown));
+      const noPain = has(v, "spots", "no-pain");
+      // Beside a marker on one of two knees, it is said that the buttons were about both.
+      const pain = c.side === "both" && marks.length ? `the pain in ${the(c)}` : many ? `the ${nameOf(c)} pain` : "the pain";
+      const where = spots.includes("all-over") ? " is diffuse" : spots.some((id) => id !== "one-spot") ? ` is located at ${placesIn(v.words("spots").filter((_, i) => spots.includes(a("spots")!.picks[i])))}` : "";
+      const symptoms = v.words("symptoms").filter((_, i) => !said("symptoms", v.any("symptoms")!.picks[i]));
       const limits = has(v, "limits", "no-limits") ? [] : v.words("limits");
       const hard = limits.length ? `difficulty ${join(limits)}` : "";
       const along = limits.length > 1 && symptoms.length ? `${join(symptoms)}, and ${hard}` : join([...symptoms, ...(hard ? [hard] : [])]);
       const used = [...(symptoms.length ? [v.key("symptoms")] : []), ...(hard ? [v.key("limits")] : [])];
       if (hurts(v) && spots.length) {
         const vague = spots.includes("one-spot");
-        if (!vague) say(`${pain}${where}${along && `, with ${along}`}`, v.key("spots"), ...used);
+        // What else was said is about both, and only the place on the other one is missing.
+        if (vague && unshown) {
+          if (along) say(`${many ? `for ${the(c)}, reports` : "reports"} ${along}`, ...used);
+          say(`the exact location of the pain on the ${unshown} side was not recorded`, v.key("spots"));
+        } else if (!vague && shown.size && c.side !== "both") say(`${many ? `${nameOf(c)} ` : ""}pain is also ${spots.includes("all-over") ? "described as diffuse" : where.replace(" is located", "reported")}${along && `, with ${along}`}`, v.key("spots"), ...used);
+        else if (!vague) say(`${pain}${where}${along && `, with ${along}`}`, v.key("spots"), ...used);
         else if (along) say(`${pain} is associated with ${along}; exact location not recorded`, v.key("spots"), ...used);
         else say(`the exact location of ${pain} was not recorded`, v.key("spots"));
       } else if (along) say(`${many ? `for ${the(c)}, reports` : "reports"} ${along}`, ...used);
 
       const travels = a("travels")?.picks[0];
-      if (travels && !travels.startsWith("none-")) say(`the pain radiates down ${limbIn(travels)}`, v.key("travels"));
       const felt = a("sensation")?.picks[0];
-      if (felt && !felt.startsWith("none-")) say(`reports numbness or tingling in ${felt === "there" ? (many ? the(c) : "the area") : limbIn(felt)}`, v.key("sensation"));
+      const once = (question: string) => sayer(c.id, question);
+      const keys = (question: string) => [v.key(question), ...once(question).others.map((r) => `${r.concern}:${question}`)];
+      if (travels && !travels.startsWith("none-") && once("travels").here && !mapped.length) say(`the pain radiates down ${limbIn(travels)}`, ...keys("travels"));
+      if (felt && !felt.startsWith("none-") && once("sensation").here) say(`reports numbness or tingling in ${felt === "there" ? (many ? the(c) : "the area") : limbIn(felt)}`, ...keys("sensation"));
 
-      const no: Array<[string, string]> = [];
-      if (noPain) no.push([`denies pain${at}`, "spots"]);
-      if (a("symptoms")?.denied?.length) no.push([`denies ${join(v.words("symptoms", "denied"), "or")}${at}`, "symptoms"]);
-      if (has(v, "limits", "no-limits")) no.push([`denies difficulty with activities${many ? ` because of ${the(c)}` : ""}`, "limits"]);
-      if (a("limits")?.denied?.length) no.push([`denies difficulty ${join(v.words("limits", "denied"), "or")}${many ? ` because of ${the(c)}` : ""}`, "limits"]);
-      if (travels?.startsWith("none-")) no.push([`denies pain radiating down ${limbIn(travels)}`, "travels"]);
-      if (felt?.startsWith("none-")) no.push([`denies numbness or tingling in ${felt === "none-there" ? (many ? the(c) : "the area") : limbIn(felt)}`, "sensation"]);
-      if (no.length) say(no.map(([text]) => text).join("; "), ...no.map(([, id]) => v.key(id)));
+      // A no that something else contradicts is never written as if it were settled.
+      const clashing = (question: string, option?: string) =>
+        [c.id, ...once(question).others.map((r) => r.concern)].some((id) =>
+          conflictsIn(visit, visit.concerns.find((x) => x.id === id)!).some((x) => x.question === question && x.denial && (x.denial === true || x.denial === option)),
+        );
+      const no: Array<{ text: string; from: string[]; open: boolean }> = [];
+      const deny = (text: string, question: string, clash = clashing(question)) => no.push({ text: `denies ${text}`, from: keys(question), open: clash });
+      if (noPain) deny(`pain${at}`, "spots");
+      const absent = a("symptoms")?.denied ?? [];
+      for (const clash of [false, true]) {
+        const words = v.words("symptoms", "denied").filter((_, i) => clashing("symptoms", absent[i]) === clash);
+        if (absent.length && words.length) deny(`${join(words, "or")}${at}`, "symptoms", clash);
+      }
+      if (has(v, "limits", "no-limits")) deny(`difficulty with activities${many ? ` because of ${the(c)}` : ""}`, "limits");
+      if (a("limits")?.denied?.length) deny(`difficulty ${join(v.words("limits", "denied"), "or")}${many ? ` because of ${the(c)}` : ""}`, "limits");
+      if (travels?.startsWith("none-") && once("travels").here) deny(`pain radiating down ${limbIn(travels)}`, "travels");
+      if (felt?.startsWith("none-") && once("sensation").here) deny(`numbness or tingling in ${felt === "none-there" ? (many ? the(c) : "the area") : limbIn(felt)}`, "sensation");
+      for (const unsettled of [false, true]) {
+        const part = no.filter((n) => n.open === unsettled);
+        if (part.length) say(`${unsettled ? "answers conflict and need to be clarified: " : ""}${part.map((n) => n.text).join("; ")}`, ...part.flatMap((n) => n.from));
+      }
       quote(v, ["onset", "worse-side", "spots", "symptoms", "limits", "travels", "sensation"]);
     }
 
@@ -355,14 +407,14 @@ export function hpiOf(visit: Visit): Hpi {
 // Each sentence with the answers it states, so that equal words about two concerns stay two.
 const traces = (visit: Visit) => writeHpi(visit).flat().map((s) => `${s.from.join(" ")}|${s.text}`);
 const textOf = (trace: string) => trace.slice(trace.indexOf("|") + 1);
-// Counted, because two concerns can share a sentence and lose it one at a time.
+const concernsOf = (trace: string) => trace.slice(0, trace.indexOf("|")).split(" ").map((key) => key.split(":")[0]);
+// The same words about the same concern are the same statement, also if another answer now says
+// it. Counted, because two concerns can share a sentence and lose it one at a time.
 function beyond(list: string[], other: string[]): string[] {
   const left = [...other];
-  return list.filter((s) => {
-    const at = left.indexOf(s);
-    if (at >= 0) left.splice(at, 1);
-    return at < 0;
-  });
+  const take = (at: number) => at >= 0 && left.splice(at, 1).length > 0;
+  const rest = list.filter((s) => !take(left.indexOf(s)));
+  return rest.filter((s) => !take(left.findIndex((o) => textOf(o) === textOf(s) && concernsOf(o).some((c) => concernsOf(s).includes(c)))));
 }
 
 export function editHpi(visit: Visit, text: string): Visit {
@@ -385,13 +437,14 @@ export const gapsIn = (visit: Visit): Array<{ concern: string; topics: string[] 
   visit.concerns
     .map((c) => ({
       concern: the(c),
-      topics: [...(lacksSide(c) ? ["which side"] : []), ...(needsRelation(visit, c) ? ["whether it is related"] : []), ...openQuestions(visit, c).map((q) => q.topic)],
+      topics: [...(lacksSide(c) ? ["which side"] : []), ...(unfelt(c).length ? ["what is felt at a place marked on the body map"] : []), ...(unclearTravel(c).length ? ["which symptom travels"] : []), ...(needsRelation(visit, c) ? ["whether it is related"] : []), ...openQuestions(visit, c).map((q) => q.topic)],
     }))
     .filter((g) => g.topics.length);
 
 // The text to hand over, with what would otherwise be lost beside it. Chart differences come
 // from the chart, so they stay in a line of their own and never in the history.
 export function handoffText(visit: Visit, chart: string[]): string {
+  const clashes = visit.concerns.flatMap((c) => conflictsIn(visit, c).map((x) => `${capital(the(c))}: ${x.text[0].toLowerCase()}${x.text.slice(1)}`));
   const gaps = gapsIn(visit).map((g) => `${g.concern}: ${g.topics.join(", ")}`);
   const { text, added, dropped } = hpiOf(visit);
   return [
@@ -400,6 +453,7 @@ export function handoffText(visit: Visit, chart: string[]): string {
     added.length ? `Recorded after this text was edited. ${added.join(" ")}` : "",
     dropped.length ? `No longer recorded. ${dropped.join(" ")}` : "",
     gaps.length ? `Not asked. ${gaps.map(capital).join(". ")}.` : "",
+    clashes.length ? `To clarify with the patient. ${clashes.join(" ")}` : "",
     chart.length ? `From the chart, not from today. ${chart.join(" ")}` : "",
   ]
     .filter(Boolean)

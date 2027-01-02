@@ -1,3 +1,4 @@
+import { isMarker } from "./body/markers";
 import { isOption, isQuestion } from "./questions";
 import { REGIONS } from "./regions";
 import { isCheck } from "./desk";
@@ -102,6 +103,7 @@ export function isVisit(x: unknown): x is Visit {
         isMaybe(c.checked, (k) => isRecord(k) && Object.entries(k).every(([q, o]) => (q === "prior" || q === "surgery") && (o === "stands" || o === "unsure"))) &&
         isRecord(c.shared) &&
         Object.entries(c.shared).every(([g, id]) => (g === "event" || g === "care") && holds(id, g)) &&
+        isMaybe(c.markers, (m) => Array.isArray(m) && m.length > 0 && m.every((one) => isMarker(one, x.next as number)) && new Set(m.map((one) => one.id)).size === m.length) &&
         Array.isArray(c.notes) &&
         c.notes.every((n: unknown) => isRecord(n) && Number.isInteger(n.id) && unused(n.id) && isText(n.text)),
     )
@@ -161,8 +163,9 @@ export interface Prefs {
   mode: "quick" | "guided";
   review: "open" | "closed"; // beside the visit, on wide screens
   rooming: "on" | "off"; // on a phone, the visit alone on the screen
+  places: "drawing" | "list"; // how the body map takes a place
 }
-export const DEFAULT_PREFS: Prefs = { mode: "quick", review: "open", rooming: "on" };
+export const DEFAULT_PREFS: Prefs = { mode: "quick", review: "open", rooming: "on", places: "drawing" };
 let prefs: Prefs | undefined;
 
 export function readPrefs(): Prefs {

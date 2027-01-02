@@ -16,8 +16,8 @@ interface Props {
   onVisit: () => void;
 }
 
-const list = ({ answers, notes }: { answers: number; notes: number }) =>
-  [plural(answers, "answer"), ...(notes ? [plural(notes, "note")] : [])];
+const list = ({ answers, notes, markers }: ReturnType<typeof countOf>) =>
+  [plural(answers, "answer"), ...(markers ? [`${plural(markers, "place")} on the body map`] : []), ...(notes ? [plural(notes, "note")] : [])];
 
 // Says what each reset clears before it happens. Undo brings everything back.
 export default function ResetDialog({ visit, concern, onClose, onConcern, onVisit }: Props) {

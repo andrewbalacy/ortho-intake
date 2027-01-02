@@ -18,6 +18,11 @@ interface Props {
   answer: Answer | undefined;
   guided: boolean;
   parts?: Option[]; // the treatments that a response can differ between
+  answered?: boolean; // also by the body map
+  marked?: string[]; // what the body map says about it
+  onMap?: () => void; // opens or closes the small body map under this question
+  mapOpen?: boolean;
+  children?: React.ReactNode; // the small body map
   onAnswer: (answer: Answer | undefined, given: Given) => void;
 }
 
@@ -25,7 +30,7 @@ export const isKeyboard = (e: React.MouseEvent) => e.detail === 0;
 
 // One question: a label and its choices. What is rarely needed (unsure, declined, a no to a
 // single option, a note) waits behind one button in Quick Capture and is open in Guided.
-export default function QuestionRow({ q, answer, guided, parts = [], onAnswer }: Props) {
+export default function QuestionRow({ q, answer, guided, parts = [], answered = Boolean(answer), marked = [], onMap, mapOpen, children, onAnswer }: Props) {
   const [more, setMore] = useState(false);
   const [denying, setDenying] = useState(false);
   const [split, setSplit] = useState(false);
@@ -53,12 +58,12 @@ export default function QuestionRow({ q, answer, guided, parts = [], onAnswer }:
       aria-labelledby={label}
       tabIndex={-1}
       data-question={q.id}
-      data-answered={Boolean(answer)}
+      data-answered={answered}
       onKeyDown={onKeys}
     >
       <div className="q-head">
         <h3 id={label}>{q.label}</h3>
-        {guided && !answer && !q.optional && (
+        {guided && !answered && !q.optional && (
           <span className="q-state">
             <StatusGlyph kind="unknown" />
             Not asked
@@ -74,6 +79,12 @@ export default function QuestionRow({ q, answer, guided, parts = [], onAnswer }:
           >
             <Icon name="unsure" />
             {state === "unsure" ? "Unsure" : "Declined"}
+          </button>
+        )}
+        {onMap && q.id === "spots" && (
+          <button type="button" className="text-button q-map" aria-expanded={Boolean(mapOpen)} onClick={onMap}>
+            <Icon name="point" />
+            Point on body
           </button>
         )}
         {!guided && (
@@ -131,8 +142,21 @@ export default function QuestionRow({ q, answer, guided, parts = [], onAnswer }:
                 Differs
               </button>
             )}
+            {onMap && q.id === "spots" && (
+              <button type="button" className="chip is-map" aria-expanded={Boolean(mapOpen)} onClick={onMap}>
+                <Icon name="point" />
+                Point on body
+              </button>
+            )}
           </div>
         )
+      )}
+      {children}
+      {marked.length > 0 && !mapOpen && (
+        <button type="button" className="q-marked" onClick={onMap}>
+          <Icon name="point" />
+          <span>On the body map: {marked.join("; ")}</span>
+        </button>
       )}
       {differs && (
         <div className="each">
@@ -211,6 +235,7 @@ export default function QuestionRow({ q, answer, guided, parts = [], onAnswer }:
 // Inside a question: 1 to 9 choose, left and right move along the choices, up and down go to
 // the question before or after. The keys do nothing outside a question or in a text field.
 function onKeys(e: React.KeyboardEvent<HTMLElement>) {
+  if ((e.target as HTMLElement).closest(".body-map")) return; // it has keys of its own
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
   const row = e.currentTarget;
   const chips = [...row.querySelectorAll<HTMLElement>("[data-options] button")];

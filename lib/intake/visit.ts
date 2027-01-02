@@ -1,4 +1,5 @@
-import { MECHANISMS, optionOf, questionsFor, titleOf, type Option, type Question } from "./questions";
+import { clashesIn, correctSide, marksFor, sidesOf, type Clash } from "./body/markers";
+import { MECHANISMS, optionOf, placeOf, questionsFor, titleOf, type Option, type Question } from "./questions";
 import { regionOf } from "./regions";
 import type { Answer, Concern, Group, Place, Side, Visit, When } from "./types";
 
@@ -90,7 +91,58 @@ const placeIn = ({ region, side, area }: Concern): Place => ({ region, ...(side 
 
 // Questions a person would expect an answer to. Optional follow-ups are never counted.
 export const openQuestions = (visit: Visit, concern: Concern): Question[] =>
-  questionsIn(visit, concern).filter((q) => !q.optional && !answerIn(visit, concern, q));
+  questionsIn(visit, concern).filter((q) => !q.optional && !isAnswered(visit, concern, q));
+// With a choice, or by pointing at the body map.
+export const isAnswered = (visit: Visit, concern: Concern, q: Pick<Question, "id" | "group">): boolean =>
+  Boolean(answerIn(visit, concern, q)) || marksFor(concern, q.id).length > 0;
+
+// What was said about a limb as a whole, for any concern. A knee and a low back can both ask about
+// the legs, and there is only one left leg.
+export interface LimbReport {
+  concern: string;
+  question: "travels" | "sensation";
+  option?: string; // undefined if it was marked on the body map
+  denied: boolean;
+  limb: string;
+  sides: string[];
+}
+export function limbReports(visit: Visit): LimbReport[] {
+  return visit.concerns.flatMap((c) =>
+    questionsIn(visit, c).flatMap((q): LimbReport[] => {
+      const question = (["travels", "sensation"] as const).find((id) => id === q.id);
+      if (!question) return [];
+      const answer = answerIn(visit, c, q);
+      const [, none, side, limb] = (["answered", "denied"].includes(answer?.state ?? "") && answer?.picks[0]?.match(/^(none-)?(left|right|both|either)-(.+)$/)) || [];
+      const limbSides = (x: string) => (x === "left" || x === "right" ? [x] : ["left", "right"]);
+      const marked = new Set(marksFor(c, question).flatMap((m) => sidesOf(m, question)));
+      const own = regionOf(c.region).limb;
+      return [
+        ...(side ? [{ concern: c.id, question, option: answer!.picks[0], denied: Boolean(none), limb: limb.replace("feet", "foot").replace(/s$/, ""), sides: limbSides(side) }] : []),
+        ...(own ? [...marked].filter((x) => x !== undefined).map((x) => ({ concern: c.id, question, denied: false, limb: own, sides: [x] })) : []),
+      ];
+    }),
+  );
+}
+const LIMB_MATTER = { travels: "pain going down", sensation: "numbness or tingling in" };
+
+// Where the buttons and the body map cannot both be right, or the answers for two concerns.
+export const conflictsIn = (visit: Visit, concern: Concern): Clash[] => {
+  const questions = questionsIn(visit, concern);
+  const found = clashesIn(concern, (id) => {
+    const q = questions.find((x) => x.id === id);
+    return q && answerIn(visit, concern, q);
+  });
+  const reports = limbReports(visit);
+  for (const no of reports.filter((r) => r.denied && r.concern === concern.id)) {
+    const yes = reports.find((r) => !r.denied && r.concern !== concern.id && r.question === no.question && r.limb === no.limb && r.sides.some((s) => no.sides.includes(s)));
+    if (!yes) continue;
+    // Only the side that both are about, so that the message widens neither of them.
+    const both = yes.sides.filter((s) => no.sides.includes(s));
+    const where = both.length > 1 ? `either ${no.limb}` : `the ${both[0]} ${no.limb}`;
+    found.push({ question: no.question, denial: true, text: `The answers here say no ${LIMB_MATTER[no.question]} ${where}, but it is recorded for ${placeOf(concernOf(visit, yes.concern)!)}.` });
+  }
+  return found;
+};
 
 // Recorded, but no longer in effect: the question stopped applying, or another concern's
 // answers now count. Kept, and listed in the preview, because someone did collect it.
@@ -155,7 +207,8 @@ export const setPlace = (
   edit(visit, id, (c) => {
     // Naming the side for the first time completes the place. It does not correct it.
     const completes = !c.side && place.side && (place.region ?? c.region) === c.region && !c.area === !(place.area ?? c.area);
-    const next = { ...c, ...place };
+    const markers = correctSide(c.markers, c.side, "side" in place ? place.side : c.side);
+    const next = { ...c, ...place, ...(markers ? { markers } : {}) };
     // What was asked again was asked about the old place.
     if (!completes) return without(next, "checked");
     const answers = Object.fromEntries(
@@ -243,6 +296,7 @@ export function countOf(visit: Visit, concerns: Concern[] = visit.concerns) {
   return {
     answers: concerns.reduce((n, c) => n + Object.keys(c.answers).length + (c.kept?.length ?? 0), 0),
     notes: concerns.reduce((n, c) => n + c.notes.length, 0),
+    markers: concerns.reduce((n, c) => n + (c.markers?.length ?? 0), 0),
   };
 }
 // The concerns that keep answers this one holds for them.

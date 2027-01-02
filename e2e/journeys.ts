@@ -194,6 +194,7 @@ export class Hand {
 
   async reach(target: Locator) {
     const by = await target.evaluate((el) => {
+      if (el.closest(".body-map")) return 0; // covers the page and fits the screen, which a test checks
       const box = el.getBoundingClientRect();
       const visible = (s: string) => {
         const x = document.querySelector<HTMLElement>(s);

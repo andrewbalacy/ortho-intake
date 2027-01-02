@@ -3,14 +3,16 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useDesk } from "@/components/desk/useDesk";
 import { useShell } from "@/components/layout/ShellContext";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, StatusGlyph } from "@/components/ui/Icon";
 import Modal from "@/components/ui/Modal";
 import { useMedia } from "@/components/ui/useMedia";
 import { formatDate } from "@/lib/dates";
 import { staffItems } from "@/lib/intake/desk";
 import { hasStarted, markUsed } from "@/lib/intake/deskStore";
 import { discard, verify } from "@/lib/intake/handoff";
-import { buildPreview } from "@/lib/intake/preview";
+import { drawingsFor } from "@/lib/intake/body/drawings";
+import { describeMarker, markedBeside } from "@/lib/intake/body/markers";
+import { buildPreview, MAP } from "@/lib/intake/preview";
 import { optionOf, PADS, STEPS, titleOf, type Question, type StepId } from "@/lib/intake/questions";
 import { recordOutcome } from "@/lib/intake/discrepancy";
 import { eventIn, regionsIn } from "@/lib/intake/shorthand";
@@ -22,7 +24,9 @@ import {
   answerIn,
   concernOf,
   confirmReason,
+  conflictsIn,
   emptyVisit,
+  isAnswered,
   lacksSide,
   markSeparate,
   needsRelation,
@@ -36,6 +40,7 @@ import {
   unshare,
 } from "@/lib/intake/visit";
 import { SIMULATED_TODAY } from "@/lib/simulation/today";
+import BodyMap from "./BodyMap";
 import ChartCheck from "./ChartCheck";
 import ConcernEditor from "./ConcernEditor";
 import OnFile from "./OnFile";
@@ -91,6 +96,7 @@ export default function VisitWorkspace({
   const [cleared, setCleared] = useState<{ what: string; done: string; visit: Visit; n: number; shorthand: string; drafts: Drafts }>(); // shown until the next change
   const [shorthand, setShorthand] = useState(() => readUnrecorded(patientId).shorthand); // typed and not recorded yet
   const [drafts, setDrafts] = useState<Drafts>(() => readUnrecorded(patientId).notes); // the same for "Anything else", by concern
+  const [map, setMap] = useState<{ concern: string; marker?: number; large?: boolean }>(); // the body map, and the marker it opens with
   const [sheet, setSheet] = useState(false); // the review, on narrow screens
   const [opened, setOpened] = useState<string[]>([]); // shared answers being changed
   const [untucked, setUntucked] = useState<string[]>([]); // optional questions that were opened
@@ -167,14 +173,16 @@ export default function VisitWorkspace({
   function open(concernId: string, question?: string) {
     const concern = concernOf(visit, concernId);
     if (!concern) return;
-    const q = questionsIn(visit, concern).find((x) => x.id === question);
+    const marker = question?.startsWith(`${MAP}-`) ? Number(question.slice(MAP.length + 1)) : undefined;
+    if (marker) setMap({ concern: concernId, marker, large: true });
+    const q = questionsIn(visit, concern).find((x) => x.id === (marker ? "spots" : question));
     if (q?.group && concern.shared[q.group]) setOpened([...opened, `${concernId}:${q.group}`]);
     setCurrentId(concernId);
     setPicking(false);
     setEditing(false);
     setSheet(false);
     if (q) setStep(q.step);
-    aim(q?.id ?? null);
+    aim((!marker && q?.id) || null);
   }
 
   const isHidden = (c: NonNullable<typeof current>, q: Question) =>
@@ -187,7 +195,7 @@ export default function VisitWorkspace({
     if (!concern) return;
     const all = questionsIn(after, concern).filter((q) => !isHidden(concern, q));
     const at = all.findIndex((q) => q.id === from);
-    const next = all.slice(at + 1).find((q) => !q.optional && !answerIn(after, concern, q));
+    const next = all.slice(at + 1).find((q) => !q.optional && !isAnswered(after, concern, q));
     if (!next) return;
     const paged = guided || Boolean(rail.current?.offsetParent);
     if (paged) {
@@ -259,7 +267,7 @@ export default function VisitWorkspace({
     const after = change((v) => (withId ? share(v, current.id, withId, groups) : markSeparate(v, current.id)));
     const concern = concernOf(after, current.id)!;
     const all = questionsIn(after, concern).filter((q) => !(q.group && concern.shared[q.group]));
-    const next = all.find((q) => !q.optional && !answerIn(after, concern, q));
+    const next = all.find((q) => !q.optional && !isAnswered(after, concern, q));
     if (!next) return;
     goTo(next.step);
     if (keyboard || rail.current?.offsetParent) aim(next.id);
@@ -321,11 +329,12 @@ export default function VisitWorkspace({
     />
   );
   const questions = current ? questionsIn(visit, current) : [];
+  const mapHere = Boolean(map && !map.large && map.concern === current?.id); // open among the questions
   const openNow = current ? openQuestions(visit, current) : [];
   const stepIndex = STEPS.findIndex((s) => s.id === step);
   const openIn = (steps: readonly StepId[]) => openNow.filter((q) => steps.includes(q.step)).length;
   const has = (steps: readonly StepId[]) =>
-    current && questions.some((q) => steps.includes(q.step) && answerIn(visit, current, q));
+    current && questions.some((q) => steps.includes(q.step) && isAnswered(visit, current, q));
   const fill = (steps: readonly StepId[]) => (!has(steps) ? "none" : openIn(steps) ? "some" : "all");
   const missing = (steps: readonly StepId[]) => {
     const n = openIn(steps);
@@ -431,7 +440,7 @@ export default function VisitWorkspace({
       )
     );
   };
-  const left = preview.open + preview.concerns.filter((c) => c.noSide || c.unrelated).length;
+  const left = preview.open + preview.concerns.filter((c) => c.noSide || c.unrelated || c.unfelt).length;
 
   return (
     <div className="visit" data-mode-is={mode} data-review={review} data-typing={typing} data-rooming={roomingPref} data-desk-first={deskFirst || undefined}>
@@ -650,8 +659,36 @@ export default function VisitWorkspace({
                               answer={answerIn(visit, current, q)}
                               guided={guided}
                               parts={q.id === "response" ? treatmentsOf(visit, current) : undefined}
+                              answered={isAnswered(visit, current, q)}
+                              marked={markedBeside(current, q.id).map(describeMarker)}
+                              onMap={drawingsFor(current.region).length ? () => (q.id === "spots" ? setMap(mapHere ? undefined : { concern: current.id }) : setMap({ concern: current.id, marker: markedBeside(current, q.id)[0]?.id, large: true })) : undefined}
+                              mapOpen={q.id === "spots" && mapHere}
                               onAnswer={(a, given) => onAnswer(q, a, given)}
-                            />
+                            >
+                              {q.id === "spots" && mapHere && (
+                                <BodyMap
+                                  key={`${current.id}:${current.region}:${current.side}`}
+                                  visit={visit}
+                                  concern={current}
+                                  marker={map?.marker}
+                                  change={change}
+                                  undo={undo}
+                                  onLarger={(marker) => setMap({ concern: current.id, marker, large: true })}
+                                  onClose={() => {
+                                    setMap(undefined);
+                                    requestAnimationFrame(() => document.getElementById("q-spots")?.focus());
+                                  }}
+                                />
+                              )}
+                            </QuestionRow>
+                            {conflictsIn(visit, current)
+                              .filter((x) => x.question === q.id)
+                              .map((x) => (
+                                <p key={x.text} className="review-flag">
+                                  <StatusGlyph kind="unknown" />
+                                  {x.text} Ask again.
+                                </p>
+                              ))}
                             {compare(q.id)}
                           </Fragment>
                         ))}
@@ -783,6 +820,20 @@ export default function VisitWorkspace({
         </button>
       </div>
 
+      {map?.large && current && map.concern === current.id && drawingsFor(current.region).length > 0 && (
+        <BodyMap
+          visit={visit}
+          concern={current}
+          marker={map.marker}
+          change={change}
+          undo={undo}
+          onClose={(changed) => {
+            setMap(undefined);
+            if (changed) advance(visit, current.id, "spots", false);
+            else requestAnimationFrame(() => document.activeElement === document.body && document.getElementById("q-spots")?.focus());
+          }}
+        />
+      )}
       {resetting && (
         <ResetDialog
           visit={visit}

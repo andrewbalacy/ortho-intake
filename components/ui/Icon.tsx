@@ -13,6 +13,7 @@ import {
   Link2,
   Minus,
   PersonStanding,
+  Pointer,
   Pill,
   Plus,
   Undo2,
@@ -65,6 +66,7 @@ import type { ResourceType, StatusKind } from "@/lib/chart/chart";
 
 const ICONS = {
   visit: PersonStanding,
+  point: Pointer,
   event: Zap,
   when: CalendarDays,
   where: Crosshair,
