@@ -1,10 +1,10 @@
 # OrthoIntake
 
-A clinical intake dashboard built on live FHIR R4 data, designed around the workflow of a walk-in orthopedic clinic. Rather than recreating an EHR, OrthoIntake focuses on one specific problem: reducing the time a front-desk or clinical staff member spends navigating a chart before a patient is seen.
+An orthopedic intake workflow prototype, from the front desk to rooming, with FHIR R4 chart review. Rather than recreating an EHR, OrthoIntake focuses on one specific problem: the repeated questions and scattered chart information staff work through before a patient is seen. Clinical time savings and patient outcomes have not been evaluated.
 
 Built as the health IT counterpart to [Slate](https://github.com/andrewbalacy/slate) — where Slate demonstrates general product engineering, OrthoIntake demonstrates healthcare interoperability and clinical workflow design specifically, informed by my hands-on work as a medical assistant at an orthopedic walk-in clinic.
 
-**Live demo:** [ortho-intake.vercel.app](https://ortho-intake.vercel.app)
+**Live demo:** [intake simulation](https://ortho-intake.vercel.app/simulation) with 24 invented patients, or [chart review](https://ortho-intake.vercel.app) on a public FHIR sandbox
 
 ## Why this exists
 
@@ -13,6 +13,17 @@ Most "healthcare" portfolio projects are CRUD apps with a stethoscope icon. Orth
 The intake flow is modeled on a real walk-in front desk — a waiting-room list, a chart pulled per patient, and a pre-intake briefing that surfaces what matters before a clinician opens the full chart. That's a judgment call currently made by a person scanning a screen; this is what it looks like automated without replacing that judgment.
 
 ## What it does
+
+### Intake, for simulated patients only
+
+- **Front desk pre-intake** (`/simulation/front-desk`): five plain-language questions. Any of them can be unsure or skipped
+- **Verification and rooming** (`/simulation/visit`): registration answers arrive unverified, and count only after a medical assistant confirms or corrects them
+- **Structured intake:** one or more complaints, entered by tapping, from the keyboard or as typed shorthand. Shorthand is matched against a fixed word list, and what it cannot read with certainty is kept as a note
+- **Body map:** optional drawings of the knee, shoulder, low back, and hand and wrist, with a list of the same places. No clinician has reviewed them
+- **Chart check:** a denied problem, injury or surgery that does not fit the chart is pointed out for staff to ask again
+- **HPI preview:** written from the recorded answers by fixed rules, not by an AI model, and open to editing. Questions nobody asked are listed as not asked
+
+### Chart review, for the sandbox and the simulation
 
 - **Chart Overview** — the span of the retrieved record on one line, then orthopedic findings, the last retrieved visit and what is left to confirm with the patient. Other conditions, earlier encounters and what each request returned open on demand, with their counts always in view
 - **Patient History** — the retrieved encounters and conditions on an interactive timeline, with filters, which turns upright on phones. It plots documented dates only: no inferred activity between them, no invented end dates, and no claim to cover a whole life
@@ -77,10 +88,16 @@ Optional environment variables: `FHIR_BASE_URL`, `FHIR_PATIENT_ID` (the patient 
 
 No API keys or environment variables are required — the app talks directly to the public SMART Health IT sandbox.
 
-## What's next
+## Status
 
-- A rapid intake for the simulated patients, with a short front desk step before it
-- An optional body map for pointing out where symptoms are
+| Feature | Status |
+| --- | --- |
+| Front desk pre-intake, rooming and HPI preview | Released December 31, 2026, for simulated patients |
+| Body map | Released January 1, 2027, for simulated patients. Clinician review and testing with assistive technology are outstanding |
+| Natural-language capture, which reads full sentences | Experimental and not released. It did not reach its accuracy goal on unseen texts and is on hold ([draft](https://github.com/andrewbalacy/ortho-intake/pull/31)) |
+| Voice documentation | Proposal only. Nothing is built |
+
+OrthoIntake does not read medication records or reconcile medications. It points out allergy records that conflict, and leaves staff to verify them.
 
 The [product requirements](docs/product/PRODUCT_REQUIREMENTS.md), [clinical workflow](docs/product/CLINICAL_WORKFLOW.md) and [development roadmap](docs/product/DEVELOPMENT_ROADMAP.md) describe where the prototype is heading. OrthoIntake will not triage, judge acuity or decide who is seen.
 
