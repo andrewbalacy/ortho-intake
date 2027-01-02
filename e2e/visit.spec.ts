@@ -193,7 +193,7 @@ test("each patient has their own visit, which survives a reload and a look at th
   await expect(review(page)).toContainText("Reports swelling.");
   await expect(review(page)).not.toContainText("Twisted");
   await page.getByRole("link", { name: "Patient History" }).first().click();
-  await expect(page.locator(".visit")).toHaveCount(0);
+  await expect(page.locator("[data-mode-is]")).toHaveCount(0); // not ".visit", an icon on the chart has that class too
   await page.getByRole("link", { name: "Today’s Visit" }).first().click();
   await expect(review(page)).toContainText("Reports swelling.");
 });
@@ -409,7 +409,7 @@ test.describe("on a phone", () => {
     const before = await saved(page);
     await page.locator(".rooming-patient").tap();
     await page.getByRole("dialog").getByRole("link", { name: "Patient History" }).tap();
-    await expect(page.locator(".visit")).toHaveCount(0);
+    await expect(page.locator("[data-mode-is]")).toHaveCount(0); // not ".visit", an icon on the chart has that class too
     await expect(page.locator(".nav-bottom")).toBeVisible();
     await page.locator(".nav-bottom").getByRole("link", { name: "Today’s Visit" }).tap();
     await expect(page.locator(".dock .concern")).toHaveCount(2);
@@ -430,7 +430,7 @@ test.describe("on a phone", () => {
     await note.fill("back draft");
     await page.locator(".rooming-patient").tap();
     await page.getByRole("dialog").getByRole("link", { name: "Chart Overview" }).tap();
-    await expect(page.locator(".visit")).toHaveCount(0);
+    await expect(page.locator("[data-mode-is]")).toHaveCount(0); // not ".visit", an icon on the chart has that class too
     await page.locator(".nav-bottom").getByRole("link", { name: "Today’s Visit" }).tap();
     await expect(note).toHaveValue("back draft");
     await page.getByRole("button", { name: "Undo", exact: true }).tap();
